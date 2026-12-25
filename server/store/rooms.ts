@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { db } from '../db.js';
+import { all, batch, get, run } from '../db.js';
 import { generateRoomCode, generateSecret, hashSecret, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
 import {
@@ -8,7 +8,6 @@ import {
   mapRoom,
   mapSpectator,
   normalizeLanguage,
-  withTransaction,
 } from './common.js';
 import type {
   PlayerRecord,
@@ -19,24 +18,24 @@ import type {
   SpectatorRow,
 } from './common.js';
 
-export function getRoomById(id: string): RoomRecord | undefined {
-  const row = db.prepare('SELECT * FROM rooms WHERE id = ?').get(id) as unknown as RoomRow | undefined;
+export async function getRoomById(id: string): Promise<RoomRecord | undefined> {
+  const row = await get<RoomRow>('SELECT * FROM rooms WHERE id = ?', id);
   return row ? mapRoom(row) : undefined;
 }
 
-export function getRoomByCode(code: string): RoomRecord | undefined {
-  const row = db.prepare('SELECT * FROM rooms WHERE code = ?').get(code.trim()) as unknown as RoomRow | undefined;
+export async function getRoomByCode(code: string): Promise<RoomRecord | undefined> {
+  const row = await get<RoomRow>('SELECT * FROM rooms WHERE code = ?', code.trim());
   return row ? mapRoom(row) : undefined;
 }
 
-export function createRoom(settings: { revealOnDeath?: boolean; amuletOn?: boolean } = {}): {
+export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?: boolean } = {}): Promise<{
   room: RoomRecord;
-} {
+}> {
   let code = generateRoomCode();
-  for (let attempt = 0; attempt < 50 && getRoomByCode(code); attempt += 1) {
+  for (let attempt = 0; attempt < 50 && (await getRoomByCode(code)); attempt += 1) {
     code = generateRoomCode();
   }
-  if (getRoomByCode(code)) throw new Error('Unable to allocate a unique room code.');
+  if (await getRoomByCode(code)) throw new Error('Unable to allocate a unique room code.');
 
   const id = randomUUID();
   const now = Date.now();
@@ -49,30 +48,31 @@ export function createRoom(settings: { revealOnDeath?: boolean; amuletOn?: boole
     createdAt: now,
     expiresAt: now + ROOM_TTL_MS,
   };
-  db.prepare(
-    `INSERT INTO rooms (id, code, moderator_key_hash, status, reveal_on_death, amulet_on, created_at, expires_at)
-     VALUES (?, ?, '', ?, ?, ?, ?, ?)`,
-  ).run(
+  await run(
+    `INSERT INTO rooms (id, code, moderator_key_hash, status, reveal_on_death, amulet_on, moderator_seen_at, created_at, expires_at)
+     VALUES (?, ?, '', ?, ?, ?, ?, ?, ?)`,
     room.id,
     room.code,
     room.status,
     room.revealOnDeath ? 1 : 0,
     room.amuletOn ? 1 : 0,
+    now,
     room.createdAt,
     room.expiresAt,
   );
   return { room };
 }
 
-export function updateRoomSettings(
+export async function updateRoomSettings(
   roomId: string,
   settings: { revealOnDeath?: boolean; amuletOn?: boolean },
-): RoomRecord | undefined {
-  const current = getRoomById(roomId);
+): Promise<RoomRecord | undefined> {
+  const current = await getRoomById(roomId);
   if (!current) return undefined;
   const revealOnDeath = settings.revealOnDeath ?? current.revealOnDeath;
   const amuletOn = settings.amuletOn ?? current.amuletOn;
-  db.prepare('UPDATE rooms SET reveal_on_death = ?, amulet_on = ? WHERE id = ?').run(
+  await run(
+    'UPDATE rooms SET reveal_on_death = ?, amulet_on = ? WHERE id = ?',
     revealOnDeath ? 1 : 0,
     amuletOn ? 1 : 0,
     roomId,
@@ -80,90 +80,106 @@ export function updateRoomSettings(
   return getRoomById(roomId);
 }
 
-export function updateRoomStatus(roomId: string, status: string): RoomRecord | undefined {
-  const result = db.prepare('UPDATE rooms SET status = ? WHERE id = ?').run(status, roomId);
-  if (Number(result.changes) === 0) return undefined;
+export async function updateRoomStatus(roomId: string, status: string): Promise<RoomRecord | undefined> {
+  const changes = await run('UPDATE rooms SET status = ? WHERE id = ?', status, roomId);
+  if (changes === 0) return undefined;
   return getRoomById(roomId);
 }
 
-export function listActiveRooms(options: { playingOnly?: boolean } = {}): RoomRecord[] {
+export async function listActiveRooms(options: { playingOnly?: boolean } = {}): Promise<RoomRecord[]> {
   const now = Date.now();
   const rows = options.playingOnly
-    ? (db
-        .prepare("SELECT * FROM rooms WHERE expires_at > ? AND status != 'LOBBY' ORDER BY created_at ASC")
-        .all(now) as unknown as RoomRow[])
-    : (db
-        .prepare('SELECT * FROM rooms WHERE expires_at > ? ORDER BY created_at ASC')
-        .all(now) as unknown as RoomRow[]);
+    ? await all<RoomRow>(
+        "SELECT * FROM rooms WHERE expires_at > ? AND status != 'LOBBY' ORDER BY created_at ASC",
+        now,
+      )
+    : await all<RoomRow>('SELECT * FROM rooms WHERE expires_at > ? ORDER BY created_at ASC', now);
   return rows.map(mapRoom);
 }
 
-export function listPlayers(roomId: string): PlayerRecord[] {
-  const rows = db
-    .prepare('SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC, created_at ASC')
-    .all(roomId) as unknown as PlayerRow[];
+export async function listPlayers(roomId: string): Promise<PlayerRecord[]> {
+  const rows = await all<PlayerRow>(
+    'SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC, created_at ASC',
+    roomId,
+  );
   return rows.map(mapPlayer);
 }
 
-export function getPlayerById(id: string): PlayerRecord | undefined {
-  const row = db.prepare('SELECT * FROM players WHERE id = ?').get(id) as unknown as PlayerRow | undefined;
+export async function getPlayerById(id: string): Promise<PlayerRecord | undefined> {
+  const row = await get<PlayerRow>('SELECT * FROM players WHERE id = ?', id);
   return row ? mapPlayer(row) : undefined;
 }
 
-export function findPlayerByName(roomId: string, name: string): PlayerRecord | undefined {
+export async function findPlayerByName(roomId: string, name: string): Promise<PlayerRecord | undefined> {
   const target = name.trim().toLowerCase();
   if (!target) return undefined;
-  const players = listPlayers(roomId);
+  const players = await listPlayers(roomId);
   return players.find((player) => player.name.trim().toLowerCase() === target);
 }
 
-export function getPlayerByToken(roomId: string, token: string): PlayerRecord | undefined {
+export async function getPlayerByToken(roomId: string, token: string): Promise<PlayerRecord | undefined> {
   if (!token) return undefined;
-  const rows = db
-    .prepare('SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC')
-    .all(roomId) as unknown as PlayerRow[];
+  const rows = await all<PlayerRow>(
+    'SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC',
+    roomId,
+  );
   for (const row of rows) {
     if (verifySecret(token, row.token_hash)) return mapPlayer(row);
   }
   return undefined;
 }
 
-export function createPlayer(
+export async function createPlayer(
   roomId: string,
   name: string,
   language: Language = 'en',
-): { player: PlayerRecord; token: string } {
+): Promise<{ player: PlayerRecord; token: string }> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error('Player name is required.');
-  if (findPlayerByName(roomId, trimmed)) throw new Error('NAME_TAKEN');
+  if (await findPlayerByName(roomId, trimmed)) throw new Error('NAME_TAKEN');
 
-  const players = listPlayers(roomId);
+  const players = await listPlayers(roomId);
   const seatNo = players.reduce((max, player) => Math.max(max, player.seatNo), 0) + 1;
   const id = randomUUID();
   const token = generateSecret();
   const now = Date.now();
-  db.prepare(
+  await run(
     `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
      VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-  ).run(id, roomId, trimmed, seatNo, hashSecret(token), normalizeLanguage(language), now, now);
-  const player = getPlayerById(id);
+    id,
+    roomId,
+    trimmed,
+    seatNo,
+    hashSecret(token),
+    normalizeLanguage(language),
+    now,
+    now,
+  );
+  const player = await getPlayerById(id);
   if (!player) throw new Error('Failed to create player.');
   return { player, token };
 }
 
-export function createSpectator(
+export async function createSpectator(
   roomId: string,
   name: string,
   language: Language = 'en',
-): { spectator: SpectatorRecord; token: string } {
+): Promise<{ spectator: SpectatorRecord; token: string }> {
   const trimmed = name.trim() || 'Watcher';
   const id = randomUUID();
   const token = generateSecret();
   const now = Date.now();
-  db.prepare(
+  await run(
     `INSERT INTO spectators (id, room_id, name, token_hash, language, created_at, last_seen_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, roomId, trimmed.slice(0, 24), hashSecret(token), normalizeLanguage(language), now, now);
+    id,
+    roomId,
+    trimmed.slice(0, 24),
+    hashSecret(token),
+    normalizeLanguage(language),
+    now,
+    now,
+  );
   return {
     spectator: {
       id,
@@ -177,45 +193,58 @@ export function createSpectator(
   };
 }
 
-export function listSpectators(roomId: string): SpectatorRecord[] {
-  const rows = db
-    .prepare('SELECT * FROM spectators WHERE room_id = ? ORDER BY created_at ASC, rowid ASC')
-    .all(roomId) as unknown as SpectatorRow[];
+export async function listSpectators(roomId: string): Promise<SpectatorRecord[]> {
+  const rows = await all<SpectatorRow>(
+    'SELECT * FROM spectators WHERE room_id = ? ORDER BY created_at ASC, rowid ASC',
+    roomId,
+  );
   return rows.map(mapSpectator);
 }
 
-export function getSpectatorByToken(roomId: string, token: string): SpectatorRecord | undefined {
+export async function getSpectatorByToken(roomId: string, token: string): Promise<SpectatorRecord | undefined> {
   if (!token) return undefined;
-  const rows = db
-    .prepare('SELECT * FROM spectators WHERE room_id = ? ORDER BY created_at ASC')
-    .all(roomId) as unknown as SpectatorRow[];
+  const rows = await all<SpectatorRow>(
+    'SELECT * FROM spectators WHERE room_id = ? ORDER BY created_at ASC',
+    roomId,
+  );
   for (const row of rows) {
     if (verifySecret(token, row.token_hash)) {
-      db.prepare('UPDATE spectators SET last_seen_at = ? WHERE id = ?').run(Date.now(), row.id);
+      await run('UPDATE spectators SET last_seen_at = ? WHERE id = ?', Date.now(), row.id);
       return mapSpectator(row);
     }
   }
   return undefined;
 }
 
-export function setPlayerConnected(playerId: string, connected: boolean): PlayerRecord | undefined {
-  const result = db
-    .prepare('UPDATE players SET connected = ?, last_seen_at = ? WHERE id = ?')
-    .run(connected ? 1 : 0, Date.now(), playerId);
-  if (Number(result.changes) === 0) return undefined;
+export async function setPlayerConnected(
+  playerId: string,
+  connected: boolean,
+): Promise<PlayerRecord | undefined> {
+  const changes = await run(
+    'UPDATE players SET connected = ?, last_seen_at = ? WHERE id = ?',
+    connected ? 1 : 0,
+    Date.now(),
+    playerId,
+  );
+  if (changes === 0) return undefined;
   return getPlayerById(playerId);
 }
 
-export function setPlayerLanguage(playerId: string, language: Language): PlayerRecord | undefined {
-  const result = db
-    .prepare('UPDATE players SET language = ? WHERE id = ?')
-    .run(normalizeLanguage(language), playerId);
-  if (Number(result.changes) === 0) return undefined;
+export async function setPlayerLanguage(
+  playerId: string,
+  language: Language,
+): Promise<PlayerRecord | undefined> {
+  const changes = await run(
+    'UPDATE players SET language = ? WHERE id = ?',
+    normalizeLanguage(language),
+    playerId,
+  );
+  if (changes === 0) return undefined;
   return getPlayerById(playerId);
 }
 
-export function reorderPlayers(roomId: string, orderedIds: string[]): boolean {
-  const players = listPlayers(roomId);
+export async function reorderPlayers(roomId: string, orderedIds: string[]): Promise<boolean> {
+  const players = await listPlayers(roomId);
   if (orderedIds.length !== players.length) return false;
   const existing = new Set(players.map((player) => player.id));
   const seen = new Set<string>();
@@ -225,27 +254,49 @@ export function reorderPlayers(roomId: string, orderedIds: string[]): boolean {
   }
   if (seen.size !== existing.size) return false;
 
-  const update = db.prepare('UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?');
-  withTransaction(() => {
-    orderedIds.forEach((id, index) => {
-      update.run(index + 1, id, roomId);
-    });
-  });
+  await batch(
+    orderedIds.map((id, index) => ({
+      sql: 'UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?',
+      args: [index + 1, id, roomId],
+    })),
+  );
   return true;
 }
 
-export function removePlayer(playerId: string, roomId: string): boolean {
-  const result = db
-    .prepare('DELETE FROM players WHERE id = ? AND room_id = ?')
-    .run(playerId, roomId);
-  if (Number(result.changes) === 0) return false;
-  db.prepare('DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?').run(roomId, playerId);
-  const remaining = listPlayers(roomId);
-  const update = db.prepare('UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?');
-  withTransaction(() => {
-    remaining.forEach((player, index) => {
-      update.run(index + 1, player.id, roomId);
-    });
-  });
+export async function removePlayer(playerId: string, roomId: string): Promise<boolean> {
+  const deleted = await run('DELETE FROM players WHERE id = ? AND room_id = ?', playerId, roomId);
+  if (deleted === 0) return false;
+  await run('DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', roomId, playerId);
+  const remaining = await listPlayers(roomId);
+  await batch(
+    remaining.map((player, index) => ({
+      sql: 'UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?',
+      args: [index + 1, player.id, roomId],
+    })),
+  );
   return true;
+}
+
+export async function touchModerator(roomId: string): Promise<void> {
+  await run('UPDATE rooms SET moderator_seen_at = ? WHERE id = ?', Date.now(), roomId);
+}
+
+export async function getModeratorSeenAt(roomId: string): Promise<number> {
+  const row = await get<{ moderator_seen_at: number }>(
+    'SELECT moderator_seen_at FROM rooms WHERE id = ?',
+    roomId,
+  );
+  return Number(row?.moderator_seen_at ?? 0);
+}
+
+export async function touchPlayerPresence(playerId: string): Promise<void> {
+  await run('UPDATE players SET connected = 1, last_seen_at = ? WHERE id = ?', Date.now(), playerId);
+}
+
+export async function markStalePlayersOffline(roomId: string, cutoff: number): Promise<void> {
+  await run(
+    'UPDATE players SET connected = 0 WHERE room_id = ? AND connected = 1 AND last_seen_at < ?',
+    roomId,
+    cutoff,
+  );
 }

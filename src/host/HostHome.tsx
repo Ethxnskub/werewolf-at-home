@@ -243,6 +243,9 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
                   'แชร์รหัสห้องให้ผู้เล่น แล้วเปิดคอนโซลจากเบราว์เซอร์ผู้ดำเนินเกมที่ปลดล็อกไว้'
                 )}
               </p>
+              <p className="small muted">
+                {pick(lang, 'Waiting for players to join…', 'รอผู้เล่นเข้าห้อง…')}
+              </p>
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"

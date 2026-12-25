@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Socket } from 'socket.io-client';
-import { ApiError, createRoomSocket, emitAck, errorText, fetchModeratorSession, storage, type Language, type ModeratorView } from '../api';
+import { ApiError, createRoomSocket, emitAck, errorText, fetchModeratorSession, storage, type Language, type ModeratorView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle, MoonMark } from '../components/ui';
 import { ModeratorPasswordDialog } from '../components/ModeratorAccess';
@@ -128,7 +127,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const moderatorSession = storage.getModeratorToken() ?? '';
   const [view, setView] = useState<ModeratorView | null>(null);
   const [error, setError] = useState('');
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<RoomSocket | null>(null);
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const [overrideId, setOverrideId] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -197,6 +196,9 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
     });
     socket.on('auth.error', (payload: { error?: string }) => {
       setError(payload?.error ?? pick(lang, 'Moderator session rejected.', 'เซสชันผู้ดำเนินเกมไม่ถูกต้อง'));
+    });
+    socket.on('room.closed', () => {
+      setError(pick(lang, 'This room has closed.', 'ห้องนี้ปิดแล้ว'));
     });
     return () => {
       socket.disconnect();

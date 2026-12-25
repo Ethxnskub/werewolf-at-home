@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { get, run } from './db.js';
 import { ROOM_CODE_MAX, ROOM_CODE_MIN } from '../shared/constants.js';
 
 export function generateRoomCode(): string {
@@ -30,26 +31,33 @@ export function verifyModeratorPassword(input: string): boolean {
 }
 
 export const MODERATOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const moderatorSessions = new Map<string, number>();
 
-export function createModeratorSession(): { token: string; expiresAt: number } {
+export async function createModeratorSession(): Promise<{ token: string; expiresAt: number }> {
   const token = generateSecret();
   const expiresAt = Date.now() + MODERATOR_SESSION_TTL_MS;
-  moderatorSessions.set(token, expiresAt);
+  await run(
+    'INSERT INTO moderator_sessions (token_hash, expires_at) VALUES (?, ?)',
+    hashSecret(token),
+    expiresAt,
+  );
   return { token, expiresAt };
 }
 
-export function verifyModeratorSession(token: string | undefined): boolean {
+export async function verifyModeratorSession(token: string | undefined): Promise<boolean> {
   if (!token) return false;
-  const expiresAt = moderatorSessions.get(token);
-  if (expiresAt === undefined) return false;
-  if (expiresAt <= Date.now()) {
-    moderatorSessions.delete(token);
+  const tokenHash = hashSecret(token);
+  const row = await get<{ expires_at: number }>(
+    'SELECT expires_at FROM moderator_sessions WHERE token_hash = ?',
+    tokenHash,
+  );
+  if (!row) return false;
+  if (Number(row.expires_at) <= Date.now()) {
+    await run('DELETE FROM moderator_sessions WHERE token_hash = ?', tokenHash);
     return false;
   }
   return true;
 }
 
-export function revokeModeratorSession(token: string | undefined): void {
-  if (token) moderatorSessions.delete(token);
+export async function revokeModeratorSession(token: string | undefined): Promise<void> {
+  if (token) await run('DELETE FROM moderator_sessions WHERE token_hash = ?', hashSecret(token));
 }

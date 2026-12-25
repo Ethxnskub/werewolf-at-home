@@ -58,15 +58,15 @@ function nonEmptyString(value: unknown): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-export function authenticateSocket(
+export async function authenticateSocket(
   socket: Socket,
   raw: AuthCredentials | undefined,
-): AuthResult {
+): Promise<AuthResult> {
   const credentials = raw ?? {};
   const codeRaw =
     typeof credentials.code === 'number' ? String(credentials.code) : nonEmptyString(credentials.code);
   if (!codeRaw) return { ok: false, error: 'Room code is required.' };
-  const room = getRoomByCode(codeRaw);
+  const room = await getRoomByCode(codeRaw);
   if (!room) return { ok: false, error: 'Room not found.' };
 
   const moderatorSession = nonEmptyString(credentials.moderatorSession);
@@ -74,12 +74,12 @@ export function authenticateSocket(
 
   let auth: SocketAuth | undefined;
   if (moderatorSession) {
-    if (!verifyModeratorSession(moderatorSession)) {
+    if (!(await verifyModeratorSession(moderatorSession))) {
       return { ok: false, error: 'Invalid moderator session.' };
     }
     auth = { roomId: room.id, code: room.code, role: 'moderator' };
   } else if (playerToken) {
-    const player = getPlayerByToken(room.id, playerToken);
+    const player = await getPlayerByToken(room.id, playerToken);
     if (player) {
       auth = {
         roomId: room.id,
@@ -91,7 +91,7 @@ export function authenticateSocket(
       return { ok: false, error: 'Invalid player token.' };
     }
   } else if (nonEmptyString(credentials.spectatorToken)) {
-    const spectator = getSpectatorByToken(room.id, nonEmptyString(credentials.spectatorToken) as string);
+    const spectator = await getSpectatorByToken(room.id, nonEmptyString(credentials.spectatorToken) as string);
     if (!spectator) return { ok: false, error: 'Invalid spectator token.' };
     auth = {
       roomId: room.id,
@@ -112,28 +112,23 @@ export function authenticateSocket(
   return { ok: true, auth, room };
 }
 
-function viewForAuth(
+export async function viewForAuth(
   auth: SocketAuth,
   room: RoomRecord,
   now: number,
-): ModeratorView | PlayerView | SpectatorView | null {
-  const records = listPlayers(room.id);
-  const state = loadGameForRoom(room.id);
+): Promise<ModeratorView | PlayerView | SpectatorView | null> {
+  const records = await listPlayers(room.id);
+  const state = await loadGameForRoom(room.id);
   if (auth.role === 'moderator') {
-    const spectators = listSpectators(room.id);
+    const spectators = await listSpectators(room.id);
     if (!state) {
-      return buildLobbyModeratorView(room, records, listReconnectRequests(room.id), spectators);
+      const requests = await listReconnectRequests(room.id);
+      return buildLobbyModeratorView(room, records, requests, spectators);
     }
-    return buildModeratorView(
-      room,
-      state,
-      records,
-      listReconnectRequests(room.id),
-      hasSnapshot(state.id),
-      now,
-      listSnapshots(state.id),
-      spectators,
-    );
+    const requests = await listReconnectRequests(room.id);
+    const canUndo = await hasSnapshot(state.id);
+    const history = await listSnapshots(state.id);
+    return buildModeratorView(room, state, records, requests, canUndo, now, history, spectators);
   }
   if (auth.role === 'spectator') {
     if (!state) return null;
@@ -147,36 +142,36 @@ function viewForAuth(
   return buildPlayerView(room, state, auth.playerId, records, now);
 }
 
-export function sendStateSync(socket: Socket): boolean {
+export async function sendStateSync(socket: Socket): Promise<boolean> {
   const auth = readSocketAuth(socket);
   if (!auth) return false;
-  const room = getRoomById(auth.roomId);
+  const room = await getRoomById(auth.roomId);
   if (!room) return false;
-  const view = viewForAuth(auth, room, Date.now());
+  const view = await viewForAuth(auth, room, Date.now());
   if (!view) return false;
   socket.emit('state.sync', { role: auth.role, view });
   return true;
 }
 
-export function broadcastRoom(
+export async function broadcastRoom(
   io: Server,
   roomId: string,
   exceptSocketId?: string,
-): void {
-  const room = getRoomById(roomId);
+): Promise<void> {
+  const room = await getRoomById(roomId);
   if (!room) return;
   const channel = roomChannel(roomId);
   const roomSockets = io.sockets.adapter.rooms.get(channel);
   if (!roomSockets || roomSockets.size === 0) return;
-  const records = listPlayers(roomId);
-  const state = loadGameForRoom(roomId);
-  const requests = listReconnectRequests(roomId);
-  const canUndo = state ? hasSnapshot(state.id) : false;
+  const records = await listPlayers(roomId);
+  const state = await loadGameForRoom(roomId);
+  const requests = await listReconnectRequests(roomId);
+  const canUndo = state ? await hasSnapshot(state.id) : false;
   const now = Date.now();
   let moderatorView: ModeratorView | null = null;
   let spectatorView: SpectatorView | null = null;
-  let history: ReturnType<typeof listSnapshots> | null = null;
-  const spectators = listSpectators(roomId);
+  let history: Awaited<ReturnType<typeof listSnapshots>> | null = null;
+  const spectators = await listSpectators(roomId);
   const playerViews = new Map<string, PlayerView | null>();
 
   for (const socketId of roomSockets) {
@@ -188,7 +183,7 @@ export function broadcastRoom(
     if (auth.role === 'moderator') {
       if (!moderatorView) {
         if (state) {
-          history ??= listSnapshots(state.id);
+          history ??= await listSnapshots(state.id);
           moderatorView = buildModeratorView(room, state, records, requests, canUndo, now, history, spectators);
         } else {
           moderatorView = buildLobbyModeratorView(room, records, requests, spectators);
@@ -218,11 +213,11 @@ export function broadcastRoom(
   }
 }
 
-export function broadcastLobbyUpdated(io: Server, roomId: string): void {
-  const room = getRoomById(roomId);
+export async function broadcastLobbyUpdated(io: Server, roomId: string): Promise<void> {
+  const room = await getRoomById(roomId);
   if (!room) return;
-  const state = loadGameForRoom(roomId);
-  const playerCount = listPlayers(roomId).length;
+  const state = await loadGameForRoom(roomId);
+  const playerCount = (await listPlayers(roomId)).length;
   io.to(roomChannel(roomId)).emit('lobby.updated', {
     phase: state?.phase ?? 'LOBBY',
     playerCount,

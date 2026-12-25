@@ -14,6 +14,23 @@
   background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
 }
 
+body.veil-open #root {
+  visibility: hidden;
+}
+
+body.veil-reveal #root {
+  animation: veil-reveal 280ms ease-out both;
+}
+
+@keyframes veil-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .preload-boot {
   animation: preload-veil-boot 1250ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }

@@ -19,7 +19,7 @@ import { customGame, rolePlayer } from './testUtils';
  * TC-27 Drunk (wakes on night 3 only). Engine rules for the remaining TCs live in
  * tests/engine-core.test.ts and store persistence in tests/store.test.ts.
  * Browser/device-only TCs not covered by unit tests: TC-03 (21st join refusal is enforced in
- * the HTTP join route in server/index.ts), TC-05 and TC-06/07 device smoke, and the physical
+ * the HTTP join route in server/app.ts), TC-05 and TC-06/07 device smoke, and the physical
  * phone lock test TC-17's device half.
  */
 
@@ -47,9 +47,9 @@ beforeAll(async () => {
   realtime = await import('../server/realtime.js');
 });
 
-afterAll(() => {
+afterAll(async () => {
   try {
-    dbModule.db.close();
+    await dbModule.db.close();
   } catch {
     // ignore close errors
   }
@@ -57,35 +57,35 @@ afterAll(() => {
 });
 
 describe('TC-01, TC-07 room access and roles', () => {
-  it('keeps moderator access verified against the moderator session and rejects a player token as moderator', () => {
-    const { room } = store.createRoom({ revealOnDeath: true, amuletOn: false });
-    const { player, token } = store.createPlayer(room.id, 'Alice', 'en');
-    const { token: moderatorSession } = createModeratorSession();
-    expect(store.getRoomByCode(room.code)?.id).toBe(room.id);
+  it('keeps moderator access verified against the moderator session and rejects a player token as moderator', async () => {
+    const { room } = await store.createRoom({ revealOnDeath: true, amuletOn: false });
+    const { player, token } = await store.createPlayer(room.id, 'Alice', 'en');
+    const { token: moderatorSession } = await createModeratorSession();
+    expect((await store.getRoomByCode(room.code))?.id).toBe(room.id);
 
-    const modAuth = realtime.authenticateSocket(fakeSocket(), { code: room.code, moderatorSession });
+    const modAuth = await realtime.authenticateSocket(fakeSocket(), { code: room.code, moderatorSession });
     expect(modAuth.ok).toBe(true);
     if (modAuth.ok) expect(modAuth.auth.role).toBe('moderator');
 
-    const playerAuth = realtime.authenticateSocket(fakeSocket(), { code: room.code, playerToken: token });
+    const playerAuth = await realtime.authenticateSocket(fakeSocket(), { code: room.code, playerToken: token });
     expect(playerAuth.ok).toBe(true);
     if (playerAuth.ok) {
       expect(playerAuth.auth.role).toBe('player');
       expect(playerAuth.auth.role === 'player' ? playerAuth.auth.playerId : '').toBe(player.id);
     }
 
-    const wrongSession = realtime.authenticateSocket(fakeSocket(), { code: room.code, moderatorSession: 'not-a-session' });
+    const wrongSession = await realtime.authenticateSocket(fakeSocket(), { code: room.code, moderatorSession: 'not-a-session' });
     expect(wrongSession.ok).toBe(false);
-    const wrongCode = realtime.authenticateSocket(fakeSocket(), { code: '000000', moderatorSession });
+    const wrongCode = await realtime.authenticateSocket(fakeSocket(), { code: '000000', moderatorSession });
     expect(wrongCode.ok).toBe(false);
   });
 
-  it('TC-02 refuses a duplicate name and reports an unknown room code', () => {
-    const { room } = store.createRoom();
-    store.createPlayer(room.id, 'Bob', 'en');
-    expect(() => store.createPlayer(room.id, 'Bob', 'en')).toThrow(/NAME_TAKEN/);
-    expect(store.getRoomByCode('999999')).toBeUndefined();
-    expect(store.createPlayer(room.id, '  Carol  ', 'th').player.name).toBe('Carol');
+  it('TC-02 refuses a duplicate name and reports an unknown room code', async () => {
+    const { room } = await store.createRoom();
+    await store.createPlayer(room.id, 'Bob', 'en');
+    await expect(store.createPlayer(room.id, 'Bob', 'en')).rejects.toThrow(/NAME_TAKEN/);
+    expect(await store.getRoomByCode('999999')).toBeUndefined();
+    expect((await store.createPlayer(room.id, '  Carol  ', 'th')).player.name).toBe('Carol');
   });
 });
 
@@ -106,9 +106,9 @@ describe('TC-06, TC-19, TC-20 player view secrecy and reveal on death', () => {
     });
   }
 
-  it('TC-06 never sends other players roles in a living players view', () => {
+  it('TC-06 never sends other players roles in a living players view', async () => {
     const state = sampleState(true);
-    const room = store.createRoom().room;
+    const room = (await store.createRoom()).room;
     const seer = rolePlayer(state, 'seer');
     const view = views.buildPlayerView(room, state, seer.id, [], Date.now());
     expect(view).not.toBeNull();
@@ -122,9 +122,9 @@ describe('TC-06, TC-19, TC-20 player view secrecy and reveal on death', () => {
     expect(JSON.stringify(view)).not.toContain('"werewolf"');
   });
 
-  it('TC-19 shows the dead player role on every phone when reveal is on', () => {
+  it('TC-19 shows the dead player role on every phone when reveal is on', async () => {
     const state = sampleState(true);
-    const room = store.createRoom().room;
+    const room = (await store.createRoom()).room;
     const deadWolf = rolePlayer(state, 'werewolf');
     deadWolf.alive = false;
     const seer = rolePlayer(state, 'seer');
@@ -137,9 +137,9 @@ describe('TC-06, TC-19, TC-20 player view secrecy and reveal on death', () => {
     expect(modView.players.find((p) => p.id === deadWolf.id)?.roleNameEn).toBe('Werewolf');
   });
 
-  it('TC-20 hides the dead player role when reveal is off', () => {
+  it('TC-20 hides the dead player role when reveal is off', async () => {
     const state = sampleState(false);
-    const room = store.createRoom().room;
+    const room = (await store.createRoom()).room;
     const deadWolf = rolePlayer(state, 'werewolf');
     deadWolf.alive = false;
     const seer = rolePlayer(state, 'seer');
@@ -155,39 +155,39 @@ describe('TC-06, TC-19, TC-20 player view secrecy and reveal on death', () => {
 });
 
 describe('TC-17 reconnect and TC-18 snapshot undo', () => {
-  it('TC-17 issues a fresh token once after moderator approval and invalidates the old one', () => {
-    const { room } = store.createRoom();
-    const { player, token: oldToken } = store.createPlayer(room.id, 'Dana', 'en');
-    const request = store.createReconnectRequest(room.id, 'Dana', 'en');
-    expect(store.getReconnectRequest(room.id, request.id)?.status).toBe('pending');
+  it('TC-17 issues a fresh token once after moderator approval and invalidates the old one', async () => {
+    const { room } = await store.createRoom();
+    const { player, token: oldToken } = await store.createPlayer(room.id, 'Dana', 'en');
+    const request = await store.createReconnectRequest(room.id, 'Dana', 'en');
+    expect((await store.getReconnectRequest(room.id, request.id))?.status).toBe('pending');
 
-    const approved = store.approveReconnectRequest(request.id);
+    const approved = await store.approveReconnectRequest(request.id);
     expect(approved?.player.id).toBe(player.id);
-    const firstPoll = store.getReconnectRequest(room.id, request.id);
+    const firstPoll = await store.getReconnectRequest(room.id, request.id);
     expect(firstPoll?.status).toBe('approved');
     expect(firstPoll?.token).toBe(approved?.token);
-    const secondPoll = store.getReconnectRequest(room.id, request.id);
+    const secondPoll = await store.getReconnectRequest(room.id, request.id);
     expect(secondPoll?.token).toBeUndefined();
 
-    const oldAuth = realtime.authenticateSocket(fakeSocket(), { code: room.code, playerToken: oldToken });
+    const oldAuth = await realtime.authenticateSocket(fakeSocket(), { code: room.code, playerToken: oldToken });
     expect(oldAuth.ok).toBe(false);
-    const newAuth = realtime.authenticateSocket(fakeSocket(), {
+    const newAuth = await realtime.authenticateSocket(fakeSocket(), {
       code: room.code,
       playerToken: approved?.token ?? '',
     });
     expect(newAuth.ok).toBe(true);
   });
 
-  it('TC-18 reports canUndo after a snapshot is saved', () => {
+  it('TC-18 reports canUndo after a snapshot is saved', async () => {
     const state = customGame(['werewolf', 'seer', 'villager', 'villager', 'villager'], { start: 'night1' });
-    const room = store.createRoom().room;
+    const room = (await store.createRoom()).room;
     state.roomId = room.id;
     state.roomCode = room.code;
-    store.saveGameState(state);
-    const before = views.buildModeratorView(room, state, [], [], store.hasSnapshot(state.id), Date.now());
+    await store.saveGameState(state);
+    const before = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
     expect(before.canUndo).toBe(false);
-    store.saveSnapshot(state);
-    const after = views.buildModeratorView(room, state, [], [], store.hasSnapshot(state.id), Date.now());
+    await store.saveSnapshot(state);
+    const after = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
     expect(after.canUndo).toBe(true);
   });
 });

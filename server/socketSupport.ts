@@ -53,16 +53,16 @@ export function asStringArray(value: unknown): string[] | undefined {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
-export function requireAuth(
+export async function requireAuth(
   socket: Socket,
   ack: AckFn | undefined,
-): { auth: SocketAuth; room: RoomRecord } | null {
+): Promise<{ auth: SocketAuth; room: RoomRecord } | null> {
   const auth = readSocketAuth(socket);
   if (!auth) {
     reply(ack, { ok: false, error: 'Not authenticated.' });
     return null;
   }
-  const room = getRoomById(auth.roomId);
+  const room = await getRoomById(auth.roomId);
   if (!room) {
     reply(ack, { ok: false, error: 'Room not found.' });
     return null;
@@ -86,8 +86,8 @@ export function requirePlayer(auth: SocketAuth, ack: AckFn | undefined): string 
   return auth.playerId;
 }
 
-export function requireState(roomId: string, ack: AckFn | undefined): GameState | null {
-  const state = loadGameForRoom(roomId);
+export async function requireState(roomId: string, ack: AckFn | undefined): Promise<GameState | null> {
+  const state = await loadGameForRoom(roomId);
   if (!state) {
     reply(ack, { ok: false, error: 'There is no active game.' });
     return null;
@@ -95,10 +95,10 @@ export function requireState(roomId: string, ack: AckFn | undefined): GameState 
   return state;
 }
 
-export function commitState(io: Server, state: GameState): void {
+export async function commitState(io: Server, state: GameState): Promise<void> {
   state.updatedAt = Date.now();
-  saveGameState(state);
-  broadcastRoom(io, state.roomId);
+  await saveGameState(state);
+  await broadcastRoom(io, state.roomId);
 }
 
 export function aliveIds(state: GameState): Set<string> {
@@ -156,35 +156,45 @@ export function cancelModeratorGrace(roomId: string): void {
   }
 }
 
-export function closeRoomForLeave(io: Server, roomId: string, reason = 'moderator_left'): void {
+export async function closeRoomForLeave(
+  io: Server,
+  roomId: string,
+  reason = 'moderator_left',
+): Promise<void> {
   cancelModeratorGrace(roomId);
-  const room = getRoomById(roomId);
+  const room = await getRoomById(roomId);
   emitSafe(io, roomId, 'room.closed', { reason, code: room?.code ?? null });
-  if (room) deleteRoom(roomId);
+  if (room) await deleteRoom(roomId);
   for (const other of io.sockets.sockets.values()) {
     const auth = readSocketAuth(other);
     if (auth && auth.roomId === roomId) other.leave(roomChannel(roomId));
   }
 }
 
-export function scheduleModeratorGrace(io: Server, roomId: string): void {
+export async function scheduleModeratorGrace(io: Server, roomId: string): Promise<void> {
   if (hasModeratorSocket(io, roomId)) return;
   cancelModeratorGrace(roomId);
-  if (!getRoomById(roomId)) return;
+  if (!(await getRoomById(roomId))) return;
   const timer = setTimeout(() => {
     moderatorGraceTimers.delete(roomId);
-    if (hasModeratorSocket(io, roomId)) return;
-    if (!getRoomById(roomId)) return;
-    closeRoomForLeave(io, roomId);
+    void (async () => {
+      try {
+        if (hasModeratorSocket(io, roomId)) return;
+        if (!(await getRoomById(roomId))) return;
+        await closeRoomForLeave(io, roomId);
+      } catch {
+        // Ignore grace cleanup failures.
+      }
+    })();
   }, MODERATOR_GRACE_MS);
   timer.unref?.();
   moderatorGraceTimers.set(roomId, timer);
 }
 
-export function markPlayerOnline(auth: SocketAuth): boolean {
+export async function markPlayerOnline(auth: SocketAuth): Promise<boolean> {
   if (auth.role !== 'player' || !auth.playerId) return false;
-  const record = listPlayers(auth.roomId).find((entry) => entry.id === auth.playerId);
+  const record = (await listPlayers(auth.roomId)).find((entry) => entry.id === auth.playerId);
   if (!record || record.connected) return false;
-  setPlayerConnected(auth.playerId, true);
+  await setPlayerConnected(auth.playerId, true);
   return true;
 }

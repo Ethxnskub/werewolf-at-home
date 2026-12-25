@@ -1,4 +1,3 @@
-import { io, type Socket } from 'socket.io-client';
 import { ROOM_CODE_LENGTH } from '../shared/constants';
 import type {
   AckResult,
@@ -112,50 +111,250 @@ export function pollReconnectRequest(code: string, requestId: string): Promise<R
   );
 }
 
-/* ---------- socket helpers ---------- */
+/* ---------- room transport (HTTP polling + actions) ---------- */
 
-export function createRoomSocket(auth: SocketAuth): Socket {
-  const socket = io({
-    auth,
-    autoConnect: true,
-    reconnection: true,
-    reconnectionAttempts: Infinity,
-    reconnectionDelay: 600,
-    reconnectionDelayMax: 5000
-  });
-  socket.on('connect', () => {
-    socket.emit('client.sync', auth);
-  });
-  return socket;
+type Listener = (payload: never) => void;
+
+interface TransportEvent {
+  event: string;
+  payload: unknown;
 }
 
-export function emitAck<T extends AckResult = AckResult>(socket: Socket | null, event: string, payload: unknown = {}): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    if (!socket || !socket.connected) {
-      reject(new Error('offline'));
+interface StateResponse {
+  role?: 'moderator' | 'player' | 'spectator';
+  view?: unknown;
+  events?: TransportEvent[];
+  error?: string;
+  reason?: string;
+}
+
+interface ActionResponse extends StateResponse {
+  ack?: Record<string, unknown>;
+  closed?: boolean;
+}
+
+function transportHeaders(auth: SocketAuth): Record<string, string> {
+  if (auth.moderatorSession) return { 'x-moderator-session': auth.moderatorSession };
+  if (auth.playerToken) return { 'x-player-token': auth.playerToken };
+  if (auth.spectatorToken) return { 'x-spectator-token': auth.spectatorToken };
+  return {};
+}
+
+const POLL_INTERVAL_MS = 1000;
+
+export class RoomSocket {
+  connected = false;
+  private listeners = new Map<string, Set<Listener>>();
+  private timer: number | null = null;
+  private inFlight = false;
+  private abort: AbortController | null = null;
+  private stopped = false;
+  private firstResolved = false;
+  private lastView = '';
+
+  constructor(private auth: SocketAuth) {
+    void this.poll();
+  }
+
+  on(event: string, listener: Listener): void {
+    let set = this.listeners.get(event);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(event, set);
+    }
+    set.add(listener);
+  }
+
+  once(event: string, listener: Listener): void {
+    const wrapper: Listener = (payload) => {
+      this.off(event, wrapper);
+      listener(payload);
+    };
+    this.on(event, wrapper);
+  }
+
+  off(event: string, listener: Listener): void {
+    this.listeners.get(event)?.delete(listener);
+  }
+
+  disconnect(): void {
+    this.stop();
+  }
+
+  async request(event: string, payload: unknown = {}): Promise<Record<string, unknown>> {
+    if (this.stopped || !this.connected) throw new Error('offline');
+    const controller = new AbortController();
+    let timedOut = false;
+    const timeout = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 8000);
+    let res: Response;
+    try {
+      res = await fetch(`/api/rooms/${encodeURIComponent(this.auth.code)}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...transportHeaders(this.auth) },
+        body: JSON.stringify({ event, payload }),
+        signal: controller.signal
+      });
+    } catch {
+      window.clearTimeout(timeout);
+      if (timedOut) return { ok: false, error: 'timeout' };
+      throw new Error('disconnected');
+    }
+    window.clearTimeout(timeout);
+    const data = await res.json().catch(() => null) as ActionResponse | null;
+    if (res.status === 404) {
+      this.emit('room.closed', { reason: data?.reason ?? 'not_found' });
+      this.connected = false;
+      this.stop();
+      return { ok: false, error: 'not_found' };
+    }
+    if (res.status === 403 && data?.error === 'player_removed') {
+      this.emit('player.kicked', {});
+      this.connected = false;
+      this.stop();
+      return { ok: false, error: 'player_removed' };
+    }
+    if (res.status === 401 || res.status === 403) {
+      const message = data?.error ?? 'unauthorized';
+      this.emit('auth.error', { error: message });
+      return { ok: false, error: message };
+    }
+    if (!res.ok || !data) throw new Error('request_failed');
+    if (data.closed) {
+      this.connected = false;
+      this.stop();
+      this.emit('room.closed', { reason: 'closed' });
+    } else {
+      this.applyEvents(data.events);
+      if (data.view && data.role) this.deliverView(data.role, data.view);
+    }
+    return data.ack && typeof data.ack === 'object' ? data.ack : { ok: true };
+  }
+
+  private emit(event: string, payload?: unknown): void {
+    const set = this.listeners.get(event);
+    if (!set) return;
+    for (const listener of [...set]) listener(payload as never);
+  }
+
+  private applyEvents(events: TransportEvent[] | undefined): void {
+    for (const entry of events ?? []) this.emit(entry.event, entry.payload);
+  }
+
+  private deliverView(role: string, view: unknown): void {
+    const serialized = JSON.stringify(view);
+    if (serialized === this.lastView) return;
+    this.lastView = serialized;
+    this.emit('state.sync', { role, view });
+  }
+
+  private stop(): void {
+    this.stopped = true;
+    if (this.timer !== null) {
+      window.clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.abort?.abort();
+  }
+
+  private resolveFirstError(message: string): void {
+    if (this.firstResolved) return;
+    this.firstResolved = true;
+    this.emit('connect_error', new Error(message));
+  }
+
+  private async poll(): Promise<void> {
+    if (this.stopped || this.inFlight) return;
+    this.inFlight = true;
+    const controller = new AbortController();
+    this.abort = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    let res: Response | null = null;
+    try {
+      res = await fetch(`/api/rooms/${encodeURIComponent(this.auth.code)}/state`, {
+        headers: transportHeaders(this.auth),
+        cache: 'no-store',
+        signal: controller.signal
+      });
+    } catch {
+      res = null;
+    } finally {
+      window.clearTimeout(timeout);
+      this.inFlight = false;
+      this.abort = null;
+    }
+    if (this.stopped) return;
+    if (!res) {
+      this.goOffline('network');
+      this.schedule();
       return;
     }
-    let settled = false;
-    const finish = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      socket.off('disconnect', onDisconnect);
-      fn();
-    };
-    const onDisconnect = () => finish(() => reject(new Error('disconnected')));
-    const timer = window.setTimeout(
-      () => finish(() => resolve({ ok: false, error: 'timeout' } as T)),
-      8000
-    );
-    socket.once('disconnect', onDisconnect);
-    socket.emit(event, payload, (response: unknown) => {
-      finish(() => {
-        if (response && typeof response === 'object') resolve(response as T);
-        else resolve({ ok: true } as T);
-      });
-    });
-  });
+    const data = await res.json().catch(() => null) as StateResponse | null;
+    if (res.status === 404) {
+      this.resolveFirstError('Room not found.');
+      this.emit('room.closed', { reason: data?.reason ?? 'not_found' });
+      this.stop();
+      return;
+    }
+    if (res.status === 403 && data?.error === 'player_removed') {
+      this.resolveFirstError('player_removed');
+      this.emit('player.kicked', {});
+      this.stop();
+      return;
+    }
+    if (res.status === 401 || res.status === 403) {
+      const message = data?.error ?? 'unauthorized';
+      this.resolveFirstError(message);
+      this.emit('auth.error', { error: message });
+      this.stop();
+      return;
+    }
+    if (!res.ok || !data) {
+      this.goOffline('server');
+      this.schedule();
+      return;
+    }
+    this.firstResolved = true;
+    if (!this.connected) {
+      this.connected = true;
+      this.emit('connect');
+    }
+    this.applyEvents(data.events);
+    if (data.view && data.role) this.deliverView(data.role, data.view);
+    this.schedule();
+  }
+
+  private goOffline(reason: string): void {
+    if (!this.firstResolved) {
+      this.firstResolved = true;
+      this.connected = false;
+      this.emit('connect_error', new Error(reason));
+      return;
+    }
+    if (this.connected) {
+      this.connected = false;
+      this.emit('disconnect');
+    }
+  }
+
+  private schedule(): void {
+    if (this.stopped) return;
+    this.timer = window.setTimeout(() => {
+      this.timer = null;
+      void this.poll();
+    }, POLL_INTERVAL_MS);
+  }
+}
+
+export function createRoomSocket(auth: SocketAuth): RoomSocket {
+  return new RoomSocket(auth);
+}
+
+export function emitAck<T extends AckResult = AckResult>(socket: RoomSocket | null, event: string, payload: unknown = {}): Promise<T> {
+  if (!socket || !socket.connected) return Promise.reject(new Error('offline'));
+  return socket.request(event, payload) as Promise<T>;
 }
 
 /* ---------- localStorage ---------- */

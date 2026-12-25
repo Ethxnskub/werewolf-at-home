@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Socket } from 'socket.io-client';
 import {
   ApiError,
   checkRoom,
   createRoomSocket,
   normalizeCode,
+  type RoomSocket,
   storage,
   timerRemaining,
   type Language,
@@ -38,7 +38,7 @@ export default function SpectatorApp() {
   const [, setError] = useState('');
   const [phaseBanner, setPhaseBanner] = useState('');
   const [now, setNow] = useState(() => Date.now());
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<RoomSocket | null>(null);
   const prevPhase = useRef<PlayerView['phase'] | null>(null);
   const bannerTimer = useRef<number | null>(null);
 

@@ -40,15 +40,15 @@ import {
 import type { HandlerContext } from './context.js';
 
 export function registerGameHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('game.start', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('game.start', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
     if (ctx.room.status !== 'LOBBY') {
       reply(ack, { ok: false, error: 'This game has already started.' });
       return;
     }
-    const existingState = loadGameForRoom(ctx.room.id);
+    const existingState = await loadGameForRoom(ctx.room.id);
     if (existingState && existingState.phase !== 'LOBBY') {
       reply(ack, { ok: false, error: 'This game has already started.' });
       return;
@@ -63,7 +63,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       const value = typeof rawValue === 'number' ? rawValue : Number(rawValue);
       roleCounts[roleKey] = value;
     }
-    const players = [...listPlayers(ctx.room.id)].sort((a, b) => a.seatNo - b.seatNo);
+    const players = [...(await listPlayers(ctx.room.id))].sort((a, b) => a.seatNo - b.seatNo);
     if (players.length < 5 || players.length > 20) {
       reply(ack, { ok: false, error: 'A game needs between 5 and 20 players.' });
       return;
@@ -80,7 +80,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
     }
     let currentRoom = ctx.room;
     if (settingsPatch.revealOnDeath !== undefined || settingsPatch.amuletOn !== undefined) {
-      const updated = updateRoomSettings(ctx.room.id, settingsPatch);
+      const updated = await updateRoomSettings(ctx.room.id, settingsPatch);
       if (updated) currentRoom = updated;
     }
     const setupError = validateRoleSetup(
@@ -110,20 +110,20 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         amuletOn: currentRoom.amuletOn,
       },
     });
-    saveGameState(state);
-    updateRoomStatus(currentRoom.id, 'PLAYING');
-    broadcastRoom(io, currentRoom.id);
+    await saveGameState(state);
+    await updateRoomStatus(currentRoom.id, 'PLAYING');
+    await broadcastRoom(io, currentRoom.id);
     emitSafe(io, currentRoom.id, 'card.dealt', { phase: 'DEALING' });
-    broadcastLobbyUpdated(io, currentRoom.id);
+    await broadcastLobbyUpdated(io, currentRoom.id);
     reply(ack, { ok: true, gameId: state.id, phase: state.phase });
   });
 
-  handle('player.ready', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('player.ready', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     const playerId = requirePlayer(ctx.auth, ack);
     if (!playerId) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DEALING') {
       reply(ack, { ok: false, error: 'The game is not dealing.' });
@@ -133,44 +133,44 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       reply(ack, { ok: false, error: 'You are not part of this game.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     markPlayerReady(state, playerId);
-    commitState(io, state);
+    await commitState(io, state);
     emitNightPromptIfNeeded(io, state);
     reply(ack, { ok: true, phase: state.phase });
   });
 
-  handle('history.restore', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('history.restore', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     const snapshotId = Number(data.snapshotId);
     if (!Number.isFinite(snapshotId)) {
       reply(ack, { ok: false, error: 'Choose a history point.' });
       return;
     }
-    const summary = listSnapshots(state.id, 500).find((entry) => entry.id === snapshotId);
-    const previous = summary ? loadSnapshot(state.id, snapshotId) : undefined;
+    const summary = (await listSnapshots(state.id, 500)).find((entry) => entry.id === snapshotId);
+    const previous = summary ? await loadSnapshot(state.id, snapshotId) : undefined;
     if (!summary || !previous) {
       reply(ack, { ok: false, error: 'That history point is gone.' });
       return;
     }
     previous.updatedAt = Date.now();
-    saveGameState(previous);
-    deleteSnapshotsFrom(state.id, summary.seq);
-    broadcastRoom(io, previous.roomId);
+    await saveGameState(previous);
+    await deleteSnapshotsFrom(state.id, summary.seq);
+    await broadcastRoom(io, previous.roomId);
     emitGameEndedIfNeeded(io, previous);
     emitNightPromptIfNeeded(io, previous);
     reply(ack, { ok: true, phase: previous.phase, round: previous.round });
   });
 
-  handle('moderator.override', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('moderator.override', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     const action = asString(data.action);
     if (!action) {
@@ -178,15 +178,15 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       return;
     }
     if (action === 'undo') {
-      const snapshot = loadLatestSnapshot(state.id);
+      const snapshot = await loadLatestSnapshot(state.id);
       if (!snapshot) {
         reply(ack, { ok: false, error: 'Nothing to undo' });
         return;
       }
       snapshot.updatedAt = Date.now();
-      saveGameState(snapshot);
-      deleteLatestSnapshot(state.id);
-      broadcastRoom(io, snapshot.roomId);
+      await saveGameState(snapshot);
+      await deleteLatestSnapshot(state.id);
+      await broadcastRoom(io, snapshot.roomId);
       if (snapshot.phase === 'ENDED') {
         emitSafe(io, snapshot.roomId, 'game.ended', {
           winner: snapshot.winner,
@@ -209,26 +209,26 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         reply(ack, { ok: false, error: 'A role is required.' });
         return;
       }
-      saveSnapshot(state);
+      await saveSnapshot(state);
       const result = overrideSetRole(state, playerId as string, roleKey);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
         return;
       }
-      commitState(io, state);
+      await commitState(io, state);
       reply(ack, { ok: true, phase: state.phase });
       return;
     }
     if (action === 'kill') {
       const before = aliveIds(state);
-      saveSnapshot(state);
+      await saveSnapshot(state);
       const result = overrideKill(state, playerId as string);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
         return;
       }
       const deaths = newlyDead(state, before);
-      commitState(io, state);
+      await commitState(io, state);
       emitPlayerDied(io, state, deaths);
       emitGameEndedIfNeeded(io, state);
       reply(ack, { ok: true, phase: state.phase });
@@ -240,28 +240,28 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         return;
       }
       const before = aliveIds(state);
-      saveSnapshot(state);
+      await saveSnapshot(state);
       const result = judgeTeenageWerewolf(state, playerId as string, Boolean(data.said));
       if (!result.ok) {
-        deleteLatestSnapshot(state.id);
+        await deleteLatestSnapshot(state.id);
         reply(ack, { ok: false, error: result.error ?? 'Judgment rejected.' });
         return;
       }
       const deaths = newlyDead(state, before);
-      commitState(io, state);
+      await commitState(io, state);
       if (deaths.length > 0) emitPlayerDied(io, state, deaths);
       emitGameEndedIfNeeded(io, state);
       reply(ack, { ok: true, phase: state.phase });
       return;
     }
     if (action === 'revive') {
-      saveSnapshot(state);
+      await saveSnapshot(state);
       const result = overrideRevive(state, playerId as string);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
         return;
       }
-      commitState(io, state);
+      await commitState(io, state);
       reply(ack, { ok: true, phase: state.phase });
       return;
     }
@@ -271,13 +271,13 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         reply(ack, { ok: false, error: 'A winner is required.' });
         return;
       }
-      saveSnapshot(state);
+      await saveSnapshot(state);
       const result = overrideEndGame(state, winner);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
         return;
       }
-      commitState(io, state);
+      await commitState(io, state);
       emitGameEndedIfNeeded(io, state);
       reply(ack, { ok: true, phase: state.phase });
       return;
@@ -285,17 +285,17 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
     reply(ack, { ok: false, error: 'Unknown override action.' });
   });
 
-  handle('game.playAgain', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('game.playAgain', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'ENDED') {
       reply(ack, { ok: false, error: 'The game has not ended yet.' });
       return;
     }
-    const records = listPlayers(ctx.room.id);
+    const records = await listPlayers(ctx.room.id);
     const recordMap = new Map(records.map((record) => [record.id, record]));
     const players = [...state.players]
       .sort((a, b) => a.seatNo - b.seatNo)
@@ -331,11 +331,11 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       roleCounts: { ...state.roleCounts },
       settings: { ...state.settings },
     });
-    saveGameState(nextState);
-    updateRoomStatus(ctx.room.id, 'PLAYING');
-    broadcastRoom(io, ctx.room.id);
+    await saveGameState(nextState);
+    await updateRoomStatus(ctx.room.id, 'PLAYING');
+    await broadcastRoom(io, ctx.room.id);
     emitSafe(io, ctx.room.id, 'card.dealt', { phase: 'DEALING' });
-    broadcastLobbyUpdated(io, ctx.room.id);
+    await broadcastLobbyUpdated(io, ctx.room.id);
     reply(ack, { ok: true, gameId: nextState.id, phase: nextState.phase });
   });
 }

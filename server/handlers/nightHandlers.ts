@@ -26,12 +26,12 @@ import {
 import type { HandlerContext } from './context.js';
 
 export function registerNightHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('night.action', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('night.action', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     const playerId = requirePlayer(ctx.auth, ack);
     if (!playerId) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'NIGHT' || !state.night) {
       reply(ack, { ok: false, error: 'It is not night.' });
@@ -56,36 +56,36 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
     }
     if (typeof data.choice === 'string') action.choice = data.choice;
     if (typeof data.text === 'string') action.text = data.text;
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = submitNightAction(state, playerId, action);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Action rejected.' });
       return;
     }
-    commitState(io, state);
+    await commitState(io, state);
     reply(ack, { ok: true });
   });
 
-  handle('moderator.nightAction', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('moderator.nightAction', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
     reply(ack, { ok: false, error: 'Players make their own night choices from their phones.' });
   });
 
-  handle('night.next', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('night.next', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'NIGHT') {
       reply(ack, { ok: false, error: 'It is not night.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     advanceNightStep(state);
-    commitState(io, state);
+    await commitState(io, state);
     const nextPhase: string = state.phase;
     if (nextPhase === 'DAWN_REVIEW') {
       emitSafe(io, state.roomId, 'night.confirm', { phase: 'DAWN_REVIEW' });
@@ -93,11 +93,11 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
     reply(ack, { ok: true, phase: nextPhase });
   });
 
-  handle('night.setDeaths', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('night.setDeaths', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAWN_REVIEW') {
       reply(ack, { ok: false, error: 'Night review is not open.' });
@@ -108,43 +108,43 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
       reply(ack, { ok: false, error: 'Invalid death list.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = setNightDeaths(state, deathIds);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Could not set deaths.' });
       return;
     }
-    commitState(io, state);
+    await commitState(io, state);
     reply(ack, { ok: true });
   });
 
-  handle('night.confirm', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('night.confirm', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAWN_REVIEW') {
       reply(ack, { ok: false, error: 'Night review is not open.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = confirmNight(state);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Could not confirm the night.' });
       return;
     }
     const deaths = [...(state.night?.resolved?.deaths ?? [])];
-    commitState(io, state);
+    await commitState(io, state);
     emitPlayerDied(io, state, deaths);
     emitGameEndedIfNeeded(io, state);
     reply(ack, { ok: true, phase: state.phase });
   });
 
-  handle('hunter.shoot', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('hunter.shoot', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     const pending = state.pendingHunterShot;
     if (!pending) {
@@ -168,14 +168,14 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
       return;
     }
     const before = aliveIds(state);
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = hunterShoot(state, pending.hunterId, targetId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Shot rejected.' });
       return;
     }
     const deaths = newlyDead(state, before);
-    commitState(io, state);
+    await commitState(io, state);
     emitPlayerDied(io, state, deaths);
     emitGameEndedIfNeeded(io, state);
     emitNightPromptIfNeeded(io, state);

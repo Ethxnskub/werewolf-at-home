@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Socket } from 'socket.io-client';
-import { ApiError, checkRoom, createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView } from '../api';
+import { ApiError, checkRoom, createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, phaseWord, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
@@ -197,7 +196,7 @@ function PlayerRoom({
     },
     []
   );
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<RoomSocket | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 

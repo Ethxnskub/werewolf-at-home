@@ -1,4 +1,3 @@
-import { db } from '../db.js';
 import type { Language } from '../game/types.js';
 
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -166,14 +165,3 @@ export function mapReconnect(row: ReconnectRow): ReconnectRequestRecord {
   };
 }
 
-export function withTransaction<T>(fn: () => T): T {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-}

@@ -2,6 +2,7 @@ import type { Server, Socket } from 'socket.io';
 import { tickGame } from './game/engine.js';
 import {
   listActiveGameStates,
+  loadGameForRoom,
   pruneExpiredRooms,
   saveGameState,
 } from './store.js';
@@ -27,61 +28,112 @@ import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerLobbyHandlers } from './handlers/lobbyHandlers.js';
 import { registerNightHandlers } from './handlers/nightHandlers.js';
 import { registerSessionHandlers } from './handlers/sessionHandlers.js';
+import type { HandleFn } from './handlers/context.js';
+
+type HandlerFn = (data: Record<string, unknown>, ack: AckFn | undefined) => void | Promise<void>;
+
+function collectHandlers(io: Server, socket: Socket): Map<string, HandlerFn> {
+  const handlers = new Map<string, HandlerFn>();
+  const handle: HandleFn = (event, handler) => {
+    handlers.set(event, handler);
+  };
+  const context = { io, socket, handle };
+  registerSessionHandlers(context);
+  registerLobbyHandlers(context);
+  registerGameHandlers(context);
+  registerNightHandlers(context);
+  registerDayHandlers(context);
+  return handlers;
+}
+
+export function createActionDispatcher(
+  io: Server,
+  socket: Socket,
+): (event: string, payload: Record<string, unknown>) => Promise<Record<string, unknown>> {
+  const handlers = collectHandlers(io, socket);
+  return async (event, payload) => {
+    const handler = handlers.get(event);
+    if (!handler) return { ok: false, error: 'Unknown action.' };
+    let result: Record<string, unknown> = { ok: false, error: 'No reply.' };
+    const ack: AckFn = (response) => {
+      result = response;
+    };
+    try {
+      await handler(payload, ack);
+    } catch (error) {
+      result = {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Unexpected server error.',
+      };
+    }
+    return result;
+  };
+}
+
+export async function tickRoom(io: Server, roomId: string): Promise<boolean> {
+  const state = await loadGameForRoom(roomId);
+  if (!state) return false;
+  const wasVoting = state.phase === 'VOTING';
+  const hadOpenNomination = state.day?.nomination?.status === 'nominated';
+  if (!tickGame(state)) return false;
+  await saveGameState(state);
+  await broadcastRoom(io, roomId);
+  if (wasVoting && state.phase !== 'VOTING') {
+    const result = state.day?.lastVoteResult ?? null;
+    if (result) emitVoteResult(io, state, result);
+  }
+  if (hadOpenNomination && !state.day?.nomination) {
+    emitSafe(io, roomId, 'nomination.expired', {});
+  }
+  emitGameEndedIfNeeded(io, state);
+  emitNightPromptIfNeeded(io, state);
+  return true;
+}
 
 export function registerSocketHandlers(io: Server): void {
   const tickTimer = setInterval(() => {
-    try {
-      for (const entry of listActiveGameStates()) {
-        const state = entry.state;
-        const wasVoting = state.phase === 'VOTING';
-        const hadOpenNomination = state.day?.nomination?.status === 'nominated';
-        if (!tickGame(state)) continue;
-        saveGameState(state);
-        broadcastRoom(io, entry.roomId);
-        if (wasVoting && state.phase !== 'VOTING') {
-          const result = state.day?.lastVoteResult ?? null;
-          if (result) emitVoteResult(io, state, result);
+    void (async () => {
+      try {
+        for (const entry of await listActiveGameStates()) {
+          await tickRoom(io, entry.roomId);
         }
-        if (hadOpenNomination && !state.day?.nomination) {
-          emitSafe(io, entry.roomId, 'nomination.expired', {});
-        }
-        emitGameEndedIfNeeded(io, state);
-        emitNightPromptIfNeeded(io, state);
+      } catch {
+        // Keep the ticker alive on unexpected errors.
       }
-    } catch {
-      // Keep the ticker alive on unexpected errors.
-    }
+    })();
   }, 1000);
   tickTimer.unref?.();
 
   const pruneTimer = setInterval(() => {
-    try {
-      for (const roomId of pruneExpiredRooms()) {
-        cancelModeratorGrace(roomId);
-        emitSafe(io, roomId, 'room.closed', { reason: 'expired' });
+    void (async () => {
+      try {
+        for (const roomId of await pruneExpiredRooms()) {
+          cancelModeratorGrace(roomId);
+          emitSafe(io, roomId, 'room.closed', { reason: 'expired' });
+        }
+      } catch {
+        // Ignore cleanup errors.
       }
-    } catch {
-      // Ignore cleanup errors.
-    }
+    })();
   }, 10 * 60 * 1000);
   pruneTimer.unref?.();
 
   io.on('connection', (socket: Socket) => {
-    const handshakeAuth = (socket.handshake.auth ?? {}) as AuthCredentials;
-    const result = authenticateSocket(socket, handshakeAuth);
-    if (result.ok) {
-      if (result.auth.role === 'moderator') cancelModeratorGrace(result.auth.roomId);
-      const changed = markPlayerOnline(result.auth);
-      sendStateSync(socket);
-      if (changed) broadcastRoom(io, result.auth.roomId, socket.id);
-    } else {
-      socket.emit('auth.error', { error: result.error });
-    }
+    void (async () => {
+      const handshakeAuth = (socket.handshake.auth ?? {}) as AuthCredentials;
+      const result = await authenticateSocket(socket, handshakeAuth);
+      if (result.ok) {
+        if (result.auth.role === 'moderator') cancelModeratorGrace(result.auth.roomId);
+        const changed = await markPlayerOnline(result.auth);
+        await sendStateSync(socket);
+        if (changed) await broadcastRoom(io, result.auth.roomId, socket.id);
+      } else {
+        socket.emit('auth.error', { error: result.error });
+      }
+    })();
 
-    const handle = (
-      event: string,
-      handler: (data: Record<string, unknown>, ack: AckFn | undefined) => void | Promise<void>,
-    ): void => {
+    const handlers = collectHandlers(io, socket);
+    for (const [event, handler] of handlers) {
       socket.on(event, async (rawPayload?: unknown, rawAck?: unknown) => {
         const { data, ack } = parseArgs(rawPayload, rawAck);
         try {
@@ -93,15 +145,6 @@ export function registerSocketHandlers(io: Server): void {
           });
         }
       });
-    };
-
-    registerSessionHandlers({ io, socket, handle });
-    registerLobbyHandlers({ io, socket, handle });
-    registerGameHandlers({ io, socket, handle });
-    registerNightHandlers({ io, socket, handle });
-    registerDayHandlers({ io, socket, handle });
-
+    }
   });
 }
-
-

@@ -26,12 +26,12 @@ import {
 import type { HandlerContext } from './context.js';
 
 export function registerDayHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('nomination.make', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('nomination.make', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     const playerId = requirePlayer(ctx.auth, ack);
     if (!playerId) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAY') {
       reply(ack, { ok: false, error: 'Nominations only happen during the day.' });
@@ -42,22 +42,22 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A nominee is required.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = nominate(state, playerId, nomineeId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Nomination rejected.' });
       return;
     }
-    commitState(io, state);
+    await commitState(io, state);
     reply(ack, { ok: true });
   });
 
-  handle('nomination.second', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('nomination.second', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     const playerId = requirePlayer(ctx.auth, ack);
     if (!playerId) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAY') {
       reply(ack, { ok: false, error: 'There is no nomination to second.' });
@@ -66,7 +66,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     const beforeAlive = aliveIds(state);
     const beforeLastResult = state.day?.lastVoteResult ?? null;
     const beforeNominationResult = state.day?.nomination?.result ?? null;
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = secondNomination(state, playerId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Second rejected.' });
@@ -80,7 +80,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
         state.day.lastVoteResult !== beforeNominationResult)
         ? state.day.lastVoteResult
         : null);
-    commitState(io, state);
+    await commitState(io, state);
     emitPlayerDied(io, state, deaths);
     if (voteResult) emitVoteResult(io, state, voteResult);
     emitGameEndedIfNeeded(io, state);
@@ -88,12 +88,12 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     reply(ack, { ok: true, phase: state.phase });
   });
 
-  handle('vote.cast', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('vote.cast', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     const playerId = requirePlayer(ctx.auth, ack);
     if (!playerId) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'VOTING') {
       reply(ack, { ok: false, error: 'Voting is not open.' });
@@ -106,7 +106,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     }
     const beforeAlive = aliveIds(state);
     const beforeLastResult = state.day?.lastVoteResult ?? null;
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = castVote(state, playerId, choice);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Vote rejected.' });
@@ -118,7 +118,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       (state.day?.lastVoteResult && state.day.lastVoteResult !== beforeLastResult
         ? state.day.lastVoteResult
         : null);
-    commitState(io, state);
+    await commitState(io, state);
     if (voteResult) emitVoteResult(io, state, voteResult);
     emitPlayerDied(io, state, deaths);
     emitGameEndedIfNeeded(io, state);
@@ -126,18 +126,18 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     reply(ack, { ok: true, resolved: Boolean(result.resolved) });
   });
 
-  handle('vote.resolve', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('vote.resolve', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'VOTING') {
       reply(ack, { ok: false, error: 'Voting is not open.' });
       return;
     }
     const martyrSacrifice = data.martyrSacrifice === true;
-    saveSnapshot(state);
+    await saveSnapshot(state);
     const result = resolveVote(state, { martyrSacrifice });
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Vote could not be resolved.' });
@@ -145,18 +145,18 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     }
     const voteResult =
       result.result ?? state.day?.nomination?.result ?? state.day?.lastVoteResult ?? null;
-    commitState(io, state);
+    await commitState(io, state);
     if (voteResult) emitVoteResult(io, state, voteResult);
     emitGameEndedIfNeeded(io, state);
     emitNightPromptIfNeeded(io, state);
     reply(ack, { ok: true, phase: state.phase });
   });
 
-  handle('day.pause', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('day.pause', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
       reply(ack, { ok: false, error: 'Day is not active.' });
@@ -166,17 +166,17 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A paused value is required.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     pauseDay(state, data.paused);
-    commitState(io, state);
+    await commitState(io, state);
     reply(ack, { ok: true, paused: data.paused });
   });
 
-  handle('day.extend', (data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('day.extend', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
       reply(ack, { ok: false, error: 'Day is not active.' });
@@ -186,31 +186,31 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A positive duration is required.' });
       return;
     }
-    saveSnapshot(state);
+    await saveSnapshot(state);
     extendDay(state, data.ms);
-    commitState(io, state);
+    await commitState(io, state);
     reply(ack, { ok: true });
   });
 
-  handle('day.end', (_data, ack) => {
-    const ctx = requireAuth(socket, ack);
+  handle('day.end', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    const state = requireState(ctx.room.id, ack);
+    const state = await requireState(ctx.room.id, ack);
     if (!state) return;
     if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
       reply(ack, { ok: false, error: 'Day is not active.' });
       return;
     }
     const beforeLastResult = state.day?.lastVoteResult ?? null;
-    saveSnapshot(state);
+    await saveSnapshot(state);
     endDay(state);
     const voteResult =
       state.day?.nomination?.result ??
       (state.day?.lastVoteResult && state.day.lastVoteResult !== beforeLastResult
         ? state.day.lastVoteResult
         : null);
-    commitState(io, state);
+    await commitState(io, state);
     if (voteResult) emitVoteResult(io, state, voteResult);
     emitGameEndedIfNeeded(io, state);
     emitNightPromptIfNeeded(io, state);

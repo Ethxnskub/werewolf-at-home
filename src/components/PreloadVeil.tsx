@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { storage } from '../api';
 import { pick } from '../i18n';
@@ -116,9 +117,26 @@ export function PreloadVeil() {
     // after mount and the second pass returns early, so these still lift the veil.
   }, [location.pathname]);
 
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const body = document.body;
+    if (veil) {
+      wasOpen.current = true;
+      body.classList.add('veil-open');
+      body.classList.remove('veil-reveal');
+      return () => body.classList.remove('veil-open');
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    body.classList.remove('veil-open');
+    body.classList.add('veil-reveal');
+    const id = window.setTimeout(() => body.classList.remove('veil-reveal'), 320);
+    return () => window.clearTimeout(id);
+  }, [veil]);
+
   if (!veil) return null;
 
-  return (
+  return createPortal(
     <div
       className={`preload-veil preload-${veil.kind}${veil.exiting ? ' preload-exit' : ''}`}
       key={veil.key}
@@ -147,6 +165,7 @@ export function PreloadVeil() {
           <span className="preload-fill" />
         </span>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
