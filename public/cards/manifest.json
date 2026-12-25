@@ -1,0 +1,436 @@
+{
+  "source": "Pinterest search: Ultimate Werewolf Deluxe Edition cards (https://www.pinterest.com/search/pins/?q=ultimate%20werewolf%20deluxe%20edition%20cards)",
+  "cards": {
+    "alpha_wolf": {
+      "file": "/cards/role-alpha_wolf.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "apprentice_seer": {
+      "file": "/cards/role-apprentice_seer.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzMAPa2B1KGFnGQK9Z-OW0sPKu5EhtiZkK3FUrqHD25HvDg/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "aura_seer": {
+      "file": "/cards/role-aura_seer.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwKvrpGxy-ybuFN3ZMHXZhcAs4P8k3VpL7wKVjo8MHN_H6c/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "bodyguard": {
+      "file": "/cards/role-bodyguard.jpg",
+      "width": 324,
+      "height": 440,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwN41pKN-U8lBKpIAMsuXc8cBfYklh8eAVpeXa0v8-qs4h8/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "cult_leader": {
+      "file": "/cards/role-cult_leader.jpg",
+      "width": 432,
+      "height": 586,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzh97PgbS5uikLogUXdXJB2vUTmGCZvuttPFLxRp0bwTW0D/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "cupid": {
+      "file": "/cards/role-cupid.jpg",
+      "width": 432,
+      "height": 586,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzJjkkaDsBlS1kFRFWK5lzn2__pAagJUNI6hTuRJgxVkVI0/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "cursed": {
+      "file": "/cards/role-cursed.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShw7ySGn30ppJcPCRkaG_Q-Nq1Wrq9sUC_ynkFREQ4BNMDed/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "diseased": {
+      "file": "/cards/role-diseased.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwRcZbJBnUL85Q_5HfTPc3DCsBr8UmCOw2kqqNqyG4iAM-h/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "doppelganger": {
+      "file": "/cards/role-doppelganger.jpg",
+      "width": 326,
+      "height": 442,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShw_6_H0FlddDPTcxZTUVjKd-Lla0UuLrg01AQTVeLG8R40M/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "drunk": {
+      "file": "/cards/role-drunk.jpg",
+      "width": 326,
+      "height": 442,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzN9n50mLK1cPsL8EHcmYK94oSwbyVAsz9WPXwDxcr5WiGF/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "ghost": {
+      "file": "/cards/role-ghost.jpg",
+      "width": 324,
+      "height": 440,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwQA7woLPU1ugcnWyrc2IQbAfQIYdnUQrXAqXf1kybqeKXp/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "hoodlum": {
+      "file": "/cards/role-hoodlum.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwJW8h6Gc49ygU5NDGR3DFNuyMeKRkmNfql6JXkC8xWelgI/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "hunter": {
+      "file": "/cards/role-hunter.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShyYjJZKwJsBNxWkkgwViqPiZ4vf3b0l4ji903XZwGJxY9hi/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "huntress": {
+      "file": "/cards/role-huntress.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "idiot": {
+      "file": "/cards/role-idiot.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxqrsi5tJCg7y2s7HlViKU63V2gve9qI-pJu7XO6osUPtze/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "lone_wolf": {
+      "file": "/cards/role-lone_wolf.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxhF4UwKCS-6XmBiFnRPSLCxWhVmWxdAdcQteC7SglNU9GW/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "lycan": {
+      "file": "/cards/role-lycan.jpg",
+      "width": 322,
+      "height": 437,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShyGWsjha0CZ1gCKdg1UvDhafUjhkEgZMxkcKAW-r4xV-n2o/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "mad_bomber": {
+      "file": "/cards/role-mad_bomber.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "magician": {
+      "file": "/cards/role-magician.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "martyr": {
+      "file": "/cards/role-martyr.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "mason": {
+      "file": "/cards/role-mason.jpg",
+      "width": 322,
+      "height": 437,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzT5UEzTMQZIMq8Gzz1a0pmyaiq65a3H-X_03ZNF6xLOagR/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "mayor": {
+      "file": "/cards/role-mayor.jpg",
+      "width": 322,
+      "height": 437,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShz1lF0Rw2u80W5sAILkjHDaWcZGuwOe8JM6N3hZd58iC1kj/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "mentalist": {
+      "file": "/cards/role-mentalist.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "minion": {
+      "file": "/cards/role-minion.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShynS5ZjR6JhF344JAPNxmppOaSBZLPmMGxhbunjb7JOoc20/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "mystic_seer": {
+      "file": "/cards/role-mystic_seer.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "old_hag": {
+      "file": "/cards/role-old_hag.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzPOfVRvsVBbRNuPGPpjH-FKvm7zu1yOHQpRyeZ3XsUwe6n/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "old_man": {
+      "file": "/cards/role-old_man.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "pacifist": {
+      "file": "/cards/role-pacifist.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwVeZ6ZSMoZNTHWxoInO6tJolUWOw9_wji64OWwoDl7Nuwe/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "pi": {
+      "file": "/cards/role-pi.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxaszq6_0_SDygvBE8t2mWXi3wnVOwy94mQHerzathcBlF5/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "priest": {
+      "file": "/cards/role-priest.jpg",
+      "width": 295,
+      "height": 400,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxnmAH724tReqmhsbtpT0arstD0FYu8x8DFiMOmB4r-FDSi/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "prince": {
+      "file": "/cards/role-prince.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShw4SIdrCwFr2RoDDg7C1OnvTVxhWrHXnKvsg9IoCrsekg6p/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "revealer": {
+      "file": "/cards/role-revealer.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "generated",
+        "note": "Original artwork created in the workspace to match the Ultimate Werewolf Deluxe card layout (the card source site only hosts 35 roles)."
+      }
+    },
+    "seer": {
+      "file": "/cards/role-seer.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxv23LaS2itVhHw6ZBBEcPlZy3AkpDSuFm58AX0BZWwrg8v/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "sorcerer": {
+      "file": "/cards/role-sorcerer.jpg",
+      "width": 300,
+      "height": 407,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzC8AseLTL90l477DOFuSzsP1GthdNa_NGuDQzRUSUyao5F/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "spellcaster": {
+      "file": "/cards/role-spellcaster.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxKLle-xQvs4hWn21Y2rp-0D80MrBj1jDrtvy2ZlGzYaNj8/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "tanner": {
+      "file": "/cards/role-tanner.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwHwjl1fuWvUDKMkJR_PHe7-FjDJ5SM6nzFYsOpCH-8UCvv/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "teenage_werewolf": {
+      "file": "/cards/role-teenage_werewolf.jpg",
+      "width": 664,
+      "height": 928,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShzUu3uHxeix85yKkNcnvi2L4T-4zXNPdcB2INQ5gG_CDt6VKg/",
+        "board": "https://www.pinterest.com/monaknik/ultimate-werewolf-cards/"
+      }
+    },
+    "tough_guy": {
+      "file": "/cards/role-tough_guy.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwaWPAaS7rGcoKXP5KtD_NpL0G0mIae3i9FrfjU_UIqpXJB/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "troublemaker": {
+      "file": "/cards/role-troublemaker.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxrUY0KthP2QC87eTZI028LeXFNIrzSzg0hfvwGY64hVEsu/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "vampire": {
+      "file": "/cards/role-vampire.jpg",
+      "width": 296,
+      "height": 402,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwEJOUCKY6CF2A-edpZvcUbxvVhFxdsp4df6yHNxchhftJF/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "villager": {
+      "file": "/cards/role-villager.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShxfOPQVJeoPK7Ipyfgp5WfpqBPjzeKdXJn5KdOlQ1l-cm07/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "werewolf": {
+      "file": "/cards/role-werewolf.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShz9XVyt51kZzsHSZYTQE99x71nhjAxUdjRzSgzUiVRfgeIy/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "witch": {
+      "file": "/cards/role-witch.jpg",
+      "width": 504,
+      "height": 684,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShwhuc7ykyd7nOJcqTxeppVrCNISeiGjTf1oTlt_nzehKfXK/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    },
+    "wolf_cub": {
+      "file": "/cards/role-wolf_cub.jpg",
+      "width": 400,
+      "height": 543,
+      "source": {
+        "platform": "pinterest",
+        "pin": "https://www.pinterest.com/pin/e1_AfqPShz3MjaTXbT79Xfoo2i_YMHEMJFWTSs4aGOr0sv6dkw_IaUG/",
+        "board": "https://www.pinterest.com/enhahaaa/ww/"
+      }
+    }
+  }
+}

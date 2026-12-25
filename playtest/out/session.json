@@ -1,0 +1,15 @@
+{
+  "roomCode": "698272",
+  "moderatorToken": "tcK6jiskzpew6TMASEM-GBogCNcr8mLy",
+  "createdAt": 1798107553927,
+  "roleCounts": {
+    "werewolf": 2,
+    "seer": 1,
+    "witch": 1,
+    "villager": 5
+  },
+  "settings": {
+    "revealOnDeath": true,
+    "amuletOn": false
+  }
+}

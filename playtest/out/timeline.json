@@ -1,0 +1,1006 @@
+[
+  {
+    "at": "2026-12-24T10:19:17.137Z",
+    "phase": "LOBBY",
+    "round": 0,
+    "alive": 9,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:23.098Z",
+    "phase": "DEALING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:27.829Z",
+    "phase": "NIGHT",
+    "round": 1,
+    "alive": 9,
+    "step": {
+      "id": "1:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 2
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:30.238Z",
+    "phase": "NIGHT",
+    "round": 1,
+    "alive": 9,
+    "step": {
+      "id": "1:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 1,
+      "actors": 2
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:30.246Z",
+    "phase": "NIGHT",
+    "round": 1,
+    "alive": 9,
+    "step": {
+      "id": "1:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "done",
+      "submitted": 2,
+      "actors": 2
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:32.252Z",
+    "phase": "NIGHT",
+    "round": 1,
+    "alive": 9,
+    "step": {
+      "id": "1:1:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:35.262Z",
+    "phase": "NIGHT",
+    "round": 1,
+    "alive": 9,
+    "step": {
+      "id": "1:1:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:37.271Z",
+    "phase": "DAWN_REVIEW",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:40.444Z",
+    "phase": "DAY",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:43.749Z",
+    "phase": "DAY",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "nominated",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": null,
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:45.157Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.764Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 1
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.771Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 2
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.780Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 3
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.791Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 4
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.797Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 5
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.804Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 6
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.811Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 7
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.819Z",
+    "phase": "VOTING",
+    "round": 1,
+    "alive": 9,
+    "step": null,
+    "nomination": {
+      "id": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+      "status": "voting",
+      "nominee": "Hana",
+      "nominator": "Gale",
+      "seconder": "Ivo",
+      "votesCast": 8
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:48.826Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:51.840Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:53.847Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:56.855Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:19:58.863Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:2:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:01.870Z",
+    "phase": "NIGHT",
+    "round": 2,
+    "alive": 8,
+    "step": {
+      "id": "2:2:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:03.877Z",
+    "phase": "DAWN_REVIEW",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:06.951Z",
+    "phase": "DAY",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:10.263Z",
+    "phase": "DAY",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "nominated",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": null,
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:11.672Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.279Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 1
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.286Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 2
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.296Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 3
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.304Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 4
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.311Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 5
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.318Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 6
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.326Z",
+    "phase": "VOTING",
+    "round": 2,
+    "alive": 8,
+    "step": null,
+    "nomination": {
+      "id": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+      "status": "voting",
+      "nominee": "Ivo",
+      "nominator": "Gale",
+      "seconder": "Ada",
+      "votesCast": 7
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:15.334Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:18.345Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:20.353Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:23.362Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:25.370Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:2:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:28.378Z",
+    "phase": "NIGHT",
+    "round": 3,
+    "alive": 7,
+    "step": {
+      "id": "3:2:seer",
+      "kind": "seer",
+      "label": "Seer",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:30.388Z",
+    "phase": "DAWN_REVIEW",
+    "round": 3,
+    "alive": 7,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:33.588Z",
+    "phase": "DAY",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:36.894Z",
+    "phase": "DAY",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "nominated",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": null,
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:38.305Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.916Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 1
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.927Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 2
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.936Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 3
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.946Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 4
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.957Z",
+    "phase": "VOTING",
+    "round": 3,
+    "alive": 6,
+    "step": null,
+    "nomination": {
+      "id": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+      "status": "voting",
+      "nominee": "Bram",
+      "nominator": "Gale",
+      "seconder": "Dax",
+      "votesCast": 5
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:41.968Z",
+    "phase": "NIGHT",
+    "round": 4,
+    "alive": 5,
+    "step": {
+      "id": "4:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:44.978Z",
+    "phase": "NIGHT",
+    "round": 4,
+    "alive": 5,
+    "step": {
+      "id": "4:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:46.985Z",
+    "phase": "NIGHT",
+    "round": 4,
+    "alive": 5,
+    "step": {
+      "id": "4:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:49.994Z",
+    "phase": "NIGHT",
+    "round": 4,
+    "alive": 5,
+    "step": {
+      "id": "4:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:52.002Z",
+    "phase": "DAWN_REVIEW",
+    "round": 4,
+    "alive": 5,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:55.111Z",
+    "phase": "DAY",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:58.420Z",
+    "phase": "DAY",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": {
+      "id": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+      "status": "nominated",
+      "nominee": "Cora",
+      "nominator": "Gale",
+      "seconder": null,
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:20:59.826Z",
+    "phase": "VOTING",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": {
+      "id": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+      "status": "voting",
+      "nominee": "Cora",
+      "nominator": "Gale",
+      "seconder": "Finn",
+      "votesCast": 0
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:03.434Z",
+    "phase": "VOTING",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": {
+      "id": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+      "status": "voting",
+      "nominee": "Cora",
+      "nominator": "Gale",
+      "seconder": "Finn",
+      "votesCast": 1
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:03.442Z",
+    "phase": "VOTING",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": {
+      "id": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+      "status": "voting",
+      "nominee": "Cora",
+      "nominator": "Gale",
+      "seconder": "Finn",
+      "votesCast": 2
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:03.449Z",
+    "phase": "VOTING",
+    "round": 4,
+    "alive": 4,
+    "step": null,
+    "nomination": {
+      "id": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+      "status": "voting",
+      "nominee": "Cora",
+      "nominator": "Gale",
+      "seconder": "Finn",
+      "votesCast": 3
+    },
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:03.457Z",
+    "phase": "NIGHT",
+    "round": 5,
+    "alive": 3,
+    "step": {
+      "id": "5:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:06.465Z",
+    "phase": "NIGHT",
+    "round": 5,
+    "alive": 3,
+    "step": {
+      "id": "5:0:pack",
+      "kind": "pack",
+      "label": "Werewolves",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:08.471Z",
+    "phase": "NIGHT",
+    "round": 5,
+    "alive": 3,
+    "step": {
+      "id": "5:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "waiting",
+      "submitted": 0,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:11.483Z",
+    "phase": "NIGHT",
+    "round": 5,
+    "alive": 3,
+    "step": {
+      "id": "5:1:witch",
+      "kind": "witch",
+      "label": "Witch",
+      "status": "done",
+      "submitted": 1,
+      "actors": 1
+    },
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:13.501Z",
+    "phase": "DAWN_REVIEW",
+    "round": 5,
+    "alive": 3,
+    "step": null,
+    "nomination": null,
+    "winner": null
+  },
+  {
+    "at": "2026-12-24T10:21:16.646Z",
+    "phase": "ENDED",
+    "round": 5,
+    "alive": 2,
+    "step": null,
+    "nomination": null,
+    "winner": "wolf"
+  }
+]

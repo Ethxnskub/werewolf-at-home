@@ -1,0 +1,101 @@
+{
+  "index": 3,
+  "name": "Dax",
+  "persona": "follows the strongest lead",
+  "role": "villager",
+  "alive": false,
+  "winner": "wolf",
+  "winners": [
+    "wolf"
+  ],
+  "winnerPlayerIds": [
+    "679389b0-7d6a-4bb8-96e8-176140053a3c",
+    "8368b991-8250-4490-a1bd-c5f9a7298f64"
+  ],
+  "endedReasonEn": "The Werewolves equal or outnumber the village.",
+  "knownWolfIds": [],
+  "nightResults": [],
+  "allRoles": [
+    {
+      "id": "4d13cb4d-f403-4791-b865-616f8a799762",
+      "name": "Gale",
+      "seatNo": 1,
+      "alive": true,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
+    },
+    {
+      "id": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+      "name": "Hana",
+      "seatNo": 2,
+      "alive": false,
+      "roleKey": "werewolf",
+      "roleNameEn": "Werewolf",
+      "roleNameTh": "มนุษย์หมาป่า"
+    },
+    {
+      "id": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+      "name": "Ivo",
+      "seatNo": 3,
+      "alive": false,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
+    },
+    {
+      "id": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+      "name": "Ada",
+      "seatNo": 4,
+      "alive": false,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
+    },
+    {
+      "id": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+      "name": "Bram",
+      "seatNo": 5,
+      "alive": false,
+      "roleKey": "seer",
+      "roleNameEn": "Seer",
+      "roleNameTh": "เทพพยากรณ์"
+    },
+    {
+      "id": "015d4224-3041-492d-afd6-8fcfaaca1050",
+      "name": "Dax",
+      "seatNo": 6,
+      "alive": false,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
+    },
+    {
+      "id": "b3d7147c-b74b-4061-b104-2083937add07",
+      "name": "Cora",
+      "seatNo": 7,
+      "alive": false,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
+    },
+    {
+      "id": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+      "name": "Finn",
+      "seatNo": 8,
+      "alive": false,
+      "roleKey": "witch",
+      "roleNameEn": "Witch",
+      "roleNameTh": "แม่มด"
+    },
+    {
+      "id": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+      "name": "Elin",
+      "seatNo": 9,
+      "alive": true,
+      "roleKey": "werewolf",
+      "roleNameEn": "Werewolf",
+      "roleNameTh": "มนุษย์หมาป่า"
+    }
+  ]
+}

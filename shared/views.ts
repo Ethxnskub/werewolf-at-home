@@ -1,0 +1,397 @@
+export type Language = 'en' | 'th';
+
+export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOTING' | 'ENDED';
+
+export interface GameSettings {
+  revealOnDeath: boolean;
+  amuletOn: boolean;
+}
+
+export interface PlayerTargetView {
+  id: string;
+  name: string;
+  seatNo: number;
+}
+
+export interface VoteResultView {
+  nomineeId: string;
+  live: number;
+  die: number;
+  totalVotes: number;
+  eliminated: boolean;
+  skipReason?: string;
+  princeSurvived?: boolean;
+  martyrSaved?: boolean;
+  secondEliminationId?: string | null;
+}
+
+export interface NightAttackView {
+  targetId: string;
+  source: string;
+  blockedBy?: string;
+  convertedTo?: string;
+  delayed?: boolean;
+}
+
+export interface NightResolvedView {
+  attacks: NightAttackView[];
+  deaths: string[];
+  saved: Array<{ targetId: string; by: string }>;
+  changes: Array<{ playerId: string; from: string; to: string; reason: string }>;
+  notes: Array<{ en: string; th: string }>;
+  inspected: Array<{ actorId: string; targetId: string; resultEn: string; resultTh: string; tone: 'danger' | 'safe' | 'neutral' }>;
+}
+
+export interface LogEntry {
+  id: string;
+  at: number;
+  type: string;
+  detail?: Record<string, unknown>;
+}
+
+export interface ModeratorPlayerView {
+  id: string;
+  name: string;
+  seatNo: number;
+  connected: boolean;
+  lastSeenAt?: number;
+  language: Language;
+  alive: boolean;
+  ready: boolean;
+  role: string | null;
+  roleNameEn: string | null;
+  roleNameTh: string | null;
+  isBanished: boolean;
+  isSilenced: boolean;
+}
+
+export interface ModeratorNightActionView {
+  actorId: string;
+  actorName: string;
+  targetId: string | null;
+  targetIds: string[];
+  choice?: string;
+  text?: string;
+  targetName: string | null;
+}
+
+export interface ModeratorNightStepView {
+  id: string;
+  index: number;
+  roleKey: string;
+  kind: string;
+  labelEn: string;
+  labelTh: string;
+  scriptEn: string;
+  scriptTh: string;
+  actorIds: string[];
+  actorNames: string[];
+  legalTargets: string[];
+  legalTargetNames: string[];
+  status: 'waiting' | 'done' | 'skipped';
+  noteOnly?: boolean;
+  pickCount: number;
+  identify: boolean;
+  packDouble: boolean;
+  alphaCanConvert: boolean;
+  packBlocked: boolean;
+  submittedCount: number;
+  actorCount: number;
+  actions: ModeratorNightActionView[];
+}
+
+export interface ModeratorNightView {
+  steps: ModeratorNightStepView[];
+  currentIndex: number;
+  currentStepId: string | null;
+  packTargets: string[];
+  packTargetNames: string[];
+  resolved: NightResolvedView | null;
+  confirmed: boolean;
+}
+
+export interface ModeratorNominationView {
+  id: string;
+  nomineeId: string;
+  nomineeName: string;
+  nominatorId: string;
+  nominatorName: string;
+  seconderId: string | null;
+  seconderName: string | null;
+  status: string;
+  votes: Record<string, 'live' | 'die'>;
+  voteWeights: Record<string, number>;
+  result: VoteResultView | null;
+  eligibleVoters: Array<{ id: string; name: string; hasVoted: boolean; voteWeight: number }>;
+}
+
+export interface ModeratorDayView {
+  timerEndsAt: number | null;
+  remainingMs: number;
+  timerTotalMs: number;
+  paused: boolean;
+  nomination: ModeratorNominationView | null;
+  nominationDeadline: number | null;
+  voteDeadline: number | null;
+  doubleElimination: boolean;
+  banishedPlayerId: string | null;
+  banishedPlayerName: string | null;
+  silencedPlayerId: string | null;
+  silencedPlayerName: string | null;
+  lastVoteResult: VoteResultView | null;
+}
+
+export interface ModeratorView {
+  role: 'moderator';
+  roomCode: string;
+  phase: Phase;
+  round: number;
+  status: string;
+  settings: GameSettings;
+  players: ModeratorPlayerView[];
+  reconnectRequests: Array<{ id: string; name: string; language: Language; createdAt: number }>;
+  roleCounts: Record<string, number>;
+  amulet: {
+    holderId: string;
+    holderName: string;
+    previousHolders: string[];
+    destroyed: boolean;
+    attacked: boolean;
+  } | null;
+  lovers: [string, string] | null;
+  cultMemberIds: string[];
+  pendingVampireKill: { targetId: string; targetName: string } | null;
+  pendingHunterShot: { hunterId: string; hunterName: string } | null;
+  dawn: DawnSummaryView | null;
+  night: ModeratorNightView | null;
+  day: ModeratorDayView | null;
+  winner: string | null;
+  winners: string[];
+  winnerPlayerIds: string[];
+  endedReason: string | null;
+  endedReasonEn: string | null;
+  endedReasonTh: string | null;
+  log: LogEntry[];
+  canUndo: boolean;
+  history: Array<{ id: number; seq: number; round: number; phase: string; label: string; at: number }>;
+  spectators: Array<{ id: string; name: string }>;
+}
+
+export interface PlayerSelfView {
+  id: string;
+  name: string;
+  seatNo: number;
+  alive: boolean;
+  ready: boolean;
+  roleKey: string | null;
+  roleNameEn: string | null;
+  roleNameTh: string | null;
+  team: 'village' | 'wolf' | 'vampire' | 'solo' | null;
+  descriptionEn: string | null;
+  descriptionTh: string | null;
+  isSilenced: boolean;
+  isBanished: boolean;
+  voteWeight: number;
+}
+
+export interface PlayerListEntryView {
+  id: string;
+  name: string;
+  seatNo: number;
+  connected: boolean;
+  lastSeenAt?: number;
+  alive: boolean;
+  roleKey?: string | null;
+  roleNameEn?: string | null;
+  roleNameTh?: string | null;
+}
+
+export interface DawnPlayerView {
+  id: string;
+  name: string;
+  seatNo: number;
+  roleKey?: string | null;
+  roleNameEn?: string | null;
+  roleNameTh?: string | null;
+}
+
+export interface DawnSummaryView {
+  deaths: DawnPlayerView[];
+  silenced: DawnPlayerView[];
+  sentAway: DawnPlayerView[];
+  doubleElimination: boolean;
+}
+
+export interface PlayerAllyView {
+  id: string;
+  name: string;
+  roleKey: string;
+  roleNameEn: string;
+  roleNameTh: string;
+}
+
+export interface PlayerNightPromptView {
+  stepId: string;
+  kind: string;
+  labelEn: string;
+  labelTh: string;
+  scriptEn: string;
+  scriptTh: string;
+  legalTargets: PlayerTargetView[];
+  pickCount: number;
+  identify: boolean;
+  packDouble: boolean;
+  alphaCanConvert: boolean;
+  packBlocked: boolean;
+  optional: boolean;
+  submitted: boolean;
+  submittedChoice: string | null;
+  packTargets: Array<{ id: string; name: string }>;
+  canHeal: boolean;
+  canKill: boolean;
+}
+
+export interface PlayerNightResultView {
+  round: number;
+  live: boolean;
+  inspected: Array<{ targetId: string; targetName: string; resultEn: string; resultTh: string; tone: 'danger' | 'safe' | 'neutral' }>;
+}
+
+export interface PlayerNominationView {
+  id: string;
+  nominee: { id: string; name: string };
+  nominator: { id: string; name: string };
+  seconder: { id: string; name: string } | null;
+  status: string;
+  myVote: 'live' | 'die' | null;
+  votesCast: number;
+  eligibleCount: number;
+  myWeight: number;
+}
+
+export interface PlayerDayView {
+  timerEndsAt: number | null;
+  remainingMs: number;
+  timerTotalMs: number;
+  paused: boolean;
+  canSpeak: boolean;
+  canVote: boolean;
+  canNominate: boolean;
+  canSecond: boolean;
+  canVoteLive: boolean;
+  canVoteDie: boolean;
+  silenced: boolean;
+  banished: boolean;
+  nomination: PlayerNominationView | null;
+  nominationDeadline: number | null;
+  voteDeadline: number | null;
+  doubleElimination: boolean;
+  lastVoteResult: VoteResultView | null;
+}
+
+export interface PlayerPendingHunterView {
+  canShoot: boolean;
+  legalTargets: PlayerTargetView[];
+}
+
+export interface PlayerGameOverView {
+  winner: string | null;
+  winners: string[];
+  winnerPlayerIds: string[];
+  endedReasonEn: string | null;
+  endedReasonTh: string | null;
+  allRoles: Array<{
+    id: string;
+    name: string;
+    seatNo: number;
+    alive: boolean;
+    roleKey: string;
+    roleNameEn: string;
+    roleNameTh: string;
+  }>;
+  log?: LogEntry[];
+}
+
+export interface NightWaitView {
+  labelEn: string;
+  labelTh: string;
+  scriptEn: string;
+  scriptTh: string;
+}
+
+export interface PlayerRoleEntry {
+  en: string;
+  th: string;
+  team: 'village' | 'wolf' | 'vampire' | 'solo';
+  descriptionEn: string;
+  descriptionTh: string;
+  count: number;
+}
+
+export interface PlayerView {
+  role: 'player';
+  roomCode: string;
+  phase: Phase;
+  round: number;
+  settings: GameSettings;
+  gameRoles: PlayerRoleEntry[];
+  you: PlayerSelfView;
+  players: PlayerListEntryView[];
+  allies: PlayerAllyView[];
+  dawn: DawnSummaryView | null;
+  nightWait: NightWaitView | null;
+  nightPrompt: PlayerNightPromptView | null;
+  nightResult: PlayerNightResultView | null;
+  day: PlayerDayView | null;
+  pendingHunterShot: PlayerPendingHunterView | null;
+  game: PlayerGameOverView | null;
+  message: string | null;
+}
+
+export interface SpectatorView {
+  role: 'spectator';
+  roomCode: string;
+  phase: Phase;
+  round: number;
+  settings: GameSettings;
+  players: PlayerListEntryView[];
+  dawn: DawnSummaryView | null;
+  night: { stepIndex: number; stepCount: number; labelEn: string; labelTh: string } | null;
+  day: {
+    timerEndsAt: number | null;
+    remainingMs: number;
+    timerTotalMs: number;
+    paused: boolean;
+    nomination: {
+      nomineeName: string;
+      nominatorName: string;
+      seconderName: string | null;
+      status: string;
+      live: number;
+      die: number;
+      totalVotes: number;
+      eligibleCount: number;
+      result: VoteResultView | null;
+    } | null;
+    voteDeadline: number | null;
+    lastVoteResult: VoteResultView | null;
+    doubleElimination: boolean;
+  } | null;
+  game: PlayerGameOverView | null;
+}
+
+export type DayView = ModeratorDayView;
+export type NightView = ModeratorNightView;
+export type NightStepView = ModeratorNightStepView;
+export type NightActionView = ModeratorNightActionView;
+export type NominationView = ModeratorNominationView;
+export type ModPlayer = ModeratorPlayerView;
+export type PlayerPlayerView = PlayerListEntryView;
+export type AllyView = PlayerAllyView;
+export type NightPromptView = PlayerNightPromptView;
+export type PlayerHunterView = PlayerPendingHunterView;
+export type PlayerGameEndView = PlayerGameOverView;
+export type EligibleVoterView = ModeratorNominationView['eligibleVoters'][number];
+export type ReconnectRequestView = ModeratorView['reconnectRequests'][number];
+export type AmuletView = NonNullable<ModeratorView['amulet']>;
+export type PendingHunterView = NonNullable<ModeratorView['pendingHunterShot']>;

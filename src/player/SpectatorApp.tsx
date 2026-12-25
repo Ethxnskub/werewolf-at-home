@@ -1,0 +1,389 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import type { Socket } from 'socket.io-client';
+import {
+  ApiError,
+  checkRoom,
+  createRoomSocket,
+  normalizeCode,
+  storage,
+  timerRemaining,
+  type Language,
+  type PlayerView,
+  type SpectatorView,
+  type StateSyncPayload
+} from '../api';
+import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
+import { BrandMark, Icon, LangToggle } from '../components/ui';
+import { TimerRing } from '../components/TimerRing';
+import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
+import { ROOM_CODE_LENGTH } from '../../shared/constants';
+import { EmberBurst, PhaseCurtain } from '../components/motion';
+
+export default function SpectatorApp() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const rawCode = (params.code ?? '').trim();
+  const code = normalizeCode(rawCode);
+  const session = code ? storage.getSpectatorSession(code) : null;
+  const spectatorToken = session?.token ?? null;
+  const [gate, setGate] = useState<'idle' | 'checking' | 'missing' | 'direct'>(
+    session ? 'idle' : rawCode ? (code.length === ROOM_CODE_LENGTH ? 'checking' : 'missing') : 'idle'
+  );
+  const [missingCode, setMissingCode] = useState(code.length === ROOM_CODE_LENGTH ? '' : rawCode.slice(0, 12));
+  const [view, setView] = useState<SpectatorView | null>(null);
+  const [online, setOnline] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [authLost, setAuthLost] = useState(false);
+  const [, setError] = useState('');
+  const [phaseBanner, setPhaseBanner] = useState('');
+  const [now, setNow] = useState(() => Date.now());
+  const socketRef = useRef<Socket | null>(null);
+  const prevPhase = useRef<PlayerView['phase'] | null>(null);
+  const bannerTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    const url = `/watch/${code}`;
+    if (window.location.pathname !== url) window.history.replaceState({ roomGuard: true }, '', url);
+    window.history.pushState({ roomGuard: true }, '', url);
+    const onPop = () => window.history.pushState({ roomGuard: true }, '', url);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [code]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (spectatorToken || !rawCode) {
+      setGate('idle');
+      return;
+    }
+    if (code.length !== ROOM_CODE_LENGTH) {
+      setMissingCode(rawCode.slice(0, 12));
+      setGate('missing');
+      return;
+    }
+    let cancelled = false;
+    setGate('checking');
+    checkRoom(code)
+      .then(() => {
+        if (!cancelled) setGate('direct');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+          setMissingCode(code);
+          setGate('missing');
+        } else {
+          setGate('idle');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawCode, code, spectatorToken]);
+
+  useEffect(() => {
+    if (!code || !spectatorToken) return;
+    const socket = createRoomSocket({ code, spectatorToken });
+    socketRef.current = socket;
+    socket.on('connect', () => {
+      setOnline(true);
+      setAuthLost(false);
+      setError('');
+    });
+    socket.on('disconnect', () => setOnline(false));
+    socket.on('state.sync', (payload: StateSyncPayload) => {
+      if (payload.role !== 'spectator' || !payload.view) return;
+      const next = payload.view as SpectatorView;
+      if (prevPhase.current && prevPhase.current !== next.phase) {
+        setPhaseBanner(phaseBannerText(next.phase, storage.getLang()));
+        if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+        bannerTimer.current = window.setTimeout(() => setPhaseBanner(''), 2600);
+      }
+      prevPhase.current = next.phase;
+      setView(next);
+    });
+    socket.on('auth.error', (payload: { error?: string }) => {
+      setAuthLost(true);
+      setError(
+        payload?.error ??
+          pick(
+            storage.getLang(),
+            'Could not connect as a spectator.',
+            'ไม่สามารถเชื่อมต่อในฐานะผู้ชมได้'
+          )
+      );
+      socket.disconnect();
+    });
+    socket.on('room.closed', () => {
+      setClosed(true);
+      setOnline(false);
+      socket.disconnect();
+    });
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+      if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
+    };
+  }, [code, spectatorToken]);
+
+  const lang: Language = storage.getLang();
+  const setLang = (next: Language) => {
+    storage.setLang(next);
+    navigate(0);
+  };
+
+  if (!session && gate === 'missing') {
+    return <NotFoundPage code={missingCode} lang={lang} setLang={setLang} onHome={() => navigate('/')} />;
+  }
+  if (!session && gate === 'direct') {
+    return (
+      <ForbiddenPage
+        lang={lang}
+        setLang={setLang}
+        reason="spectator"
+        onHome={() => navigate('/')}
+      />
+    );
+  }
+  if (!session && gate === 'checking') {
+    return (
+      <main className="kicked-screen status-screen">
+        <section className="kicked-card status-card" aria-live="polite">
+          <BrandMark />
+          <p className="eyebrow status-eyebrow">
+            {pick(lang, `Checking room ${code}`, `กำลังตรวจสอบห้อง ${code}`)}
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  if (closed) {
+    return (
+      <div className="kicked-screen">
+        <div className="kicked-card" role="alert">
+          <BrandMark />
+          <div className="kicked-icon">
+            <Icon name="moon" size={28} />
+          </div>
+          <h1>{pick(lang, 'The room has closed', 'ห้องถูกปิดแล้ว')}</h1>
+          <p>{pick(lang, 'Please join a new room to keep watching.', 'กรุณาเข้าห้องใหม่เพื่อรับชมต่อ')}</p>
+          <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/')}>
+            {pick(lang, 'Join a new room', 'เข้าร่วมห้องใหม่')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLost) {
+    return <ForbiddenPage lang={lang} setLang={setLang} reason="link" onHome={() => navigate('/')} />;
+  }
+
+  if (!session && !closed) {
+    return <ForbiddenPage lang={lang} setLang={setLang} reason="spectator" onHome={() => navigate('/')} />;
+  }
+
+  const phase = view?.phase ?? 'LOBBY';
+  const remaining = view?.day ? timerRemaining(view.day, phase, now) : null;
+  const ended = phase === 'ENDED';
+
+  return (
+    <div className="pl-shell">
+      <PhaseCurtain phase={phase} lang={lang} />
+      <header className="pl-header">
+        <BrandMark />
+        <div className="pl-header-right">
+          <span className="pill pill-accent">{pick(lang, 'Spectating', 'กำลังรับชม')}</span>
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
+      </header>
+      <main className="pl-main" aria-live="polite">
+        <h1 className="sr-only">{pick(lang, 'Spectator view', 'มุมมองผู้ชม')}</h1>
+        {!online && view && (
+          <div className="pl-banner warn" role="status">
+            {pick(lang, 'Connection lost. Reconnecting…', 'การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…')}
+          </div>
+        )}
+        {phaseBanner && (
+          <div className="phase-banner" key={phaseBanner} role="status">
+            {phaseBanner}
+          </div>
+        )}
+        <section className="pl-statusbar">
+          <span className="pl-status-phase">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
+          <span className="pl-status-sub">
+            {pick(lang, `Round ${view?.round ?? 1}`, `รอบที่ ${view?.round ?? 1}`)} · {phaseWord(phase, lang)}
+          </span>
+          {remaining !== null && (
+            <TimerRing
+              remainingMs={remaining}
+              totalMs={view?.day?.timerTotalMs}
+              paused={view?.day?.paused}
+              compact
+              label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')}
+            />
+          )}
+        </section>
+
+        {!view && online && (
+          <div className="pl-wait" role="status">
+            {pick(lang, 'Connecting to the game…', 'กำลังเชื่อมต่อกับเกม…')}
+          </div>
+        )}
+
+        {view && phase === 'NIGHT' && (
+          <section className="pl-card pl-night-wait">
+            <h2 className="pl-title">{pick(lang, 'The village is asleep', 'ชาวบ้านหลับใหล')}</h2>
+            <p className="muted">
+              {lang === 'th' ? view.night?.labelTh : view.night?.labelEn}
+              {view.night ? ` · ${view.night.stepIndex + 1}/${view.night.stepCount}` : ''}
+            </p>
+            <p className="pl-wait-line">
+              {pick(lang, 'You are watching. Secret night choices stay private.', 'คุณกำลังรับชม ตัวเลือกกลางคืนเป็นความลับ')}
+            </p>
+          </section>
+        )}
+
+        {view && phase === 'DEALING' && (
+          <section className="pl-card pl-night-wait">
+            <h2 className="pl-title">{pick(lang, 'Roles are being dealt', 'กำลังแจกบทบาท')}</h2>
+            <p className="muted">{pick(lang, 'Players are looking at their role cards.', 'ผู้เล่นกำลังดูการ์ดบทบาทของตนเอง')}</p>
+          </section>
+        )}
+
+        {view && phase === 'DAWN_REVIEW' && (
+          <section className="pl-card pl-night-wait">
+            <h2 className="pl-title">{pick(lang, 'The night is over', 'จบกลางคืนแล้ว')}</h2>
+            <p className="muted">{pick(lang, 'Waiting for the moderator to review the night.', 'รอผู้ดำเนินเกมตรวจสอบผลกลางคืน')}</p>
+          </section>
+        )}
+
+        {view && (phase === 'DAY' || phase === 'VOTING') && view.day && (
+          <section className="pl-card pl-night-turn">
+            <div className="pl-day-head">
+              <span className="eyebrow">{pick(lang, `Day ${view.round}`, `วันที่ ${view.round}`)}</span>
+            </div>
+            {view.day.nomination ? (
+              <div className="nom-card">
+                <div className="nom-head">
+                  <strong className="nom-name">{view.day.nomination.nomineeName}</strong>
+                  <span className="muted">
+                    {pick(lang, 'nominated by', 'เสนอชื่อโดย')} {view.day.nomination.nominatorName}
+                  </span>
+                </div>
+                <p className="small muted">
+                  {view.day.nomination.seconderName
+                    ? `${pick(lang, 'Seconded by', 'รับรองโดย')} ${view.day.nomination.seconderName}`
+                    : pick(lang, 'Waiting for a second', 'รอการรับรอง')}
+                </p>
+                <div className="kv">
+                  <span>{pick(lang, 'Live', 'รอดชีวิต')}</span>
+                  <strong key={`live-${view.day.nomination.live}`} className="stat-key">
+                    {view.day.nomination.live}
+                  </strong>
+                  <span>{pick(lang, 'Die', 'ประหาร')}</span>
+                  <strong key={`die-${view.day.nomination.die}`} className="stat-key">
+                    {view.day.nomination.die}
+                  </strong>
+                </div>
+                <div
+                  className={`tally ${
+                    view.day.nomination.live === 0 && view.day.nomination.die === 0
+                      ? ''
+                      : view.day.nomination.live === view.day.nomination.die
+                        ? 'is-tie'
+                        : view.day.nomination.live > view.day.nomination.die
+                          ? 'is-live-leads'
+                          : 'is-die-leads'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span
+                    className="tally-live"
+                    style={
+                      {
+                        '--w': `${Math.round((view.day.nomination.live / Math.max(1, view.day.nomination.eligibleCount)) * 100)}%`
+                      } as CSSProperties
+                    }
+                  />
+                  <span
+                    className="tally-die"
+                    style={
+                      {
+                        '--w': `${Math.round((view.day.nomination.die / Math.max(1, view.day.nomination.eligibleCount)) * 100)}%`
+                      } as CSSProperties
+                    }
+                  />
+                </div>
+                <p className="small muted">
+                  {pick(
+                    lang,
+                    `${view.day.nomination.totalVotes} of ${view.day.nomination.eligibleCount} votes cast`,
+                    `ลงคะแนนแล้ว ${view.day.nomination.totalVotes} จาก ${view.day.nomination.eligibleCount}`
+                  )}
+                </p>
+              </div>
+            ) : (
+              <p className="muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
+            )}
+            {view.day.lastVoteResult && (
+              <p className="small muted">
+                {pick(lang, 'Last vote', 'ผลโหวตล่าสุด')}:{' '}
+                {view.day.lastVoteResult.eliminated
+                  ? `${view.players.find((p) => p.id === view.day?.lastVoteResult?.nomineeId)?.name ?? ''} ${pick(lang, 'was voted out', 'ถูกโหวตให้ออก')}`
+                  : view.day.lastVoteResult.princeSurvived
+                    ? pick(lang, 'The Prince survived', 'เจ้าชายรอดชีวิต')
+                    : pick(lang, 'No one was removed', 'ไม่มีใครถูกขับออก')}
+              </p>
+            )}
+          </section>
+        )}
+
+        {view && (
+          <section className="pl-card">
+            <div className="pl-day-head">
+              <span className="eyebrow">{pick(lang, 'Players', 'ผู้เล่น')}</span>
+            </div>
+            <ul className="pl-targets">
+              {view.players.map((player) => (
+                <li
+                  key={player.id}
+                  className={
+                    player.alive
+                      ? 'pl-target pl-target-readonly'
+                      : 'pl-target pl-target-readonly pl-target-dead'
+                  }
+                >
+                  <span className="pl-target-name">{player.name}</span>
+                  {!player.alive && <span className="pill pill-danger">{pick(lang, 'Out', 'ออก')}</span>}
+                  {player.roleNameEn && (
+                    <span className="pill">
+                      {lang === 'th' ? player.roleNameTh : player.roleNameEn}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {view && ended && view.game && (
+          <section className="pl-card pl-result-hero">
+            <span className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</span>
+            <EmberBurst winner={view.game.winner} />
+            <h2 className="pl-title">{winnerLabel(view.game.winner, lang)}</h2>
+            <p className="muted">
+              {lang === 'th' ? view.game.endedReasonTh : view.game.endedReasonEn}
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,922 @@
+{
+  "roomCode": "698272",
+  "winner": "wolf",
+  "winners": [
+    "wolf"
+  ],
+  "winnerPlayerIds": [
+    "679389b0-7d6a-4bb8-96e8-176140053a3c",
+    "8368b991-8250-4490-a1bd-c5f9a7298f64"
+  ],
+  "endedReason": "The Werewolves equal or outnumber the village.",
+  "endedReasonEn": "The Werewolves equal or outnumber the village.",
+  "endedReasonTh": "มนุษย์หมาป่ามีจำนวนเท่ากับหรือมากกว่าชาวบ้าน",
+  "rounds": 5,
+  "players": [
+    {
+      "id": "4d13cb4d-f403-4791-b865-616f8a799762",
+      "name": "Gale",
+      "seatNo": 1,
+      "role": "villager",
+      "roleNameEn": "Villager",
+      "alive": true
+    },
+    {
+      "id": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+      "name": "Hana",
+      "seatNo": 2,
+      "role": "werewolf",
+      "roleNameEn": "Werewolf",
+      "alive": false
+    },
+    {
+      "id": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+      "name": "Ivo",
+      "seatNo": 3,
+      "role": "villager",
+      "roleNameEn": "Villager",
+      "alive": false
+    },
+    {
+      "id": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+      "name": "Ada",
+      "seatNo": 4,
+      "role": "villager",
+      "roleNameEn": "Villager",
+      "alive": false
+    },
+    {
+      "id": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+      "name": "Bram",
+      "seatNo": 5,
+      "role": "seer",
+      "roleNameEn": "Seer",
+      "alive": false
+    },
+    {
+      "id": "015d4224-3041-492d-afd6-8fcfaaca1050",
+      "name": "Dax",
+      "seatNo": 6,
+      "role": "villager",
+      "roleNameEn": "Villager",
+      "alive": false
+    },
+    {
+      "id": "b3d7147c-b74b-4061-b104-2083937add07",
+      "name": "Cora",
+      "seatNo": 7,
+      "role": "villager",
+      "roleNameEn": "Villager",
+      "alive": false
+    },
+    {
+      "id": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+      "name": "Finn",
+      "seatNo": 8,
+      "role": "witch",
+      "roleNameEn": "Witch",
+      "alive": false
+    },
+    {
+      "id": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+      "name": "Elin",
+      "seatNo": 9,
+      "role": "werewolf",
+      "roleNameEn": "Werewolf",
+      "alive": true
+    }
+  ],
+  "log": [
+    {
+      "id": "7c0961f7-5e09-47be-b255-bfe4d2ac16e6",
+      "at": 1798107563077,
+      "type": "game.dealt",
+      "detail": {
+        "playerCount": 9,
+        "roles": {
+          "werewolf": 2,
+          "seer": 1,
+          "witch": 1,
+          "villager": 5
+        }
+      }
+    },
+    {
+      "id": "a3569cad-7cb8-405d-8032-ec673fa09c49",
+      "at": 1798107567823,
+      "type": "night.begin",
+      "detail": {
+        "round": 1
+      }
+    },
+    {
+      "id": "9a84f25a-8d9d-4461-94f8-976892c624c8",
+      "at": 1798107570232,
+      "type": "night.action",
+      "detail": {
+        "actorId": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+        "kind": "pack",
+        "choice": "identify"
+      }
+    },
+    {
+      "id": "6b3c07f0-192b-4a84-94e8-13df760ac5e3",
+      "at": 1798107570242,
+      "type": "night.action",
+      "detail": {
+        "actorId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "kind": "pack",
+        "choice": "identify"
+      }
+    },
+    {
+      "id": "ec13e30e-42f5-4114-b133-2ee5ced3c999",
+      "at": 1798107575256,
+      "type": "night.action",
+      "detail": {
+        "actorId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "kind": "seer",
+        "choice": null
+      }
+    },
+    {
+      "id": "5146f3eb-6101-4dcc-ba1d-8dd40c4250c7",
+      "at": 1798107577265,
+      "type": "night.review",
+      "detail": {
+        "deaths": [],
+        "attacks": []
+      }
+    },
+    {
+      "id": "0fec1655-2242-4b21-9cbc-a8ab5e554f3d",
+      "at": 1798107580439,
+      "type": "night.confirm",
+      "detail": {
+        "deaths": []
+      }
+    },
+    {
+      "id": "2ea1021b-6d23-48fd-93fc-1c5bd2a9187e",
+      "at": 1798107580439,
+      "type": "day.begin",
+      "detail": {
+        "round": 1,
+        "doubleElimination": false
+      }
+    },
+    {
+      "id": "cb58cc48-0755-4365-9732-ca19bcb4765d",
+      "at": 1798107583745,
+      "type": "nomination.make",
+      "detail": {
+        "actorId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "nomineeId": "679389b0-7d6a-4bb8-96e8-176140053a3c"
+      }
+    },
+    {
+      "id": "08875611-c16d-4efe-9548-dd09155ca72d",
+      "at": 1798107585152,
+      "type": "nomination.second",
+      "detail": {
+        "actorId": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+        "nomineeId": "679389b0-7d6a-4bb8-96e8-176140053a3c"
+      }
+    },
+    {
+      "id": "924c4f25-f980-4a90-9b76-290927d7179c",
+      "at": 1798107588759,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "0b6e211d-6518-48ba-8c1f-d9ef72182dd6",
+      "at": 1798107588765,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "0e94ac6d-164c-4f3c-a1fb-caa080cfdb4d",
+      "at": 1798107588774,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "97fd2a5d-5db4-4f1f-b61f-3e51654283ba",
+      "at": 1798107588785,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "cd01ea47-0a94-45d0-ae01-36439f02f4e0",
+      "at": 1798107588792,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "4ae249f2-3afd-4807-b7e5-45dfad10237a",
+      "at": 1798107588799,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "410caff8-6cab-4e2a-9174-c67804d96a63",
+      "at": 1798107588805,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "dcbf38c8-633a-4437-ac3f-426046acf2ef",
+      "at": 1798107588812,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "72b4a662-afa3-450b-b40c-004518fb37f9",
+      "at": 1798107588820,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "choice": "live"
+      }
+    },
+    {
+      "id": "10b3ee6a-5cd1-4220-9a76-60c2621a34cc",
+      "at": 1798107588820,
+      "type": "vote.result",
+      "detail": {
+        "nominationId": "3b1d0ce1-19a7-4f36-89ed-03c867f9aed5",
+        "live": 1,
+        "die": 8,
+        "total": 9
+      }
+    },
+    {
+      "id": "5ffc3e3f-6eee-4db6-903a-bdd8e8adfe48",
+      "at": 1798107588820,
+      "type": "player.died",
+      "detail": {
+        "playerId": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+        "name": "Hana",
+        "role": "werewolf",
+        "source": "vote"
+      }
+    },
+    {
+      "id": "58b93f21-72ae-451c-ae05-7e3e115f7ff3",
+      "at": 1798107588820,
+      "type": "vote.eliminated",
+      "detail": {
+        "playerId": "679389b0-7d6a-4bb8-96e8-176140053a3c",
+        "deaths": [
+          "679389b0-7d6a-4bb8-96e8-176140053a3c"
+        ]
+      }
+    },
+    {
+      "id": "71077c3a-bfda-4e01-a8ae-66ef61af07d0",
+      "at": 1798107588820,
+      "type": "night.begin",
+      "detail": {
+        "round": 2
+      }
+    },
+    {
+      "id": "7355449e-6023-4bea-973a-8fc7c0c68862",
+      "at": 1798107591834,
+      "type": "night.action",
+      "detail": {
+        "actorId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "kind": "pack",
+        "choice": null
+      }
+    },
+    {
+      "id": "7fbf3f96-9212-4fc9-82bd-015a6bea9ae6",
+      "at": 1798107596850,
+      "type": "night.action",
+      "detail": {
+        "actorId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "kind": "witch",
+        "choice": "heal"
+      }
+    },
+    {
+      "id": "17b775f3-c79e-4b0e-af1d-429dd17c53f3",
+      "at": 1798107601865,
+      "type": "night.action",
+      "detail": {
+        "actorId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "kind": "seer",
+        "choice": null
+      }
+    },
+    {
+      "id": "04fdad66-0605-4682-b054-e84371914a6d",
+      "at": 1798107603872,
+      "type": "night.review",
+      "detail": {
+        "deaths": [],
+        "attacks": [
+          {
+            "targetId": "4d13cb4d-f403-4791-b865-616f8a799762",
+            "source": "werewolf",
+            "blockedBy": "witch"
+          }
+        ]
+      }
+    },
+    {
+      "id": "1f8d399e-6b25-4e23-b783-9b26d4992c10",
+      "at": 1798107606946,
+      "type": "night.confirm",
+      "detail": {
+        "deaths": []
+      }
+    },
+    {
+      "id": "5d55720e-9e6e-4ff1-845c-7b761bc6061a",
+      "at": 1798107606946,
+      "type": "day.begin",
+      "detail": {
+        "round": 2,
+        "doubleElimination": false
+      }
+    },
+    {
+      "id": "93e83d6e-1e50-4b15-b3e0-63f4d5f005a8",
+      "at": 1798107610257,
+      "type": "nomination.make",
+      "detail": {
+        "actorId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "nomineeId": "e073aa6b-b334-47d2-a546-4e3d58327b11"
+      }
+    },
+    {
+      "id": "554c8248-665a-47c5-8567-7e358f006aea",
+      "at": 1798107611666,
+      "type": "nomination.second",
+      "detail": {
+        "actorId": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+        "nomineeId": "e073aa6b-b334-47d2-a546-4e3d58327b11"
+      }
+    },
+    {
+      "id": "be60bfa6-d847-43b9-be29-472fae87f81a",
+      "at": 1798107615273,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "c2b3cccc-3b28-44a8-9d84-fc1a197918ea",
+      "at": 1798107615280,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "79241a9a-dec1-4240-9665-605361225c42",
+      "at": 1798107615291,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "3754607b-3884-4fcd-8f26-9e00c484e691",
+      "at": 1798107615298,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "f363c2a7-8913-4a00-b702-99c3a542cba7",
+      "at": 1798107615306,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "59627f3f-ed0a-431e-bad3-8b2cf706355f",
+      "at": 1798107615313,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "35681da0-1ead-4d1d-8b2e-06a751a990ed",
+      "at": 1798107615320,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "48da6493-88fe-4437-97e6-3f07261d0742",
+      "at": 1798107615328,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "afebdc08-4987-4360-aff9-23a06ec83c28",
+      "at": 1798107615328,
+      "type": "vote.result",
+      "detail": {
+        "nominationId": "bc3555a8-c506-4eb5-bda2-cccb735cf4ae",
+        "live": 0,
+        "die": 8,
+        "total": 8
+      }
+    },
+    {
+      "id": "a4a134b4-92b8-44ae-a4ef-d9c3d7a009d0",
+      "at": 1798107615328,
+      "type": "player.died",
+      "detail": {
+        "playerId": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+        "name": "Ivo",
+        "role": "villager",
+        "source": "vote"
+      }
+    },
+    {
+      "id": "1ad38c84-bbb0-4db4-9a59-d6a5bd6b1915",
+      "at": 1798107615328,
+      "type": "vote.eliminated",
+      "detail": {
+        "playerId": "e073aa6b-b334-47d2-a546-4e3d58327b11",
+        "deaths": [
+          "e073aa6b-b334-47d2-a546-4e3d58327b11"
+        ]
+      }
+    },
+    {
+      "id": "51b1fcd0-399d-4e07-a040-fa1e5cd3b724",
+      "at": 1798107615328,
+      "type": "night.begin",
+      "detail": {
+        "round": 3
+      }
+    },
+    {
+      "id": "68545d9d-c1f2-483c-8d8d-a076982bd4da",
+      "at": 1798107618337,
+      "type": "night.action",
+      "detail": {
+        "actorId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "kind": "pack",
+        "choice": null
+      }
+    },
+    {
+      "id": "4fc6e239-9b48-4b3b-a094-e4cb071fe1f0",
+      "at": 1798107623356,
+      "type": "night.action",
+      "detail": {
+        "actorId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "kind": "witch",
+        "choice": "skip"
+      }
+    },
+    {
+      "id": "c1b4386f-f961-493d-97d1-032e9db8a1dc",
+      "at": 1798107628372,
+      "type": "night.action",
+      "detail": {
+        "actorId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "kind": "seer",
+        "choice": null
+      }
+    },
+    {
+      "id": "429e07be-10bd-4948-9436-ead8c32d89b0",
+      "at": 1798107630382,
+      "type": "night.review",
+      "detail": {
+        "deaths": [
+          "33ff306e-5ca4-48fe-9a03-4c5a1889129c"
+        ],
+        "attacks": [
+          {
+            "targetId": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+            "source": "werewolf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3c358899-bad1-4774-b9f9-2eda44513621",
+      "at": 1798107633579,
+      "type": "player.died",
+      "detail": {
+        "playerId": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
+        "name": "Ada",
+        "role": "villager",
+        "source": "night"
+      }
+    },
+    {
+      "id": "4388e25b-9bb4-4704-8479-360ff8d13a04",
+      "at": 1798107633579,
+      "type": "night.confirm",
+      "detail": {
+        "deaths": [
+          "33ff306e-5ca4-48fe-9a03-4c5a1889129c"
+        ]
+      }
+    },
+    {
+      "id": "f1a1feae-88fc-44df-8ed9-7edb9837b291",
+      "at": 1798107633579,
+      "type": "day.begin",
+      "detail": {
+        "round": 3,
+        "doubleElimination": false
+      }
+    },
+    {
+      "id": "1382eae1-f5cc-4f0e-974f-0998d5f138af",
+      "at": 1798107636887,
+      "type": "nomination.make",
+      "detail": {
+        "actorId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "nomineeId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01"
+      }
+    },
+    {
+      "id": "45863762-1b01-4bdf-95cc-35c1273151c0",
+      "at": 1798107638297,
+      "type": "nomination.second",
+      "detail": {
+        "actorId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+        "nomineeId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01"
+      }
+    },
+    {
+      "id": "8ec87957-cc10-4b75-940e-6f33fa716dab",
+      "at": 1798107641907,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "185b2dd5-62d1-4bec-a9a9-1987962e9baf",
+      "at": 1798107641919,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "1a37076e-2561-4b81-afbd-3b2ba37ff3a5",
+      "at": 1798107641929,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "2945ff8c-eacf-4e85-a372-dfb5b5e35a47",
+      "at": 1798107641939,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "ddd579ba-1842-4bc0-90fb-cd586a53768a",
+      "at": 1798107641949,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "e2c756dd-ba91-4f59-b9f5-20c0a3b1b27d",
+      "at": 1798107641959,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "96740376-0602-4faf-985c-1a871dd88751",
+      "at": 1798107641959,
+      "type": "vote.result",
+      "detail": {
+        "nominationId": "86a1d462-6ed0-4d07-8eed-8b01cf32338c",
+        "live": 0,
+        "die": 6,
+        "total": 6
+      }
+    },
+    {
+      "id": "b82dfc3a-704d-494e-ad09-cb9506507a97",
+      "at": 1798107641959,
+      "type": "player.died",
+      "detail": {
+        "playerId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "name": "Bram",
+        "role": "seer",
+        "source": "vote"
+      }
+    },
+    {
+      "id": "2d2524bb-ee1d-462f-b1db-3b2c5e57b3af",
+      "at": 1798107641959,
+      "type": "vote.eliminated",
+      "detail": {
+        "playerId": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
+        "deaths": [
+          "09f2cf9e-3e2a-461c-a31c-668536ae7a01"
+        ]
+      }
+    },
+    {
+      "id": "5ad9c863-0226-4702-9227-85ec0ef148a9",
+      "at": 1798107641960,
+      "type": "night.begin",
+      "detail": {
+        "round": 4
+      }
+    },
+    {
+      "id": "bf07d61a-4619-4cfa-a115-def4306984e0",
+      "at": 1798107644971,
+      "type": "night.action",
+      "detail": {
+        "actorId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "kind": "pack",
+        "choice": null
+      }
+    },
+    {
+      "id": "b62764cd-2cac-4904-8029-ff5616acf438",
+      "at": 1798107649990,
+      "type": "night.action",
+      "detail": {
+        "actorId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "kind": "witch",
+        "choice": "skip"
+      }
+    },
+    {
+      "id": "82d4cccb-623e-45ba-bc64-01d10ecc300c",
+      "at": 1798107651997,
+      "type": "night.review",
+      "detail": {
+        "deaths": [
+          "015d4224-3041-492d-afd6-8fcfaaca1050"
+        ],
+        "attacks": [
+          {
+            "targetId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+            "source": "werewolf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "8033e2d7-dde4-4858-8cd3-6ecb7c3dc16d",
+      "at": 1798107655105,
+      "type": "player.died",
+      "detail": {
+        "playerId": "015d4224-3041-492d-afd6-8fcfaaca1050",
+        "name": "Dax",
+        "role": "villager",
+        "source": "night"
+      }
+    },
+    {
+      "id": "9d47c95a-ee27-4a34-bd13-a4a2a0f95693",
+      "at": 1798107655105,
+      "type": "night.confirm",
+      "detail": {
+        "deaths": [
+          "015d4224-3041-492d-afd6-8fcfaaca1050"
+        ]
+      }
+    },
+    {
+      "id": "c8d02db6-09d6-4c0f-b10b-c5f33f780925",
+      "at": 1798107655105,
+      "type": "day.begin",
+      "detail": {
+        "round": 4,
+        "doubleElimination": false
+      }
+    },
+    {
+      "id": "b2f599a8-958c-440c-a5f1-c60b3d6f22cb",
+      "at": 1798107658414,
+      "type": "nomination.make",
+      "detail": {
+        "actorId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "nomineeId": "b3d7147c-b74b-4061-b104-2083937add07"
+      }
+    },
+    {
+      "id": "d0ddd5ec-ff22-482b-b12d-1c34a4f8197d",
+      "at": 1798107659822,
+      "type": "nomination.second",
+      "detail": {
+        "actorId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "nomineeId": "b3d7147c-b74b-4061-b104-2083937add07"
+      }
+    },
+    {
+      "id": "b0e8186f-44d1-4a13-bd4c-b24c233a86eb",
+      "at": 1798107663429,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "c7d61d31-8883-4613-88c1-95f5ad71c356",
+      "at": 1798107663436,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "4d13cb4d-f403-4791-b865-616f8a799762",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "535c5710-e60e-4f45-b80b-71959c6de96a",
+      "at": 1798107663443,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "a8d570e5-d559-4ee7-ba91-6b79195f1072",
+      "at": 1798107663451,
+      "type": "vote.cast",
+      "detail": {
+        "voterId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "choice": "die"
+      }
+    },
+    {
+      "id": "68da379d-b4d5-49ee-934e-a3a9823c39ec",
+      "at": 1798107663451,
+      "type": "vote.result",
+      "detail": {
+        "nominationId": "6bd50f4c-ab2c-420e-abf9-8e1690e16f84",
+        "live": 0,
+        "die": 4,
+        "total": 4
+      }
+    },
+    {
+      "id": "75e8baba-bbca-48b9-b4d0-f87e96adb956",
+      "at": 1798107663451,
+      "type": "player.died",
+      "detail": {
+        "playerId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "name": "Cora",
+        "role": "villager",
+        "source": "vote"
+      }
+    },
+    {
+      "id": "6025f6a8-160d-431c-880c-bc0be41766b0",
+      "at": 1798107663451,
+      "type": "vote.eliminated",
+      "detail": {
+        "playerId": "b3d7147c-b74b-4061-b104-2083937add07",
+        "deaths": [
+          "b3d7147c-b74b-4061-b104-2083937add07"
+        ]
+      }
+    },
+    {
+      "id": "e6e557d6-9e72-4be7-ae13-0520eed9a54e",
+      "at": 1798107663451,
+      "type": "night.begin",
+      "detail": {
+        "round": 5
+      }
+    },
+    {
+      "id": "33209ca0-f308-4382-a782-b9ea00f5de42",
+      "at": 1798107666459,
+      "type": "night.action",
+      "detail": {
+        "actorId": "8368b991-8250-4490-a1bd-c5f9a7298f64",
+        "kind": "pack",
+        "choice": null
+      }
+    },
+    {
+      "id": "fcbdb1c6-cb50-4c17-ac98-19aee62095d9",
+      "at": 1798107671475,
+      "type": "night.action",
+      "detail": {
+        "actorId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "kind": "witch",
+        "choice": "skip"
+      }
+    },
+    {
+      "id": "46b52959-9732-40c2-944f-f7b20d4e1b84",
+      "at": 1798107673490,
+      "type": "night.review",
+      "detail": {
+        "deaths": [
+          "24bb6fa2-1188-4ffe-802f-d41370940feb"
+        ],
+        "attacks": [
+          {
+            "targetId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+            "source": "werewolf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7d18e11f-d187-41c1-b595-67403eab1bd2",
+      "at": 1798107676638,
+      "type": "player.died",
+      "detail": {
+        "playerId": "24bb6fa2-1188-4ffe-802f-d41370940feb",
+        "name": "Finn",
+        "role": "witch",
+        "source": "night"
+      }
+    },
+    {
+      "id": "2d1e9169-7010-44ea-bda6-442dac024afe",
+      "at": 1798107676638,
+      "type": "night.confirm",
+      "detail": {
+        "deaths": [
+          "24bb6fa2-1188-4ffe-802f-d41370940feb"
+        ]
+      }
+    },
+    {
+      "id": "3491f441-258e-4f31-bffd-9fe1a6d77cb1",
+      "at": 1798107676638,
+      "type": "game.ended",
+      "detail": {
+        "winner": "wolf",
+        "winners": [
+          "wolf"
+        ],
+        "reason": "The Werewolves equal or outnumber the village."
+      }
+    }
+  ],
+  "endedAt": "2026-12-24T10:21:16.641Z"
+}

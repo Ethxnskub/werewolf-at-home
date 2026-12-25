@@ -1,0 +1,892 @@
+/* Motion layer: preload veils, card reveal, skill cast, elimination and in-game polish. */
+
+/* ---------- Preload veil ---------- */
+
+.preload-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
+}
+
+.preload-boot {
+  animation: preload-veil-boot 1250ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.preload-boot.preload-exit {
+  animation: preload-veil-out 320ms ease-in both;
+}
+
+@keyframes preload-veil-boot {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes preload-veil-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.preload-room {
+  animation: preload-veil-room 720ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes preload-veil-room {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.preload-glow {
+  position: absolute;
+  width: min(560px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(215, 168, 75, 0.26), rgba(215, 168, 75, 0) 66%);
+  animation: preload-glow 1250ms ease-out both;
+}
+
+@keyframes preload-glow {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.1);
+    opacity: 0.55;
+  }
+}
+
+.preload-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.preload-stars i {
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy);
+  width: var(--ss);
+  height: var(--ss);
+  border-radius: 50%;
+  background: #f4efe4;
+  box-shadow: 0 0 8px rgba(232, 217, 184, 0.85);
+  opacity: 0;
+  animation: preload-star 1400ms ease-in-out infinite;
+  animation-delay: var(--sd);
+}
+
+@keyframes preload-star {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+.preload-core {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  animation: preload-rise 560ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.preload-room .preload-core {
+  gap: 10px;
+}
+
+@keyframes preload-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.preload-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 86px;
+  height: 86px;
+  color: var(--nw-accent, #d7a84b);
+}
+
+.preload-room .preload-emblem {
+  width: 64px;
+  height: 64px;
+}
+
+.preload-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(215, 168, 75, 0.22);
+  border-top-color: var(--nw-accent, #d7a84b);
+  border-radius: 50%;
+  animation: preload-spin 1700ms linear infinite;
+}
+
+.preload-orbit-2 {
+  inset: 10px;
+  border-color: rgba(244, 239, 228, 0.14);
+  border-bottom-color: rgba(232, 217, 184, 0.7);
+  animation-duration: 2300ms;
+  animation-direction: reverse;
+}
+
+@keyframes preload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.preload-brand {
+  font-family: var(--font-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif);
+  font-size: clamp(28px, 8vw, 40px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--nw-heading, #e8d9b8);
+  animation: preload-brand 1250ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes preload-brand {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.18em;
+    transform: translateY(6px);
+  }
+  45% {
+    opacity: 1;
+    letter-spacing: 0.01em;
+    transform: none;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.preload-label {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(244, 239, 228, 0.72);
+}
+
+.preload-code {
+  color: var(--nw-accent, #d7a84b);
+  letter-spacing: 0.12em;
+}
+
+.preload-track {
+  display: block;
+  width: 190px;
+  max-width: 56vw;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(244, 239, 228, 0.12);
+  overflow: hidden;
+}
+
+.preload-room .preload-track {
+  width: 132px;
+}
+
+.preload-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(215, 168, 75, 0.2), #d7a84b 55%, #f2d58e);
+  transform-origin: left center;
+  animation: preload-fill 1050ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+.preload-room .preload-fill {
+  animation-duration: 620ms;
+}
+
+@keyframes preload-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- Role card reveal ---------- */
+
+.role-flip {
+  transition: transform 160ms ease;
+}
+
+.role-flip:active {
+  transform: scale(0.975);
+}
+
+.role-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.role-reveal-ring {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 217, 184, 0.85);
+  box-shadow:
+    0 0 26px rgba(215, 168, 75, 0.55),
+    inset 0 0 24px rgba(215, 168, 75, 0.3);
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.role-flip.flipped .role-reveal-ring {
+  animation: role-reveal-ring 760ms cubic-bezier(0.16, 0.84, 0.3, 1) 360ms both;
+}
+
+.role-flip.flipped .role-reveal-ring-2 {
+  border-color: rgba(215, 168, 75, 0.7);
+  animation-delay: 500ms;
+}
+
+@keyframes role-reveal-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.role-reveal-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2d58e;
+  box-shadow: 0 0 10px rgba(215, 168, 75, 0.95);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(-30px) scale(0.4);
+}
+
+.role-flip.flipped .role-reveal-spark {
+  animation: role-reveal-spark 800ms cubic-bezier(0.2, 0.8, 0.3, 1) 400ms both;
+}
+
+@keyframes role-reveal-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg)) translateY(-30px) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg + 18deg)) translateY(-150px) scale(1);
+  }
+}
+
+.role-meta {
+  animation: role-meta-in 440ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.role-meta-head h2 {
+  animation: role-title-in 560ms cubic-bezier(0.2, 0.8, 0.3, 1) 70ms both;
+}
+
+@keyframes role-meta-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes role-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    letter-spacing: 0.08em;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Night skill cast ---------- */
+
+.pl-night-turn {
+  position: relative;
+}
+
+.pl-night-turn[data-skill] {
+  --skill-color: #d7a84b;
+  --skill-color-2: #f2d58e;
+}
+
+.pl-night-turn[data-skill='pack'],
+.pl-night-turn[data-skill='vampire'],
+.pl-night-turn[data-skill='sorcerer'],
+.pl-night-turn[data-skill='huntress'],
+.pl-night-turn[data-skill='cult_leader'] {
+  --skill-color: #c4573f;
+  --skill-color-2: #f0a27f;
+}
+
+.pl-night-turn[data-skill='seer'],
+.pl-night-turn[data-skill='mystic_seer'],
+.pl-night-turn[data-skill='aura_seer'],
+.pl-night-turn[data-skill='mentalist'],
+.pl-night-turn[data-skill='doppelganger'],
+.pl-night-turn[data-skill='cupid'],
+.pl-night-turn[data-skill='pi'],
+.pl-night-turn[data-skill='hoodlum'] {
+  --skill-color: #7fa7e8;
+  --skill-color-2: #c6d8fa;
+}
+
+.pl-night-turn[data-skill='witch'],
+.pl-night-turn[data-skill='magician'],
+.pl-night-turn[data-skill='bodyguard'],
+.pl-night-turn[data-skill='priest'],
+.pl-night-turn[data-skill='drunk'],
+.pl-night-turn[data-skill='revealer'],
+.pl-night-turn[data-skill='minion'],
+.pl-night-turn[data-skill='mason'],
+.pl-night-turn[data-skill='ghost'] {
+  --skill-color: #6fbf9b;
+  --skill-color-2: #bfebd5;
+}
+
+.pl-night-turn[data-skill='spellcaster'],
+.pl-night-turn[data-skill='old_hag'],
+.pl-night-turn[data-skill='troublemaker'] {
+  --skill-color: #b58ae0;
+  --skill-color-2: #e0ccf7;
+}
+
+.pl-night-turn[data-skill]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 70% at 50% 0%,
+    color-mix(in srgb, var(--skill-color) 22%, transparent),
+    transparent 70%
+  );
+  animation: skill-aura 2.6s ease-in-out infinite;
+}
+
+@keyframes skill-aura {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.pl-submitted {
+  position: relative;
+}
+
+.pl-submitted > :not(.skill-cast-layer) {
+  position: relative;
+  z-index: 1;
+}
+
+.skill-cast-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  animation: skill-layer-fade 1050ms ease-out both;
+}
+
+@keyframes skill-layer-fade {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.skill-cast-layer[data-skill] {
+  --skill-color: #d7a84b;
+  --skill-color-2: #f2d58e;
+}
+
+.skill-cast-layer[data-skill='pack'],
+.skill-cast-layer[data-skill='vampire'],
+.skill-cast-layer[data-skill='sorcerer'],
+.skill-cast-layer[data-skill='huntress'],
+.skill-cast-layer[data-skill='cult_leader'],
+.skill-cast-layer[data-skill='hunter'] {
+  --skill-color: #c4573f;
+  --skill-color-2: #f0a27f;
+}
+
+.skill-cast-layer[data-skill='seer'],
+.skill-cast-layer[data-skill='mystic_seer'],
+.skill-cast-layer[data-skill='aura_seer'],
+.skill-cast-layer[data-skill='mentalist'],
+.skill-cast-layer[data-skill='doppelganger'],
+.skill-cast-layer[data-skill='cupid'],
+.skill-cast-layer[data-skill='pi'],
+.skill-cast-layer[data-skill='hoodlum'] {
+  --skill-color: #7fa7e8;
+  --skill-color-2: #c6d8fa;
+}
+
+.skill-cast-layer[data-skill='witch'],
+.skill-cast-layer[data-skill='magician'],
+.skill-cast-layer[data-skill='amulet'],
+.skill-cast-layer[data-skill='bodyguard'],
+.skill-cast-layer[data-skill='priest'],
+.skill-cast-layer[data-skill='drunk'],
+.skill-cast-layer[data-skill='revealer'],
+.skill-cast-layer[data-skill='minion'],
+.skill-cast-layer[data-skill='mason'],
+.skill-cast-layer[data-skill='ghost'] {
+  --skill-color: #6fbf9b;
+  --skill-color-2: #bfebd5;
+}
+
+.skill-cast-layer[data-skill='spellcaster'],
+.skill-cast-layer[data-skill='old_hag'],
+.skill-cast-layer[data-skill='cursed'],
+.skill-cast-layer[data-skill='troublemaker'] {
+  --skill-color: #b58ae0;
+  --skill-color-2: #e0ccf7;
+}
+
+.skill-ring {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2px solid var(--skill-color, #d7a84b);
+  box-shadow:
+    0 0 32px var(--skill-color, #d7a84b),
+    inset 0 0 24px color-mix(in srgb, var(--skill-color, #d7a84b) 45%, transparent);
+  opacity: 0;
+  animation: skill-ring 920ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+
+.skill-ring-2 {
+  animation-delay: 150ms;
+}
+
+@keyframes skill-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+.skill-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--skill-color-2, #f2d58e);
+  box-shadow: 0 0 12px var(--skill-color, #d7a84b);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 45deg)) translateY(-12px) scale(0.4);
+  animation: skill-spark 940ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms both;
+}
+
+@keyframes skill-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 45deg)) translateY(-12px) scale(0.3);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 45deg + 14deg)) translateY(-104px) scale(1);
+  }
+}
+
+.pl-submitted .check-badge {
+  animation: check-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- Elimination beat ---------- */
+
+.beat-overlay {
+  overflow: hidden;
+}
+
+.beat-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 28%,
+    rgba(120, 24, 18, 0.5) 76%,
+    rgba(54, 8, 6, 0.92) 100%
+  );
+  opacity: 0;
+  animation: beat-vignette 950ms ease-out both;
+}
+
+.beat-day .beat-vignette {
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 28%,
+    rgba(130, 34, 22, 0.52) 76%,
+    rgba(56, 10, 8, 0.94) 100%
+  );
+}
+
+@keyframes beat-vignette {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.85;
+  }
+}
+
+.beat-embers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.beat-embers i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50% 0 50% 50%;
+  background: #e58a5a;
+  box-shadow: 0 0 10px rgba(229, 138, 90, 0.85);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 30deg)) translateY(18px) rotate(45deg) scale(0.5);
+  animation: beat-ember 1500ms ease-out calc(var(--i) * 70ms) both;
+}
+
+.beat-night .beat-embers i {
+  background: #9fb7d6;
+  box-shadow: 0 0 10px rgba(159, 183, 214, 0.85);
+}
+
+@keyframes beat-ember {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(18px) rotate(45deg) scale(0.5);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg + 52deg)) translateY(-220px) rotate(45deg) scale(1);
+  }
+}
+
+.beat-overlay .beat-card {
+  position: relative;
+  z-index: 1;
+  animation:
+    beat-card-pop 2300ms cubic-bezier(0.16, 0.84, 0.3, 1) both,
+    beat-shake 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 200ms both;
+}
+
+@keyframes beat-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  27%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97) translateY(-10px);
+  }
+}
+
+@keyframes beat-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(0.5deg);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.beat-overlay .beat-seat {
+  animation: beat-seat-pop 800ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+}
+
+@keyframes beat-seat-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.beat-overlay .beat-title {
+  animation: beat-title-in 2300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes beat-title-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    letter-spacing: 0.06em;
+  }
+  40%,
+  84% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* ---------- In-game polish ---------- */
+
+.phase-banner {
+  position: relative;
+  overflow: hidden;
+}
+
+.nw-dawn-list .nw-dawn-row {
+  animation: row-in 460ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.nw-dawn-list .nw-dawn-row:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.nw-dawn-list .nw-dawn-row:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.nw-dawn-list .nw-dawn-row:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+.nw-dawn-list .nw-dawn-row:nth-child(5) {
+  animation-delay: 280ms;
+}
+
+.nw-dawn-list .nw-dawn-row:nth-child(n + 6) {
+  animation-delay: 340ms;
+}
+
+.nw-dawn-block {
+  animation: row-in 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.nw-dawn-block:nth-of-type(2) {
+  animation-delay: 90ms;
+}
+
+.nw-dawn-block:nth-of-type(3) {
+  animation-delay: 170ms;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pl-target:active {
+  transform: scale(0.98);
+}
+
+.pl-target[aria-pressed='true'] {
+  animation: target-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes target-pop {
+  0% {
+    transform: scale(0.95);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pl-result-hero h1,
+.winner-banner h1,
+.winner-banner h2 {
+  animation: hero-glow 1400ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes hero-glow {
+  0% {
+    opacity: 0;
+    text-shadow: 0 0 0 rgba(215, 168, 75, 0);
+  }
+  45% {
+    opacity: 1;
+    text-shadow: 0 0 28px rgba(215, 168, 75, 0.38);
+  }
+  100% {
+    opacity: 1;
+    text-shadow: 0 0 16px rgba(215, 168, 75, 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preload-veil,
+  .preload-glow,
+  .preload-stars i,
+  .preload-orbit {
+    display: none;
+    animation: none !important;
+  }
+
+  .role-reveal {
+    display: none;
+  }
+
+  .role-flip,
+  .pl-target {
+    transition: none;
+  }
+
+  .beat-overlay .beat-card,
+  .beat-overlay .beat-seat,
+  .beat-overlay .beat-title,
+  .beat-vignette,
+  .beat-embers i,
+  .skill-cast-layer,
+  .pl-night-turn[data-skill]::after,
+  .pl-result-hero h1,
+  .winner-banner h1,
+  .winner-banner h2,
+  .phase-banner::after {
+    animation: none !important;
+  }
+}

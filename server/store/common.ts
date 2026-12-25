@@ -1,0 +1,179 @@
+import { db } from '../db.js';
+import type { Language } from '../game/types.js';
+
+export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+export const STALE_REQUEST_MS = 24 * 60 * 60 * 1000;
+
+export interface RoomRecord {
+  id: string;
+  code: string;
+  status: string;
+  revealOnDeath: boolean;
+  amuletOn: boolean;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface PlayerRecord {
+  id: string;
+  roomId: string;
+  name: string;
+  seatNo: number;
+  tokenHash: string;
+  connected: boolean;
+  language: Language;
+  createdAt: number;
+  lastSeenAt: number;
+}
+
+export interface SpectatorRecord {
+  id: string;
+  roomId: string;
+  name: string;
+  language: Language;
+  createdAt: number;
+  lastSeenAt: number;
+}
+
+export interface SnapshotSummary {
+  id: number;
+  seq: number;
+  round: number;
+  phase: string;
+  label: string;
+  createdAt: number;
+}
+
+export type ReconnectStatus = 'pending' | 'approved' | 'denied';
+
+export interface ReconnectRequestRecord {
+  id: string;
+  roomId: string;
+  name: string;
+  language: Language;
+  status: ReconnectStatus;
+  createdAt: number;
+  issuedToken?: string | null;
+}
+
+export interface RoomRow {
+  id: string;
+  code: string;
+  moderator_key_hash: string;
+  status: string;
+  reveal_on_death: number;
+  amulet_on: number;
+  created_at: number;
+  expires_at: number;
+}
+
+export interface PlayerRow {
+  id: string;
+  room_id: string;
+  name: string;
+  seat_no: number;
+  token_hash: string;
+  connected: number;
+  language: string;
+  created_at: number;
+  last_seen_at: number;
+}
+
+export interface ReconnectRow {
+  id: string;
+  room_id: string;
+  name: string;
+  language: string;
+  status: string;
+  created_at: number;
+  issued_token: string | null;
+  player_id: string | null;
+}
+
+export interface GameRow {
+  state_json: string;
+}
+
+export interface SpectatorRow {
+  id: string;
+  room_id: string;
+  name: string;
+  token_hash: string;
+  language: string;
+  created_at: number;
+  last_seen_at: number;
+}
+
+export interface SnapshotRow {
+  id: number;
+  seq: number;
+  round: number;
+  phase: string;
+  label: string;
+  created_at: number;
+}
+
+export function normalizeLanguage(language: string | undefined | null): Language {
+  return language === 'th' ? 'th' : 'en';
+}
+
+export function mapRoom(row: RoomRow): RoomRecord {
+  return {
+    id: row.id,
+    code: row.code,
+    status: row.status,
+    revealOnDeath: Boolean(row.reveal_on_death),
+    amuletOn: Boolean(row.amulet_on),
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  };
+}
+
+export function mapPlayer(row: PlayerRow): PlayerRecord {
+  return {
+    id: row.id,
+    roomId: row.room_id,
+    name: row.name,
+    seatNo: row.seat_no,
+    tokenHash: row.token_hash,
+    connected: Boolean(row.connected),
+    language: normalizeLanguage(row.language),
+    createdAt: row.created_at,
+    lastSeenAt: row.last_seen_at,
+  };
+}
+
+export function mapSpectator(row: SpectatorRow): SpectatorRecord {
+  return {
+    id: row.id,
+    roomId: row.room_id,
+    name: row.name,
+    language: normalizeLanguage(row.language),
+    createdAt: row.created_at,
+    lastSeenAt: row.last_seen_at,
+  };
+}
+
+export function mapReconnect(row: ReconnectRow): ReconnectRequestRecord {
+  return {
+    id: row.id,
+    roomId: row.room_id,
+    name: row.name,
+    language: normalizeLanguage(row.language),
+    status: row.status as ReconnectStatus,
+    createdAt: row.created_at,
+    issuedToken: row.issued_token ?? null,
+  };
+}
+
+export function withTransaction<T>(fn: () => T): T {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
