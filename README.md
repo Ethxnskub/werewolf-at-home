@@ -1,10 +1,76 @@
-# My workspace
+# Moonlit Village
 
-Built with ML AI Code.
+**A moderator-led Werewolf party game for your phones and one shared screen.**
 
-## Role rules
+One person runs the night from the **Nightwatch Console**, a calm, high-contrast game-master dashboard. Everyone else scans a room code or QR link, gets a secret role card on their phone, and the village wakes, argues and votes together. No accounts, no card decks to shuffle, no app install.
 
-All 44 roles defined in `shared/roles.ts` and how the engine runs them.
+Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
+
+## What makes it different
+
+- **44 roles, one engine.** Village, Werewolves, Vampires and Solo roles from classic Werewolf, with rules enforced on the server.
+- **Moderator console built for the table.** Night phase timer, wake order, secret role handoff, live vote ledger, dawn review and one-tap undo.
+- **Phones stay in players' hands.** Cards stay face down until tapped, roles flip with a 3D reveal, and night prompts walk every player through their action.
+- **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve.
+- **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
+- **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
+- **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
+
+## How a round plays
+
+```
+LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED)
+```
+
+| Phase | What happens |
+| --- | --- |
+| Lobby | Moderator creates a room, players join by code or QR link, roles are set from quick lineups with balance checks |
+| Dealing | Each player taps their face-down card to reveal their role in secret |
+| Night | Roles wake one at a time in fixed order and submit actions from their phone |
+| Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
+| Day | 10 minutes of discussion, nominations (45 seconds) and a 60-second public vote with a live tally |
+| Voting | Nominated players are voted out; ties and special roles resolve in the engine |
+| Ended | Winners, full role reveal and stats; start a fresh room for another game |
+
+A game seats 5 to 20 players. Room options include **Reveal role on death** and the **Amulet of Protection**, a one-time night-kill shield that a villager can pass on at night.
+
+## Three screens, one story
+
+| Screen | Path | Who uses it |
+| --- | --- | --- |
+| Landing and Join | `/`, `/join`, `/join/:code` | Players enter a room code and their name |
+| Moderator Console | `/host`, `/host/:code` | The game master runs phases, roles, votes and overrides |
+| Player phone | `/join/:code` | Each player's private role card, night prompt, day view and vote |
+| Spectator | `/watch/:code` | Friends on the couch following the game live |
+
+## Quick start
+
+Requires **Node 22.5 or newer** (the server uses the built-in `node:sqlite` module; tested on Node 24).
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000, click **Moderator access** and enter the moderator passphrase (`ModeratorNut` by default in `server/auth.ts`), then **Create room**. Players join from the room's join link or QR code. The dev server runs Vite in middleware mode, so client edits hot-reload.
+
+For a production-style run:
+
+```bash
+npm run build
+npm start
+```
+
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP and Socket.IO port |
+| `DATA_DIR` | `./data` | Folder for the SQLite database |
+| `CORS_ORIGIN` | unset | Comma-separated origins allowed to connect from another host |
+| `MODERATOR_GRACE_MS` | `15000` | How long a disconnected moderator seat is held before release |
+
+## Roles
+
+All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `shared/roles.ts` and how the engine runs them.
 
 | Role | Team | When it wakes | Rule |
 | --- | --- | --- | --- |
@@ -54,3 +120,61 @@ All 44 roles defined in `shared/roles.ts` and how the engine runs them.
 | Alpha Wolf | Werewolves | Later nights | Once, on the night after a Werewolf dies by day, turn the pack's target into a Werewolf. |
 
 House rules where groups differ: the Teenage Werewolf dies when the moderator marks they did not say the word (`judgeTeenageWerewolf` in `server/game/engine.ts`). Day timers last 10 minutes (`DAY_DURATION_MS`).
+
+
+## Under the hood
+
+```
+shared/          Role definitions, constants and view types shared by both sides
+server/          Express + Socket.IO server
+  game/          Pure game engine: phases, night steps, day, nominations, voting, win checks
+  handlers/      Socket handlers split by area (lobby, night, day, game, session)
+  store/         SQLite persistence for rooms, games and reconnect requests
+  views/         Role-safe state per viewer (player, moderator, spectator)
+  auth.ts        Room codes, player session tokens, moderator passphrase
+  index.ts       HTTP, static client, API routes and Socket.IO bootstrap
+src/             React + Vite client
+  host/          Moderator Console: home, lobby, night packs, day, voting, end screen
+  player/        Player phone: join, role sheet, night prompts, day view, voting, results
+  components/    Shared UI, preload veil, motion helpers, village decor
+  nightwatch.css / overhaul.css / motion.css   Design tokens, layout and animation
+public/          Role card art (cards/ + manifest.json), generated and stock imagery
+tests/           Vitest unit and integration suites
+tests/e2e/       Playwright end-to-end flows
+playtest/        Scripted multi-agent playtest runner and captured flow report
+```
+
+Game logic lives in plain functions under `server/game/`, separate from sockets and rendering, so every rule can be tested without a server. Each socket receives only what its role is allowed to see, computed in `server/views/`.
+
+## Design
+
+The interface follows the **Nightwatch Console** direction: a dark, calm control room that keeps the table in rhythm.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--nw-bg` | `#0E1216` | Page background |
+| `--nw-surface` | `#121A21` | Cards and panels |
+| `--nw-text` | `#F4EFE4` | Body text |
+| `--nw-heading` | `#E8D9B8` | Headings |
+| `--nw-accent` | `#D7A84B` | Primary actions, active states, timers |
+| `--nw-danger` | `#EE7F73` | Eliminations and destructive actions |
+
+A serif display stack (Iowan Old Style, Palatino, Georgia) carries page titles, card headings and winner banners, with IBM Plex Sans and Noto Sans Thai for body copy. Panels use 12px radii, a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the server with Vite middleware and hot reload |
+| `npm run build` | Build the client into `dist/client` and compile the server into `dist-server` |
+| `npm start` | Serve the production build |
+| `npm test` | Run the Vitest suite |
+| `npm run typecheck` | Type-check client and server, rejecting unused locals and parameters |
+| `npm run lint` | Run ESLint over the project |
+| `npx playwright test` | Run the Playwright end-to-end flows |
+
+## Testing
+
+- **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
+- **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
+- **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server, saving screenshots and a JSON timeline.
