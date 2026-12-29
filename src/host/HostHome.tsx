@@ -16,7 +16,6 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
   const [amuletOn, setAmulet] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [created, setCreated] = useState<{ code: string } | null>(null);
   const [saved, setSaved] = useState<string[]>(() => storage.listHostCodes());
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -116,7 +115,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
       const roomCode = res.code ?? res.roomCode ?? '';
       storage.saveHostRoom(roomCode);
       setSaved(storage.listHostCodes());
-      setCreated({ code: roomCode });
+      navigate(`/host/${roomCode}`);
     } catch (err) {
       if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
         onForbidden?.();
@@ -222,98 +221,61 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
 
       <div className="nw-workspace">
         <section id="session-setup" className="panel setup-card nw-setup" aria-label={pick(lang, 'Room setup', 'ตั้งค่าห้อง')}>
-          {created ? (
-            <div className="key-reveal nw-created" role="region" aria-label={pick(lang, 'Room created', 'สร้างห้องแล้ว')}>
-              <div className="nw-card-head">
-                <div>
-                  <p className="section-label">{pick(lang, 'Room ready', 'ห้องพร้อมแล้ว')}</p>
-                  <h2>{pick(lang, 'The village is open', 'หมู่บ้านเปิดแล้ว')}</h2>
-                </div>
-                <span className="nw-success-mark" aria-hidden="true">
-                  <Icon name="check" size={18} />
-                </span>
-              </div>
-              <p className="key-room-code">
-                {pick(lang, 'Room code', 'รหัสห้อง')} <strong>{created.code}</strong>
-              </p>
-              <p className="small muted">
+          <div className="nw-card-head">
+            <div>
+              <p className="section-label">{pick(lang, 'Room options', 'ตัวเลือกห้อง')}</p>
+              <h2>{pick(lang, 'Set up the next session', 'ตั้งค่าเซสชันถัดไป')}</h2>
+            </div>
+          </div>
+          <label className="switch-row">
+            <span className="switch-copy">
+              <span id="home-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
+              <small>
+                {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
+              </small>
+            </span>
+            <span className="switch-control">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-labelledby="home-switch-reveal"
+                checked={revealOnDeath}
+                onChange={(e) => setReveal(e.target.checked)}
+              />
+              <span className="switch-ui" aria-hidden="true" />
+            </span>
+          </label>
+          <label className="switch-row">
+            <span className="switch-copy">
+              <span id="home-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
+              <small>
                 {pick(
                   lang,
-                  'Share the room code with players. Your unlocked moderator browser opens the console.',
-                  'แชร์รหัสห้องให้ผู้เล่น แล้วเปิดคอนโซลจากเบราว์เซอร์ผู้ดำเนินเกมที่ปลดล็อกไว้'
+                  'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
+                  'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
                 )}
-              </p>
-              <p className="small muted">
-                {pick(lang, 'Waiting for players to join…', 'รอผู้เล่นเข้าห้อง…')}
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary btn-lg btn-block"
-                onClick={() => navigate(`/host/${created.code}`)}
-              >
-                {pick(lang, 'Open moderator console', 'เปิดคอนโซลผู้ดำเนินเกม')}
-                <Icon name="arrow-right" size={18} className="arrow" />
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="nw-card-head">
-                <div>
-                  <p className="section-label">{pick(lang, 'Room options', 'ตัวเลือกห้อง')}</p>
-                  <h2>{pick(lang, 'Set up the next session', 'ตั้งค่าเซสชันถัดไป')}</h2>
-                </div>
-              </div>
-              <label className="switch-row">
-                <span className="switch-copy">
-                  <span id="home-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
-                  <small>
-                    {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
-                  </small>
-                </span>
-                <span className="switch-control">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-labelledby="home-switch-reveal"
-                    checked={revealOnDeath}
-                    onChange={(e) => setReveal(e.target.checked)}
-                  />
-                  <span className="switch-ui" aria-hidden="true" />
-                </span>
-              </label>
-              <label className="switch-row">
-                <span className="switch-copy">
-                  <span id="home-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
-                  <small>
-                    {pick(
-                      lang,
-                      'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
-                      'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
-                    )}
-                  </small>
-                </span>
-                <span className="switch-control">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-labelledby="home-switch-amulet"
-                    checked={amuletOn}
-                    onChange={(e) => setAmulet(e.target.checked)}
-                  />
-                  <span className="switch-ui" aria-hidden="true" />
-                </span>
-              </label>
-              <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={create}>
-                {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
-                {!busy && <Icon name="arrow-right" size={18} className="arrow" />}
-              </button>
-              {error && (
-                <p className="error nw-error" role="alert">
-                  <Icon name="close" size={16} />
-                  <span>{error}</span>
-                </p>
-              )}
-            </>
+              </small>
+            </span>
+            <span className="switch-control">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-labelledby="home-switch-amulet"
+                checked={amuletOn}
+                onChange={(e) => setAmulet(e.target.checked)}
+              />
+              <span className="switch-ui" aria-hidden="true" />
+            </span>
+          </label>
+          <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={create}>
+            {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
+            {!busy && <Icon name="arrow-right" size={18} className="arrow" />}
+          </button>
+          {error && (
+            <p className="error nw-error" role="alert">
+              <Icon name="close" size={16} />
+              <span>{error}</span>
+            </p>
           )}
         </section>
 

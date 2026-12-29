@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ApiError,
@@ -16,9 +16,11 @@ import {
 import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { TimerRing } from '../components/TimerRing';
+import { VoteBars } from '../components/VoteBars';
 import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
+import { WinnerConfetti } from '../components/Confetti';
 
 export default function SpectatorApp() {
   const params = useParams();
@@ -282,52 +284,13 @@ export default function SpectatorApp() {
                     ? `${pick(lang, 'Seconded by', 'รับรองโดย')} ${view.day.nomination.seconderName}`
                     : pick(lang, 'Waiting for a second', 'รอการรับรอง')}
                 </p>
-                <div className="kv">
-                  <span>{pick(lang, 'Live', 'รอดชีวิต')}</span>
-                  <strong key={`live-${view.day.nomination.live}`} className="stat-key">
-                    {view.day.nomination.live}
-                  </strong>
-                  <span>{pick(lang, 'Die', 'ประหาร')}</span>
-                  <strong key={`die-${view.day.nomination.die}`} className="stat-key">
-                    {view.day.nomination.die}
-                  </strong>
-                </div>
-                <div
-                  className={`tally ${
-                    view.day.nomination.live === 0 && view.day.nomination.die === 0
-                      ? ''
-                      : view.day.nomination.live === view.day.nomination.die
-                        ? 'is-tie'
-                        : view.day.nomination.live > view.day.nomination.die
-                          ? 'is-live-leads'
-                          : 'is-die-leads'
-                  }`}
-                  aria-hidden="true"
-                >
-                  <span
-                    className="tally-live"
-                    style={
-                      {
-                        '--w': `${Math.round((view.day.nomination.live / Math.max(1, view.day.nomination.eligibleCount)) * 100)}%`
-                      } as CSSProperties
-                    }
-                  />
-                  <span
-                    className="tally-die"
-                    style={
-                      {
-                        '--w': `${Math.round((view.day.nomination.die / Math.max(1, view.day.nomination.eligibleCount)) * 100)}%`
-                      } as CSSProperties
-                    }
-                  />
-                </div>
-                <p className="small muted">
-                  {pick(
-                    lang,
-                    `${view.day.nomination.totalVotes} of ${view.day.nomination.eligibleCount} votes cast`,
-                    `ลงคะแนนแล้ว ${view.day.nomination.totalVotes} จาก ${view.day.nomination.eligibleCount}`
-                  )}
-                </p>
+                <VoteBars
+                  live={view.day.nomination.live}
+                  die={view.day.nomination.die}
+                  eligible={view.day.nomination.eligibleCount}
+                  lang={lang}
+                  voted={view.day.nomination.totalVotes}
+                />
               </div>
             ) : (
               <p className="muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
@@ -377,6 +340,7 @@ export default function SpectatorApp() {
           <section className="pl-card pl-result-hero">
             <span className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</span>
             <EmberBurst winner={view.game.winner} />
+            <WinnerConfetti winner={view.game.winner} />
             <h2 className="pl-title">{winnerLabel(view.game.winner, lang)}</h2>
             <p className="muted">
               {lang === 'th' ? view.game.endedReasonTh : view.game.endedReasonEn}

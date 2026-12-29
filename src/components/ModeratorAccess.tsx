@@ -66,7 +66,7 @@ export function ModeratorPasswordForm({
           {busy ? pick(lang, 'Checking…', 'กำลังตรวจสอบ…') : pick(lang, 'Unlock console', 'ปลดล็อกคอนโซล')}
         </button>
         {onCancel && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>
             {pick(lang, 'Cancel', 'ยกเลิก')}
           </button>
         )}
@@ -115,6 +115,9 @@ export function ModeratorPasswordDialog({
       <div className="mod-dialog-body">
         <header className="mod-dialog-head">
           <div className="mod-access-copy">
+            <p className="eyebrow nw-eyebrow mod-dialog-eyebrow">
+              {pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
+            </p>
             <h2 id={`${inputId}-title`}>{pick(lang, 'Unlock the console', 'ปลดล็อกคอนโซล')}</h2>
           </div>
           <button

@@ -137,7 +137,7 @@ src/             React + Vite client
   host/          Moderator Console: home, lobby, night packs, day, voting, end screen
   player/        Player phone: join, role sheet, night prompts, day view, voting, results
   components/    Shared UI, preload veil, motion helpers, village decor
-  nightwatch.css / overhaul.css / motion.css   Design tokens, layout and animation
+  nightwatch.css / css/glass.css / overhaul.css / motion.css   Design tokens, layout and animation
 public/          Role card art (cards/ + manifest.json), generated and stock imagery
 tests/           Vitest unit and integration suites
 tests/e2e/       Playwright end-to-end flows
@@ -148,7 +148,7 @@ Game logic lives in plain functions under `server/game/`, separate from sockets 
 
 ## Design
 
-The interface follows the **Nightwatch Console** direction: a dark, calm control room that keeps the table in rhythm.
+The interface follows the **Nightwatch Console** direction: a calm, high-contrast game-master control room in warm ink and lantern gold. Four 21st.dev components are adapted inside those tokens: Dusk CRT Auth (the join gate's painted backdrop, staged join card and numbered steps), Poll Results (animated Live/Die vote bars with a leading tick), Moderato FlipCountdown (the host's split-flap day timer) and GooseUI Confetti (the dependency-free winner burst).
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ The interface follows the **Nightwatch Console** direction: a dark, calm control
 | `--nw-accent` | `#D7A84B` | Primary actions, active states, timers |
 | `--nw-danger` | `#EE7F73` | Eliminations and destructive actions |
 
-A serif display stack (Iowan Old Style, Palatino, Georgia) carries page titles, card headings and winner banners, with IBM Plex Sans and Noto Sans Thai for body copy. Panels use 12px radii, a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`.
+Sans headings and body copy use the Noto Sans Thai stack, with Barlow Condensed for numeric displays. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` is the final layer and only styles the 21st.dev adaptations from those tokens (the confetti canvas reads the same tokens at fire time).
 
 ## Scripts
 

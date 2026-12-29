@@ -1,8 +1,8 @@
-import { type CSSProperties } from 'react';
 import { timerRemaining, type DayView, type Language, type ModeratorView } from '../api';
 import { nominationStatusLabel, pick } from '../i18n';
 import { MoonMark } from '../components/ui';
-import { TimerRing } from '../components/TimerRing';
+import { FlipCountdown } from '../components/FlipCountdown';
+import { VoteBars } from '../components/VoteBars';
 
 export function DayPanel({
   view,
@@ -24,9 +24,6 @@ export function DayPanel({
   const live = Object.values(votes).filter((v) => v === 'live').length;
   const die = Object.values(votes).filter((v) => v === 'die').length;
   const eligible = Math.max(1, (nom?.eligibleVoters ?? []).length);
-  const tallyLive = Math.round((live / eligible) * 100);
-  const tallyDie = Math.round((die / eligible) * 100);
-  const tallyState = live === 0 && die === 0 ? '' : live === die ? 'is-tie' : live > die ? 'is-live-leads' : 'is-die-leads';
 
   return (
     <section className="panel panel-day">
@@ -42,9 +39,8 @@ export function DayPanel({
             </span>
           )}
         </div>
-        <TimerRing
+        <FlipCountdown
           remainingMs={remaining ?? 0}
-          totalMs={day.timerTotalMs}
           paused={day.paused}
           label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')}
         />
@@ -81,28 +77,7 @@ export function DayPanel({
             </div>
             <span className="pill pill-accent">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
-          <div className="vote-stats">
-            <div className={`stat stat-live ${tallyState === 'is-live-leads' ? 'is-leading' : ''}`}>
-              <strong key={`live-${live}`} className="stat-key">
-                {live}
-              </strong>
-              <span>{pick(lang, 'live', 'อยู่')}</span>
-            </div>
-            <div className={`stat stat-die ${tallyState === 'is-die-leads' ? 'is-leading' : ''}`}>
-              <strong key={`die-${die}`} className="stat-key">
-                {die}
-              </strong>
-              <span>{pick(lang, 'die', 'ตาย')}</span>
-            </div>
-            <div className="stat">
-              <strong>{(nom.eligibleVoters ?? []).length}</strong>
-              <span>{pick(lang, 'Voters', 'ผู้โหวต')}</span>
-            </div>
-          </div>
-          <div className={`tally ${tallyState}`} aria-hidden="true">
-            <span className="tally-live" style={{ '--w': `${tallyLive}%` } as CSSProperties} />
-            <span className="tally-die" style={{ '--w': `${tallyDie}%` } as CSSProperties} />
-          </div>
+          <VoteBars live={live} die={die} eligible={eligible} lang={lang} voted={live + die} />
           {nom.eligibleVoters && (
             <ul className="list">
               {nom.eligibleVoters.map((v) => (

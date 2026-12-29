@@ -99,8 +99,7 @@ h2 {
 
 .section-label,
 .eyebrow,
-.step-index,
-.gate-step-num {
+.step-index {
   font-family: var(--font-display);
 }
 
@@ -187,7 +186,6 @@ h2 {
   align-items: baseline;
   gap: var(--sp-3);
   padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--slab-edge);
 }
 
 .panel-head h2 {
@@ -456,48 +454,6 @@ h2 {
     opacity: 1;
     translate: 0 0;
   }
-}
-
-.gate-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
-  border-top: 1px solid var(--slab-edge);
-  padding-top: var(--sp-4);
-}
-
-.gate-step {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.gate-step-num {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--accent);
-}
-
-.gate-step strong {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.22;
-  color: var(--text);
-}
-
-.gate-step span:last-child {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
 }
 
 .join-heading {
@@ -1027,10 +983,6 @@ h2 {
   }
 
   .gate-fan {
-    display: none;
-  }
-
-  .gate-steps {
     display: none;
   }
 

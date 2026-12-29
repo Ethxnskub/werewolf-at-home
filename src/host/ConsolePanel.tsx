@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
+import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
 import { DayPanel } from './DayPanel';
 
@@ -119,9 +120,11 @@ export function ConsolePanel({
                 aria-label={pick(lang, 'Current night step', 'ขั้นตอนกลางคืนปัจจุบัน')}
               >
                 <div className="night-control-info">
-                  <span className="eyebrow">
-                    {pick(lang, 'Current step', 'ขั้นตอนปัจจุบัน')} {currentStep.index + 1} / {night.steps.length}
-                  </span>
+                  <StepProgress
+                    current={currentStep.index + 1}
+                    total={night.steps.length}
+                    label={pick(lang, 'Current step', 'ขั้นตอนปัจจุบัน')}
+                  />
                   <strong className="night-control-title">
                     {lang === 'th' ? currentStep.labelTh : currentStep.labelEn}
                   </strong>

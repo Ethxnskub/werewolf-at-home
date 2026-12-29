@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ApiError, checkRoom, createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView, type RoomSocket } from '../api';
+import { createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, phaseWord, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
-import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
-import { ROOM_CODE_LENGTH } from '../../shared/constants';
+import { NotFoundPage } from '../components/StatusPage';
 import { PhaseCurtain, prefersReducedMotion } from '../components/motion';
+import { toast, ToastViewport } from '../components/Toast';
 
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
@@ -20,10 +20,11 @@ export default function PlayerApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
-  const rawCode = (params.code ?? query.get('code') ?? '').trim();
-  const initialCode = normalizeCode(rawCode);
+  const pathCode = (params.code ?? '').trim();
+  const queryCode = (query.get('code') ?? '').trim();
+  const initialCode = normalizeCode(pathCode || queryCode);
   const [lang, setLangState] = useState<Language>(() => storage.getLang());
-  const [gate, setGate] = useState<'idle' | 'checking' | 'missing' | 'direct'>('idle');
+  const [gate, setGate] = useState<'idle' | 'missing'>('idle');
   const [missingCode, setMissingCode] = useState('');
   const [session, setSession] = useState<{ code: string; token: string; playerId: string } | null>(() => {
     if (initialCode) {
@@ -45,40 +46,6 @@ export default function PlayerApp() {
     if (location.pathname !== target) navigate(target, { replace: true });
   }, [sessionCode, location.pathname, navigate]);
 
-  useEffect(() => {
-    if (session) {
-      setGate('idle');
-      return;
-    }
-    if (!rawCode) {
-      setGate('idle');
-      return;
-    }
-    if (initialCode.length !== ROOM_CODE_LENGTH) {
-      setMissingCode(rawCode.slice(0, 12));
-      setGate('missing');
-      return;
-    }
-    let cancelled = false;
-    setGate('checking');
-    checkRoom(initialCode)
-      .then(() => {
-        if (!cancelled) setGate('direct');
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
-          setMissingCode(initialCode);
-          setGate('missing');
-        } else {
-          setGate('idle');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rawCode, initialCode, session]);
-
   const goHome = () => {
     setGate('idle');
     setMissingCode('');
@@ -87,22 +54,6 @@ export default function PlayerApp() {
 
   if (!session && gate === 'missing') {
     return <NotFoundPage code={missingCode} lang={lang} setLang={setLang} onHome={goHome} />;
-  }
-  if (!session && gate === 'direct') {
-    return <ForbiddenPage lang={lang} setLang={setLang} reason="direct" onHome={goHome} />;
-  }
-  if (!session && gate === 'checking') {
-    return (
-      <main className="kicked-screen status-screen">
-        <section className="kicked-card status-card" aria-live="polite">
-          <BrandMark />
-          <p className="eyebrow status-eyebrow">
-            {pick(lang, `Checking room ${initialCode}`, `กำลังตรวจสอบห้อง ${initialCode}`)}
-          </p>
-          <p className="muted">{pick(lang, 'One moment while we look up the room code.', 'รอสักครู่ กำลังค้นหารหัสห้อง')}</p>
-        </section>
-      </main>
-    );
   }
 
   if (session) {
@@ -150,8 +101,6 @@ function PlayerRoom({
 }) {
   const [view, setView] = useState<PlayerView | null>(null);
   const [online, setOnline] = useState(false);
-  const [toast, setToast] = useState<{ action: string; message: string } | null>(null);
-  const [authLost, setAuthLost] = useState(false);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -198,13 +147,22 @@ function PlayerRoom({
   );
   const socketRef = useRef<RoomSocket | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = (action: string, message: string) => {
-    setToast({ action, message });
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 6000);
-  };
+  const showToast = useCallback(
+    (action: string, message: string, withRejoin = false) => {
+      toast.add({
+        key: 'player',
+        variant: 'error',
+        title: action,
+        description: message,
+        duration: withRejoin ? 0 : 6000,
+        action: withRejoin
+          ? { label: pick(lang, 'Join again', 'เข้าร่วมใหม่'), onClick: onLeave }
+          : undefined
+      });
+    },
+    [lang, onLeave]
+  );
 
   useEffect(() => {
     const url = `/join/${code}`;
@@ -220,8 +178,7 @@ function PlayerRoom({
     socketRef.current = socket;
     socket.on('connect', () => {
       setOnline(true);
-      setToast(null);
-      setAuthLost(false);
+      toast.dismissKey('player');
     });
     socket.on('disconnect', () => setOnline(false));
     socket.on('state.sync', (payload: { view?: PlayerView }) => {
@@ -238,9 +195,9 @@ function PlayerRoom({
     socket.on('auth.error', (payload: { error?: string }) => {
       showToast(
         pick(lang, 'Reconnect', 'เชื่อมต่อใหม่'),
-        payload?.error ?? pick(lang, 'Could not reconnect to the room.', 'ไม่สามารถเชื่อมต่อห้องอีกครั้งได้')
+        payload?.error ?? pick(lang, 'Could not reconnect to the room.', 'ไม่สามารถเชื่อมต่อห้องอีกครั้งได้'),
+        true
       );
-      setAuthLost(true);
     });
     socket.on('player.kicked', () => {
       setKicked(true);
@@ -256,9 +213,8 @@ function PlayerRoom({
       socket.disconnect();
       socketRef.current = null;
       if (bannerTimerRef.current) window.clearTimeout(bannerTimerRef.current);
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, [code, token, lang]);
+  }, [code, token, lang, showToast]);
 
   const send = async (event: string, payload: unknown = {}): Promise<boolean> => {
     try {
@@ -370,27 +326,6 @@ function PlayerRoom({
           {pick(lang, 'Connection lost. Reconnecting…', 'การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…')}
         </div>
       )}
-      {toast && (
-        <div className="toast toast-error" role="alert">
-          <div className="grow">
-            <strong>{toast.action}</strong>
-            <p className="toast-message">{toast.message}</p>
-            {authLost && (
-              <button type="button" className="btn btn-sm" style={{ marginTop: '8px' }} onClick={onLeave}>
-                {pick(lang, 'Join again', 'เข้าร่วมใหม่')}
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            className="toast-close"
-            aria-label={pick(lang, 'Dismiss error', 'ปิดข้อผิดพลาด')}
-            onClick={() => setToast(null)}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      )}
       {!view ? (
         <div className="pl-card" role="status" aria-live="polite">
           <div className="skeleton">
@@ -472,6 +407,7 @@ function PlayerRoom({
           )}
         </>
       )}
+      <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
     </div>
   );
 }

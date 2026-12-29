@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { Language, PlayerTargetView, PlayerView } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { RadioCards } from '../components/RadioCards';
 import { prefersReducedMotion } from '../components/motion';
 
 type SkillCast = { tone: string; key: number };
@@ -248,17 +249,25 @@ function NightPanelBody({
             </span>
           </div>
           {canHealNow && healTarget && (
-            <button
-              type="button"
-              className="pl-target"
-              aria-pressed={healOn}
+            <RadioCards
+              multiple
+              label={pick(lang, 'Heal potion', 'ยารักษา')}
+              options={[
+                {
+                  id: 'heal',
+                  label: pick(lang, `Heal ${healTarget.name}`, `รักษา ${healTarget.name}`),
+                  description: pick(
+                    lang,
+                    `Save ${healTarget.name} from the pack tonight`,
+                    `ช่วย ${healTarget.name} ให้รอดจากฝูงหมาป่าคืนนี้`
+                  ),
+                  icon: '+'
+                }
+              ]}
+              value={healOn ? ['heal'] : []}
               disabled={sending}
-              onClick={() => setHealOn((v) => !v)}
-            >
-              <span className="seat">+</span>
-              <span className="pl-target-name">{pick(lang, `Heal ${healTarget.name}`, `รักษา ${healTarget.name}`)}</span>
-              {healOn && <Icon name="check" size={16} className="pl-target-check" />}
-            </button>
+              onChange={() => setHealOn((v) => !v)}
+            />
           )}
           {canKillNow && (
             <>
@@ -267,22 +276,13 @@ function NightPanelBody({
                   {pick(lang, 'Kill potion (optional)', 'ยาพิษ (ไม่บังคับ)')}
                 </span>
               </div>
-              <div className="pl-targets">
-                {prompt.legalTargets.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="pl-target"
-                    aria-pressed={killTarget === t.id}
-                    disabled={sending}
-                    onClick={() => setKillTarget((prev) => (prev === t.id ? null : t.id))}
-                  >
-                    <span className="seat">{t.seatNo}</span>
-                    <span className="pl-target-name">{t.name}</span>
-                    {killTarget === t.id && <Icon name="check" size={16} className="pl-target-check" />}
-                  </button>
-                ))}
-              </div>
+              <RadioCards
+                label={pick(lang, 'Kill potion target', 'เป้าหมายยาพิษ')}
+                options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: t.seatNo }))}
+                value={killTarget ? [killTarget] : []}
+                disabled={sending}
+                onChange={(id) => setKillTarget((prev) => (prev === id ? null : id))}
+              />
             </>
           )}
           {!canHealNow && !canKillNow && (
@@ -366,22 +366,18 @@ function NightPanelBody({
               {selected.length}/{pickCount}
             </span>
           </div>
-          <div className="pl-targets">
-            {prompt.legalTargets.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="pl-target"
-                aria-pressed={selected.includes(t.id)}
-                disabled={sending}
-                onClick={() => toggle(t.id)}
-              >
-                <span className="seat">{t.seatNo}</span>
-                <span className="pl-target-name">{t.name}</span>
-                {selected.includes(t.id) && <Icon name="check" size={16} className="pl-target-check" />}
-              </button>
-            ))}
-          </div>
+          <RadioCards
+            multiple={pickCount > 1}
+            label={
+              pickCount > 1
+                ? pick(lang, `Pick ${pickCount} players`, `เลือก ${pickCount} ผู้เล่น`)
+                : pick(lang, 'Pick one player', 'เลือกผู้เล่นหนึ่งคน')
+            }
+            options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: t.seatNo }))}
+            value={selected}
+            disabled={sending}
+            onChange={toggle}
+          />
           {prompt.alphaCanConvert && (
             <label className="pl-check-row">
               <input type="checkbox" checked={convert} disabled={sending} onChange={(e) => setConvert(e.target.checked)} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { timerRemaining, type Language, type PlayerView } from '../api';
 import { pick } from '../i18n';
 import { MoonMark } from '../components/ui';
+import { RadioCards } from '../components/RadioCards';
 import { TimerRing } from '../components/TimerRing';
 
 export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Language; send: (event: string, payload?: unknown) => Promise<boolean> }) {
@@ -148,21 +149,13 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
           <h3 className="pl-title" style={{ fontSize: 'var(--fs-lg)' }}>
             {pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
           </h3>
-          <div className="pl-targets" style={{ margin: 0 }}>
-            {targets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="pl-target"
-                aria-pressed={nominee === p.id}
-                disabled={pending === 'nominate'}
-                onClick={() => setNominee(nominee === p.id ? '' : p.id)}
-              >
-                <span className="seat">{p.seatNo}</span>
-                {p.name}
-              </button>
-            ))}
-          </div>
+          <RadioCards
+            label={pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
+            options={targets.map((p) => ({ id: p.id, label: p.name, icon: p.seatNo }))}
+            value={nominee ? [nominee] : []}
+            disabled={pending === 'nominate'}
+            onChange={(id) => setNominee(nominee === id ? '' : id)}
+          />
           <p className="small muted">
             {nominee
               ? pick(lang, 'Tap the player again to undo your pick.', 'แตะผู้เล่นอีกครั้งเพื่อยกเลิกที่เลือก')

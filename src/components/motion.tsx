@@ -34,8 +34,10 @@ export function PhaseCurtain({ phase, lang }: { phase: string; lang: Language })
     if (before === null || before === phase) return;
     const from = bucketOf(before);
     const to = bucketOf(phase);
-    if (from === to) return;
-    if (to !== 'night' && to !== 'dawn' && to !== 'day') return;
+    if (from === to || (to !== 'night' && to !== 'dawn' && to !== 'day')) {
+      setShown(null);
+      return;
+    }
     if (prefersReducedMotion()) return;
     const next = { kind: to, key: Date.now() };
     setShown(next);

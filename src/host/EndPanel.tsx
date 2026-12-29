@@ -2,6 +2,7 @@ import { type Language, type ModeratorView } from '../api';
 import { pick, winnerLabel } from '../i18n';
 import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
+import { WinnerConfetti } from '../components/Confetti';
 
 export function EndPanel({
   view,
@@ -16,6 +17,7 @@ export function EndPanel({
   return (
     <div className="host-grid">
       <EmberBurst winner={view.winner} />
+      <WinnerConfetti winner={view.winner} />
       <section className="winner-banner">
         <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
         <h1>{winnerLabel(view.winner, lang)}</h1>

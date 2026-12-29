@@ -3,13 +3,14 @@ import {
   groupLogByRound,
   keyVotesFromLog,
   keyVoteOutcomeLabel,
-  logEntryText,
   pick,
   teamLabel,
   winnerLabel
 } from '../i18n';
 import { MoonMark } from '../components/ui';
+import { EventTimeline } from '../components/EventTimeline';
 import { EmberBurst } from '../components/motion';
+import { WinnerConfetti } from '../components/Confetti';
 import { roleDefinition } from '../../shared/roles';
 import { roleArt } from './RoleSheet';
 
@@ -49,6 +50,7 @@ export function Results({ view, lang }: { view: PlayerView; lang: Language }) {
   return (
     <>
       <EmberBurst winner={game.winner} />
+      <WinnerConfetti winner={game.winner} />
       <section className="pl-result-hero">
         <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
         <h1>{winnerLabel(game.winner, lang)}</h1>
@@ -182,19 +184,7 @@ export function Results({ view, lang }: { view: PlayerView; lang: Language }) {
               tabIndex={0}
               aria-label={pick(lang, 'Scrollable game log by round', 'บันทึกเกมเลื่อนได้ แบ่งตามรอบ')}
             >
-              {rounds.map((group) => (
-                <div key={group.round} className="log-group">
-                  <p className="log-group-title">{roundTitle(group.round)}</p>
-                  <ol className="log-group-list">
-                    {group.entries.map((entry) => (
-                      <li key={entry.id} className="log-line small">
-                        <span className="log-time">{timeLabel(entry.at)}</span>
-                        <span>{logEntryText(entry, nameOf, lang)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
+              <EventTimeline groups={rounds} lang={lang} nameOf={nameOf} groupTitle={roundTitle} timeLabel={timeLabel} />
             </div>
           )}
         </details>

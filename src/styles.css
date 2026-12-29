@@ -555,6 +555,7 @@ textarea {
   font-weight: 500;
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
@@ -2111,22 +2112,6 @@ body.mod-dialog-open #root {
   outline-offset: 2px;
 }
 
-.role-sheet-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-4);
-  background: rgba(6, 8, 10, 0.78);
-  animation: rise var(--dur-2) var(--ease) both;
-}
-
-.pl-shell:has(> .role-sheet-backdrop) > :not(.role-sheet-backdrop) {
-  visibility: hidden;
-}
-
 .role-sheet {
   width: min(420px, 100%);
   max-height: calc(100vh - 32px);
@@ -2140,17 +2125,6 @@ body.mod-dialog-open #root {
   border-radius: var(--r-xl);
   background: var(--surface);
   animation: rise var(--dur-3) var(--ease) both;
-}
-
-.role-sheet-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-}
-
-.role-sheet-top .btn {
-  min-height: 44px;
 }
 
 .role-flip {
@@ -2504,12 +2478,6 @@ body.mod-dialog-open #root {
 
 .night-control-buttons {
   margin-top: var(--sp-2);
-}
-
-@media (min-width: 640px) {
-  .role-sheet-backdrop {
-    align-items: center;
-  }
 }
 
 /* ---------- Responsive ---------- */
@@ -3221,14 +3189,6 @@ body::after {
 }
 
 /* Role sheet and card flip */
-.role-sheet-backdrop {
-  animation: backdrop-in 220ms var(--ease) both;
-}
-
-.role-sheet {
-  animation: sheet-in 440ms var(--ease) both;
-}
-
 .role-flip-inner {
   transition: transform 680ms cubic-bezier(0.2, 0.85, 0.25, 1);
 }
@@ -4227,7 +4187,6 @@ body::after {
 
 .pl-header {
   padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--line);
 }
 
 h1 {
@@ -4333,7 +4292,7 @@ h2 {
     0 24px 60px -28px rgba(0, 0, 0, 0.95);
 }
 
-.role-sheet-backdrop,
+.nw-modal-scrim,
 .beat-overlay {
   backdrop-filter: blur(2px);
 }

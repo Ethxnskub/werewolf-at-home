@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
-import { groupLogByRound, logEntryText, pick } from '../i18n';
+import { groupLogByRound, pick } from '../i18n';
 import { MoonMark } from '../components/ui';
+import { EventTimeline } from '../components/EventTimeline';
 
 export function EventLog({
   view,
@@ -75,21 +76,13 @@ export function EventLog({
         </div>
       ) : (
         <div className="game-log" tabIndex={0} aria-label={pick(lang, 'Scrollable event history by round', 'ประวัติเหตุการณ์เลื่อนได้ แบ่งตามรอบ')}>
-          {groups.map((group) => (
-            <div key={group.round} className="log-group">
-              <p className="log-group-title">
-                {group.round === 0 ? pick(lang, 'Setup', 'ตั้งค่า') : pick(lang, `Round ${group.round}`, `รอบที่ ${group.round}`)}
-              </p>
-              <ol className="log-group-list">
-                {group.entries.map((entry) => (
-                  <li key={entry.id} className="log-line">
-                    <span className="log-time">{new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                    <span>{logEntryText(entry, nameOf, lang)}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
+          <EventTimeline
+            groups={groups}
+            lang={lang}
+            nameOf={nameOf}
+            groupTitle={(round) => (round === 0 ? pick(lang, 'Setup', 'ตั้งค่า') : pick(lang, `Round ${round}`, `รอบที่ ${round}`))}
+            timeLabel={(at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          />
         </div>
       )}
     </section>

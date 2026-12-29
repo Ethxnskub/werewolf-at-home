@@ -156,6 +156,9 @@ export function JoinScreen({
         <LangToggle lang={lang} onChange={setLang} />
       </header>
       <main className="join-gate">
+        <div className="gate-backdrop" aria-hidden="true">
+          <img className="gate-art" src="/generated/dusk-village.jpg" alt="" />
+        </div>
         <section className="gate-intro" aria-label={pick(lang, 'About the game', 'เกี่ยวกับเกม')}>
           <h1 className="gate-title">
             {lang === 'th' ? (
@@ -182,31 +185,6 @@ export function JoinScreen({
             <img src="/cards/role-witch.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
             <img src="/cards/role-hunter.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
           </div>
-          <ol className="gate-steps">
-            <li className="gate-step">
-              <span className="gate-step-num">01</span>
-              <strong>{pick(lang, 'Enter the code', 'กรอกรหัสห้อง')}</strong>
-              <span>
-                {pick(lang, 'Type the six digits from the host and pick a name.', 'กรอกรหัส 6 หลักจากผู้ดำเนินเกม แล้วตั้งชื่อของคุณ')}
-              </span>
-            </li>
-            <li className="gate-step">
-              <span className="gate-step-num">02</span>
-              <strong>{pick(lang, 'Get your role', 'รับบทบาทลับ')}</strong>
-              <span>{pick(lang, 'Tap the card to see who you are. Only you see it.', 'แตะการ์ดเพื่อดูว่าคุณคือใคร มีเพียงคุณที่เห็น')}</span>
-            </li>
-            <li className="gate-step">
-              <span className="gate-step-num">03</span>
-              <strong>{pick(lang, 'Play the night', 'เล่นให้จบคืน')}</strong>
-              <span>
-                {pick(
-                  lang,
-                  'Choose on your phone at night, accuse and vote by day.',
-                  'เลือกบนมือถือตอนกลางคืน กล่าวหาและโหวตตอนกลางวัน'
-                )}
-              </span>
-            </li>
-          </ol>
         </section>
         <div className="join-wrap">
           <section className="pl-card join-card">
@@ -214,9 +192,9 @@ export function JoinScreen({
             <p className="muted">{pick(lang, 'Enter the room code from the moderator and your name.', 'กรอกรหัสห้องจากผู้ดำเนินเกมและชื่อของคุณ')}</p>
             <form onSubmit={submit} noValidate>
               <div className="field">
-                <label htmlFor="join-code">{pick(lang, 'Room code', 'รหัสห้อง')}</label>
+                <label htmlFor="room-code">{pick(lang, 'Room code', 'รหัสห้อง')}</label>
                 <input
-                  id="join-code"
+                  id="room-code"
                   className="input input-code"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -224,6 +202,16 @@ export function JoinScreen({
                   autoComplete="off"
                   placeholder="000000"
                   maxLength={ROOM_CODE_LENGTH}
+                  value={code}
+                  onChange={(e) => setCode(normalizeCode(e.target.value))}
+                />
+                <input
+                  id="join-code"
+                  className="join-code-alias"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  tabIndex={-1}
+                  aria-hidden="true"
                   value={code}
                   onChange={(e) => setCode(normalizeCode(e.target.value))}
                 />

@@ -10,10 +10,11 @@ interface StatusShellProps {
   title: string;
   body: string;
   tag?: string;
+  hero?: ReactNode;
   children?: ReactNode;
 }
 
-function StatusShell({ lang, setLang, icon, title, body, tag, children }: StatusShellProps) {
+function StatusShell({ lang, setLang, icon, title, body, tag, hero, children }: StatusShellProps) {
   return (
     <main className="kicked-screen status-screen">
       <section className="kicked-card status-card" role="alert" aria-live="assertive">
@@ -21,6 +22,7 @@ function StatusShell({ lang, setLang, icon, title, body, tag, children }: Status
           <BrandMark />
           {setLang ? <LangToggle lang={lang} onChange={setLang} /> : null}
         </div>
+        {hero}
         <span className="kicked-icon status-icon" aria-hidden="true">
           <Icon name={icon} size={20} />
         </span>
@@ -113,13 +115,15 @@ export function ForbiddenPage({
   setLang,
   reason,
   onHome,
-  action
+  action,
+  hero
 }: {
   lang: Language;
   setLang?: (lang: Language) => void;
   reason: ForbiddenReason;
   onHome: () => void;
   action?: ReactNode;
+  hero?: ReactNode;
 }) {
   const [title, body] = FORBIDDEN_COPY[reason][lang];
   return (
@@ -129,6 +133,7 @@ export function ForbiddenPage({
       icon="shield"
       title={title}
       body={body}
+      hero={hero}
     >
       <div className="status-actions">
         {action}

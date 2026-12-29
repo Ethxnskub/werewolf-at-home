@@ -153,7 +153,13 @@ export class RoomSocket {
   private lastView = '';
 
   constructor(private auth: SocketAuth) {
-    void this.poll();
+    // Defer the first poll by one tick: React StrictMode mounts, unmounts and
+    // remounts effects in the same task, and an immediate fetch would be
+    // aborted mid-flight (net::ERR_ABORTED) on the throwaway first mount.
+    this.timer = window.setTimeout(() => {
+      this.timer = null;
+      void this.poll();
+    }, 0);
   }
 
   on(event: string, listener: Listener): void {

@@ -3,7 +3,9 @@ import { ROLE_DEFINITIONS } from '../../shared/roles';
 import { type Language, type ModeratorView } from '../api';
 import { pick, teamLabel } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
+import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
+import { toast } from '../components/Toast';
 import { kickNotice, lastSeenText } from './helpers';
 import {
   lineupWarnings,
@@ -25,12 +27,44 @@ export function LobbyPanel({
 }) {
   const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
   const playerCount = players.length;
-  const joinUrl = `${window.location.origin}/join/${view.roomCode}`;
+  const joinUrl = `${window.location.origin}/?code=${view.roomCode}`;
   const [copied, setCopied] = useState<'link' | 'code' | null>(null);
   const copy = async (text: string, key: 'link' | 'code') => {
     const ok = await copyText(text);
-    if (!ok) return;
+    if (!ok) {
+      toast.error(pick(lang, 'Could not copy', 'คัดลอกไม่สำเร็จ'), {
+        key: 'lobby-copy',
+        duration: 4500,
+        description: pick(
+          lang,
+          'Your browser blocked clipboard access. Select the text and copy it by hand.',
+          'เบราว์เซอร์บล็อกการเข้าถึงคลิปบอร์ด เลือกข้อความแล้วคัดลอกด้วยตัวเอง'
+        )
+      });
+      return;
+    }
     setCopied(key);
+    toast.success(
+      key === 'link'
+        ? pick(lang, 'Join link copied', 'คัดลอกลิงก์เข้าร่วมแล้ว')
+        : pick(lang, 'Room code copied', 'คัดลอกรหัสห้องแล้ว'),
+      {
+        key: 'lobby-copy',
+        duration: 3200,
+        description:
+          key === 'link'
+            ? pick(
+                lang,
+                'Players who open it land on the join screen with the code filled in.',
+                'ผู้เล่นที่เปิดลิงก์จะเข้าหน้าเข้าร่วมพร้อมกรอกรหัสให้อัตโนมัติ'
+              )
+            : pick(
+                lang,
+                `Room ${view.roomCode} — players type it on the join screen.`,
+                `ห้อง ${view.roomCode} — ผู้เล่นกรอกรหัสในหน้าเข้าร่วม`
+              )
+      }
+    );
     window.setTimeout(() => setCopied((cur) => (cur === key ? null : cur)), 2200);
   };
   const [counts, setCounts] = useState<RoleCounts>(() => {
@@ -63,9 +97,27 @@ export function LobbyPanel({
     if (playerCount >= 5 && total === playerCount) saveLineup(counts);
   }, [counts, playerCount, total]);
 
+  const balancedForRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const previous = balancedForRef.current;
+    if (previous === null || previous === playerCount) return;
+    balancedForRef.current = playerCount;
+    if (playerCount < previous) return;
+    setCounts((cur) => {
+      const curTotal = Object.values(cur).reduce((sum, n) => sum + (Number(n) || 0), 0);
+      if (curTotal !== previous) {
+        balancedForRef.current = null;
+        return cur;
+      }
+      return { ...cur, villager: (cur.villager ?? 0) + (playerCount - previous) };
+    });
+  }, [playerCount]);
+
   const applyPreset = (preset: { counts: RoleCounts }) => {
     const next = { ...preset.counts };
     setCounts(next);
+    balancedForRef.current = playerCount;
     saveLineup(next);
     restoredRef.current = true;
   };
@@ -113,6 +165,7 @@ export function LobbyPanel({
     const others = Object.entries(counts)
       .filter(([roleKey]) => roleKey !== 'villager')
       .reduce((sum, [, n]) => sum + (Number(n) || 0), 0);
+    balancedForRef.current = playerCount;
     setCounts((prev) => ({ ...prev, villager: Math.max(0, playerCount - others) }));
   };
 
@@ -163,15 +216,12 @@ export function LobbyPanel({
                 </button>
               </div>
             </div>
-          </div>
-          <div className="qr-row nw-qr-row">
-            <QrCode
-              value={joinUrl}
-              label={pick(lang, `QR code to join room ${view.roomCode}`, `คิวอาร์โค้ดเข้าห้อง ${view.roomCode}`)}
-            />
-            <span className="small muted">
-              {pick(lang, 'Scan with a phone camera to open the room with the code already filled in.', 'สแกนด้วยกล้องโทรศัพท์เพื่อเปิดห้องพร้อมรหัสที่กรอกไว้แล้ว')}
-            </span>
+            <div className="nw-join-qr">
+              <QrCode
+                value={joinUrl}
+                label={pick(lang, `QR code to join room ${view.roomCode}`, `คิวอาร์โค้ดเข้าห้อง ${view.roomCode}`)}
+              />
+            </div>
           </div>
           {(view.spectators ?? []).length > 0 && (
             <p className="small muted">
@@ -191,39 +241,27 @@ export function LobbyPanel({
               </p>
             </div>
           ) : (
-            <ul className="list">
-              {players.map((p, index) => (
-                <li
-                  key={p.id}
-                  className={`list-item lobby-row ${dragId === p.id ? 'dragging' : ''}`}
-                  draggable
-                  onDragStart={() => setDragId(p.id)}
-                  onDragEnd={() => setDragId(null)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    dropOn(index);
-                  }}
-                >
-                  <span className="drag-handle" aria-hidden="true">
-                    <Icon name="grip" />
-                  </span>
-                  <span className="seat">{p.seatNo}</span>
-                  <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
-                  <span className="grow name">
-                    {p.name}
-                    <span className="small muted block presence">
-                      {p.connected
-                        ? pick(lang, 'Online', 'ออนไลน์')
-                        : `${pick(lang, 'Offline', 'ออฟไลน์')}${p.lastSeenAt ? ` · ${lastSeenText(Date.now(), p.lastSeenAt, lang)}` : ''}`}
-                    </span>
-                  </span>
-                  {p.ready && (
-                    <span className="ready-badge" aria-label={pick(lang, 'Card revealed', 'เปิดการ์ดแล้ว')}>
-                      <Icon name="check" size={12} />
-                      {pick(lang, 'Ready', 'พร้อม')}
-                    </span>
-                  )}
+            <PlayerRoster
+              lang={lang}
+              players={players.map<RosterPlayer>((p) => ({
+                id: p.id,
+                name: p.name,
+                seatNo: p.seatNo,
+                status: p.ready ? 'ready' : p.connected ? 'online' : 'offline',
+                detail: p.ready
+                  ? pick(lang, 'Card revealed and ready to start', 'เปิดการ์ดแล้ว พร้อมเริ่ม')
+                  : p.connected
+                    ? undefined
+                    : p.lastSeenAt
+                      ? `${pick(lang, 'Offline', 'ออฟไลน์')} · ${lastSeenText(Date.now(), p.lastSeenAt, lang)}`
+                      : pick(lang, 'Offline', 'ออฟไลน์')
+              }))}
+              dragId={dragId}
+              onDragStart={setDragId}
+              onDragEnd={() => setDragId(null)}
+              onDropOn={dropOn}
+              renderActions={(p, index) => (
+                <>
                   <button
                     type="button"
                     className="btn btn-sm btn-ghost btn-icon"
@@ -251,9 +289,9 @@ export function LobbyPanel({
                   >
                     {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
                   </button>
-                </li>
-              ))}
-            </ul>
+                </>
+              )}
+            />
           )}
         </section>
 

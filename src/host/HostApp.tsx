@@ -5,8 +5,8 @@ import { actionLabel, phaseBannerText, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle, MoonMark } from '../components/ui';
 import { ModeratorPasswordDialog } from '../components/ModeratorAccess';
 import { ForbiddenPage } from '../components/StatusPage';
-import { copyText } from '../clipboard';
 import { PhaseCurtain } from '../components/motion';
+import { toast, ToastViewport } from '../components/Toast';
 
 import { HostHome } from './HostHome';
 import { LobbyPanel } from './LobbyPanel';
@@ -73,6 +73,27 @@ export default function HostApp() {
           setLang={setLang}
           reason="host"
           onHome={() => navigate('/')}
+          hero={
+            <div className="status-hero">
+              <p className="eyebrow nw-eyebrow">{pick(lang, 'GAME MASTER CONSOLE', 'คอนโซลผู้ดำเนินเกม')}</p>
+              <p className="status-hero-title">
+                {lang === 'th' ? (
+                  'คุมจังหวะหมู่บ้านให้ต่อเนื่อง'
+                ) : (
+                  <>
+                    <span className="hero-title-nowrap">Keep the village</span> in rhythm
+                  </>
+                )}
+              </p>
+              <p className="muted">
+                {pick(
+                  lang,
+                  'Assign roles, cue night phases, and count votes without losing the story.',
+                  'กำหนดบทบาท เรียกช่วงกลางคืน และนับคะแนนโหวตโดยไม่เสียเนื้อเรื่อง'
+                )}
+              </p>
+            </div>
+          }
           action={
             <>
               <button type="button" className="btn btn-primary btn-lg" aria-haspopup="dialog" onClick={() => setShowHostForm(true)}>
@@ -127,10 +148,17 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const moderatorSession = storage.getModeratorToken() ?? '';
   const [view, setView] = useState<ModeratorView | null>(null);
   const [error, setError] = useState('');
+  const reportError = useCallback((message: string) => {
+    setError(message);
+    if (message) {
+      toast.error(message, { key: 'host', duration: 6000 });
+    } else {
+      toast.dismissKey('host');
+    }
+  }, []);
   const socketRef = useRef<RoomSocket | null>(null);
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const [overrideId, setOverrideId] = useState('');
-  const [copiedCode, setCopiedCode] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
   const prevPhaseRef = useRef<ModeratorView['phase'] | null>(null);
@@ -181,7 +209,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
     const socket = createRoomSocket({ code, moderatorSession });
     socketRef.current = socket;
     socket.on('connect', () => {
-      setError('');
+      reportError('');
     });
     socket.on('state.sync', (payload: { view?: ModeratorView }) => {
       if (payload?.view) {
@@ -195,25 +223,25 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
       }
     });
     socket.on('auth.error', (payload: { error?: string }) => {
-      setError(payload?.error ?? pick(lang, 'Moderator session rejected.', 'เซสชันผู้ดำเนินเกมไม่ถูกต้อง'));
+      reportError(payload?.error ?? pick(lang, 'Moderator session rejected.', 'เซสชันผู้ดำเนินเกมไม่ถูกต้อง'));
     });
     socket.on('room.closed', () => {
-      setError(pick(lang, 'This room has closed.', 'ห้องนี้ปิดแล้ว'));
+      reportError(pick(lang, 'This room has closed.', 'ห้องนี้ปิดแล้ว'));
     });
     return () => {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [code, moderatorSession, lang, showPhaseBanner]);
+  }, [code, moderatorSession, lang, showPhaseBanner, reportError]);
 
   const send = async (event: string, payload: unknown = {}) => {
-    setError('');
+    reportError('');
     const label = actionLabel(event, lang);
     try {
       const res = await emitAck(socketRef.current, event, payload);
-      if (!res.ok) setError(`${label}: ${res.error ?? pick(lang, 'Action rejected.', 'คำสั่งถูกปฏิเสธ')}`);
+      if (!res.ok) reportError(`${label}: ${res.error ?? pick(lang, 'Action rejected.', 'คำสั่งถูกปฏิเสธ')}`);
     } catch (err) {
-      setError(`${label}: ${errorText(err, pick(lang, 'Connection problem.', 'การเชื่อมต่อมีปัญหา'))}`);
+      reportError(`${label}: ${errorText(err, pick(lang, 'Connection problem.', 'การเชื่อมต่อมีปัญหา'))}`);
     }
   };
 
@@ -245,12 +273,8 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           <p className="muted small" style={{ marginTop: '16px' }}>
             {pick(lang, 'Connecting to the room…', 'กำลังเชื่อมต่อห้อง…')}
           </p>
-          {error && (
-            <p className="error" role="alert" style={{ marginTop: '12px' }}>
-              {error}
-            </p>
-          )}
         </section>
+        <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
       </main>
     );
   }
@@ -271,26 +295,13 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           </div>
         </div>
         <div className="room-bar-actions">
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => navigate('/host')}>
+          <button type="button" className="btn btn-ghost" onClick={() => navigate('/host')}>
             <Icon name="arrow-left" size={14} />
             {pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
           </button>
           <button
             type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => {
-              void copyText(view.roomCode ?? code).then((ok) => {
-                if (!ok) return;
-                setCopiedCode(true);
-                setTimeout(() => setCopiedCode(false), 1800);
-              });
-            }}
-          >
-            {copiedCode ? pick(lang, 'Code copied', 'คัดลอกรหัสแล้ว') : pick(lang, 'Copy room code', 'คัดลอกรหัสห้อง')}
-          </button>
-          <button
-            type="button"
-            className={confirmLeave ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-ghost'}
+            className={confirmLeave ? 'btn btn-danger' : 'btn btn-ghost'}
             onClick={() => {
               if (!confirmLeave) {
                 setConfirmLeave(true);
@@ -321,19 +332,6 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           <span>{phaseBanner}</span>
         </div>
       )}
-      {error && (
-        <div className="toast toast-error" role="alert">
-          <span>{error}</span>
-          <button
-            type="button"
-            className="toast-close"
-            aria-label={pick(lang, 'Dismiss error', 'ปิดข้อผิดพลาด')}
-            onClick={() => setError('')}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-      )}
       {view.phase === 'LOBBY' ? (
         <LobbyPanel view={view} lang={lang} send={send} />
       ) : view.phase === 'ENDED' ? (
@@ -350,6 +348,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
         />
       )}
       <EventLog view={view} lang={lang} send={send} />
+      <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
     </main>
   );
 }

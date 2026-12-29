@@ -2,41 +2,46 @@
   "index": 4,
   "name": "Elin",
   "persona": "calm tie-breaker",
-  "role": "werewolf",
-  "alive": true,
-  "winner": "wolf",
+  "role": "villager",
+  "alive": false,
+  "winner": "village",
   "winners": [
-    "wolf"
+    "village"
   ],
   "winnerPlayerIds": [
-    "679389b0-7d6a-4bb8-96e8-176140053a3c",
-    "8368b991-8250-4490-a1bd-c5f9a7298f64"
+    "d7c6ba3d-5a43-4c5d-8047-48347f49e9d4",
+    "6a7dafe4-bd78-4326-b50a-a819e26eec13",
+    "39a6ffe2-9eb8-48e8-86c1-8de82d6e8097",
+    "431d0ea8-1dec-4977-ad0a-ba24bc8828be",
+    "7142cb3c-d577-4bef-92fa-b7edc636e5ec",
+    "97ae63c5-6a04-454f-bb6e-029d9757f346",
+    "f8121760-a3b4-4a89-9162-98d04fb757a0"
   ],
-  "endedReasonEn": "The Werewolves equal or outnumber the village.",
+  "endedReasonEn": "Every Werewolf and Vampire is gone.",
   "knownWolfIds": [],
   "nightResults": [],
   "allRoles": [
     {
-      "id": "4d13cb4d-f403-4791-b865-616f8a799762",
-      "name": "Gale",
+      "id": "d7c6ba3d-5a43-4c5d-8047-48347f49e9d4",
+      "name": "Dax",
       "seatNo": 1,
-      "alive": true,
+      "alive": false,
       "roleKey": "villager",
       "roleNameEn": "Villager",
       "roleNameTh": "ชาวบ้าน"
     },
     {
-      "id": "679389b0-7d6a-4bb8-96e8-176140053a3c",
-      "name": "Hana",
+      "id": "6a7dafe4-bd78-4326-b50a-a819e26eec13",
+      "name": "Finn",
       "seatNo": 2,
       "alive": false,
-      "roleKey": "werewolf",
-      "roleNameEn": "Werewolf",
-      "roleNameTh": "มนุษย์หมาป่า"
+      "roleKey": "witch",
+      "roleNameEn": "Witch",
+      "roleNameTh": "แม่มด"
     },
     {
-      "id": "e073aa6b-b334-47d2-a546-4e3d58327b11",
-      "name": "Ivo",
+      "id": "39a6ffe2-9eb8-48e8-86c1-8de82d6e8097",
+      "name": "Elin",
       "seatNo": 3,
       "alive": false,
       "roleKey": "villager",
@@ -44,58 +49,58 @@
       "roleNameTh": "ชาวบ้าน"
     },
     {
-      "id": "33ff306e-5ca4-48fe-9a03-4c5a1889129c",
-      "name": "Ada",
+      "id": "bbb615ce-c137-445e-b508-6d12aadeb7ea",
+      "name": "Gale",
       "seatNo": 4,
+      "alive": false,
+      "roleKey": "werewolf",
+      "roleNameEn": "Werewolf",
+      "roleNameTh": "มนุษย์หมาป่า"
+    },
+    {
+      "id": "431d0ea8-1dec-4977-ad0a-ba24bc8828be",
+      "name": "Ivo",
+      "seatNo": 5,
       "alive": false,
       "roleKey": "villager",
       "roleNameEn": "Villager",
       "roleNameTh": "ชาวบ้าน"
     },
     {
-      "id": "09f2cf9e-3e2a-461c-a31c-668536ae7a01",
-      "name": "Bram",
-      "seatNo": 5,
+      "id": "7142cb3c-d577-4bef-92fa-b7edc636e5ec",
+      "name": "Hana",
+      "seatNo": 6,
       "alive": false,
       "roleKey": "seer",
       "roleNameEn": "Seer",
       "roleNameTh": "เทพพยากรณ์"
     },
     {
-      "id": "015d4224-3041-492d-afd6-8fcfaaca1050",
-      "name": "Dax",
-      "seatNo": 6,
-      "alive": false,
-      "roleKey": "villager",
-      "roleNameEn": "Villager",
-      "roleNameTh": "ชาวบ้าน"
-    },
-    {
-      "id": "b3d7147c-b74b-4061-b104-2083937add07",
-      "name": "Cora",
+      "id": "97ae63c5-6a04-454f-bb6e-029d9757f346",
+      "name": "Ada",
       "seatNo": 7,
-      "alive": false,
+      "alive": true,
       "roleKey": "villager",
       "roleNameEn": "Villager",
       "roleNameTh": "ชาวบ้าน"
     },
     {
-      "id": "24bb6fa2-1188-4ffe-802f-d41370940feb",
-      "name": "Finn",
+      "id": "a0af5e52-463c-48dd-8c1e-5cdef30f757b",
+      "name": "Bram",
       "seatNo": 8,
       "alive": false,
-      "roleKey": "witch",
-      "roleNameEn": "Witch",
-      "roleNameTh": "แม่มด"
-    },
-    {
-      "id": "8368b991-8250-4490-a1bd-c5f9a7298f64",
-      "name": "Elin",
-      "seatNo": 9,
-      "alive": true,
       "roleKey": "werewolf",
       "roleNameEn": "Werewolf",
       "roleNameTh": "มนุษย์หมาป่า"
+    },
+    {
+      "id": "f8121760-a3b4-4a89-9162-98d04fb757a0",
+      "name": "Cora",
+      "seatNo": 9,
+      "alive": true,
+      "roleKey": "villager",
+      "roleNameEn": "Villager",
+      "roleNameTh": "ชาวบ้าน"
     }
   ]
 }
