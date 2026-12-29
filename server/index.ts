@@ -35,9 +35,6 @@ export async function startServer(): Promise<void> {
       res.sendFile(clientIndex);
     });
   } else {
-    app.get('/screenshots/', (_req, res) => {
-      res.sendFile(path.resolve(process.cwd(), 'public/screenshots/index.html'));
-    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
