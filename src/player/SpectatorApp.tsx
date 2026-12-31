@@ -23,6 +23,7 @@ import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { useNominationSound } from '../sound';
 import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
@@ -41,6 +42,7 @@ export default function SpectatorApp() {
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
   const voice = useVoice({ code, spectatorToken: spectatorToken ?? undefined }, view?.voice);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);

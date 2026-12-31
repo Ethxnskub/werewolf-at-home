@@ -11,6 +11,7 @@ import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
 import { roleKeysByName, useRoleArt } from '../preload';
+import { useNominationSound } from '../sound';
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
 import { Lobby } from './Lobby';
@@ -107,6 +108,7 @@ function PlayerRoom({
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   const voice = useVoice({ code, playerToken: token }, view?.voice);
   const [kicked, setKicked] = useState(false);

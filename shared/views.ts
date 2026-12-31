@@ -404,6 +404,7 @@ export interface SpectatorView {
     timerTotalMs: number;
     paused: boolean;
     nomination: {
+      id: string;
       nomineeName: string;
       nominatorName: string;
       seconderName: string | null;

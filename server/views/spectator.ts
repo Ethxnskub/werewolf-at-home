@@ -78,6 +78,7 @@ export function buildSpectatorView(
           paused: day.paused,
           nomination: day.nomination
             ? {
+                id: day.nomination.id,
                 nomineeName: playerMap.get(day.nomination.nomineeId)?.name ?? 'Unknown',
                 nominatorName: playerMap.get(day.nomination.nominatorId)?.name ?? 'Unknown',
                 seconderName: day.nomination.seconderId
