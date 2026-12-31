@@ -91,6 +91,7 @@ export interface ReconnectRow {
 
 export interface GameRow {
   state_json: string;
+  version: number;
 }
 
 export interface SpectatorRow {

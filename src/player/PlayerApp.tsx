@@ -407,7 +407,42 @@ function PlayerRoom({
               {view.pendingHunterShot?.canShoot && (
                 <HunterPanel targets={view.pendingHunterShot.legalTargets} lang={lang} send={send} />
               )}
-              {(view.phase === 'NIGHT' || view.phase === 'DEALING') && (
+              {view.phase === 'DEALING' && (
+                <section className="pl-card pl-night-wait" aria-live="polite">
+                  <h2 className="pl-title">
+                    {view.you.ready
+                      ? pick(lang, 'You are ready', 'คุณพร้อมแล้ว')
+                      : pick(lang, 'Look at your role card', 'ดูการ์ดบทบาทของคุณ')}
+                  </h2>
+                  <p className="pl-script">
+                    {view.you.ready
+                      ? pick(
+                          lang,
+                          'The night starts when everyone has seen their role.',
+                          'กลางคืนจะเริ่มเมื่อทุกคนดูบทบาทของตนแล้ว'
+                        )
+                      : pick(
+                          lang,
+                          'Open your card and tap it to see your role. The game waits for you.',
+                          'เปิดการ์ดแล้วแตะเพื่อดูบทบาท เกมกำลังรอคุณอยู่'
+                        )}
+                  </p>
+                  {!view.you.ready && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-lg btn-block"
+                      onClick={() => {
+                        setRoleTab('card');
+                        setRoleOpen(true);
+                      }}
+                    >
+                      <Icon name="eye" size={18} />
+                      {pick(lang, 'Open my role card', 'เปิดการ์ดบทบาท')}
+                    </button>
+                  )}
+                </section>
+              )}
+              {view.phase === 'NIGHT' && (
                 <NightPanel key={`night-${view.phase}-${view.round}`} view={view} lang={lang} send={send} />
               )}
               {view.phase === 'DAWN_REVIEW' && <DawnPanel key={`dawn-${view.round}`} view={view} lang={lang} />}

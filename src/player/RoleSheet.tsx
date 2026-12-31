@@ -77,7 +77,9 @@ export function RoleSheet({
 }) {
   const [flipped, setFlipped] = useState(false);
   const [tab, setTab] = useState<RoleSheetTab>(initialTab);
-  const readySent = useRef(false);
+  const [revealed, setRevealed] = useState(false);
+  const [readyAttempt, setReadyAttempt] = useState(0);
+  const sendRef = useRef(send);
   const cardRef = useRef<HTMLButtonElement>(null);
   const you = view.you;
   const roleName =
@@ -121,6 +123,26 @@ export function RoleSheet({
     }
   }, [open, lang, initialTab]);
 
+  useEffect(() => {
+    sendRef.current = send;
+  }, [send]);
+
+  // The night cannot start until the server has recorded this, so keep sending
+  // until the view confirms it.
+  const needsReady = revealed && view.phase === 'DEALING' && !you.ready;
+  useEffect(() => {
+    if (!needsReady) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    void sendRef.current('player.ready').then(() => {
+      if (!cancelled) timer = window.setTimeout(() => setReadyAttempt((n) => n + 1), 2000);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [needsReady, readyAttempt]);
+
   const resetTilt = () => {
     const el = cardRef.current;
     if (!el) return;
@@ -142,10 +164,9 @@ export function RoleSheet({
   const reveal = () => {
     const next = !flipped;
     setFlipped(next);
-    if (next) resetTilt();
-    if (next && view.phase === 'DEALING' && !readySent.current) {
-      readySent.current = true;
-      void send('player.ready');
+    if (next) {
+      resetTilt();
+      setRevealed(true);
     }
   };
 

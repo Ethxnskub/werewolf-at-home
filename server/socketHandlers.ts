@@ -5,6 +5,7 @@ import {
   loadGameForRoom,
   pruneExpiredRooms,
   saveGameState,
+  StaleGameError,
 } from './store.js';
 import {
   authenticateSocket,
@@ -45,6 +46,29 @@ function collectHandlers(io: Server, socket: Socket): Map<string, HandlerFn> {
   return handlers;
 }
 
+const CONFLICT_RETRY_MS = 10_000;
+
+/**
+ * Runs an action again on the latest game when someone else saved first.
+ * Handlers save before they emit or reply, so a lost attempt has no effect.
+ */
+async function runHandler(
+  handler: HandlerFn,
+  data: Record<string, unknown>,
+  ack: AckFn | undefined,
+): Promise<void> {
+  const deadline = Date.now() + CONFLICT_RETRY_MS;
+  for (;;) {
+    try {
+      await handler(data, ack);
+      return;
+    } catch (error) {
+      if (!(error instanceof StaleGameError) || Date.now() > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 20 + Math.random() * 130));
+    }
+  }
+}
+
 export function createActionDispatcher(
   io: Server,
   socket: Socket,
@@ -58,7 +82,7 @@ export function createActionDispatcher(
       result = response;
     };
     try {
-      await handler(payload, ack);
+      await runHandler(handler, payload, ack);
     } catch (error) {
       result = {
         ok: false,
@@ -75,7 +99,13 @@ export async function tickRoom(io: Server, roomId: string): Promise<boolean> {
   const wasVoting = state.phase === 'VOTING';
   const hadOpenNomination = state.day?.nomination?.status === 'nominated';
   if (!tickGame(state)) return false;
-  await saveGameState(state);
+  try {
+    await saveGameState(state);
+  } catch (error) {
+    // Another request saved first; the next tick works from its result.
+    if (error instanceof StaleGameError) return false;
+    throw error;
+  }
   await broadcastRoom(io, roomId);
   if (wasVoting && state.phase !== 'VOTING') {
     const result = state.day?.lastVoteResult ?? null;
@@ -134,7 +164,7 @@ export function registerSocketHandlers(io: Server): void {
       socket.on(event, async (rawPayload?: unknown, rawAck?: unknown) => {
         const { data, ack } = parseArgs(rawPayload, rawAck);
         try {
-          await handler(data, ack);
+          await runHandler(handler, data, ack);
         } catch (error) {
           reply(ack, {
             ok: false,

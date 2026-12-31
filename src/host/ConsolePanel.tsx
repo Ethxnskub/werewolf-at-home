@@ -38,7 +38,8 @@ export function ConsolePanel({
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
   const night = view.night;
   const day = view.day;
-  const inNight = view.phase === 'NIGHT' || view.phase === 'DAWN_REVIEW' || view.phase === 'DEALING';
+  const inNight = view.phase === 'NIGHT' || view.phase === 'DAWN_REVIEW';
+  const notReady = players.filter((p) => !p.ready);
   const resolved = night?.resolved;
   const currentStep = night?.steps.find((step) => step.id === night.currentStepId) ?? null;
   const currentSubmitted = new Set((currentStep?.actions ?? []).map((a) => a.actorId));
@@ -51,6 +52,7 @@ export function ConsolePanel({
 
   const [confirmKick, setConfirmKick] = useState<string | null>(null);
   const [confirmSkip, setConfirmSkip] = useState(false);
+  const [confirmBegin, setConfirmBegin] = useState(false);
   const [confirmKill, setConfirmKill] = useState(false);
   const [confirmTeen, setConfirmTeen] = useState<'said' | 'not_said' | null>(null);
   const pendingActorIds = currentStep ? currentStep.actorIds.filter((id) => !currentSubmitted.has(id)) : [];
@@ -85,7 +87,17 @@ export function ConsolePanel({
       return;
     }
     setConfirmSkip(false);
-    void send('night.next');
+    void send('night.next', { stepId: currentStep.id });
+  };
+
+  const beginNight = () => {
+    if (!confirmBegin) {
+      setConfirmBegin(true);
+      window.setTimeout(() => setConfirmBegin(false), 3500);
+      return;
+    }
+    setConfirmBegin(false);
+    void send('game.beginNight');
   };
 
   const toggleDeath = (id: string) => {
@@ -98,6 +110,33 @@ export function ConsolePanel({
     <div className="host-grid">
       {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <div className="col">
+        {view.phase === 'DEALING' && (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>{pick(lang, 'Players are looking at their roles', 'ผู้เล่นกำลังดูบทบาท')}</h2>
+              <span className="pill pill-accent">
+                {players.length - notReady.length}/{players.length} {pick(lang, 'ready', 'พร้อม')}
+              </span>
+            </div>
+            <p role="status" aria-live="polite">
+              {pick(lang, 'Waiting for', 'รอ')} {notReady.map((p) => p.name).join(', ')}
+            </p>
+            <p className="small muted" style={{ margin: '4px 0 12px' }}>
+              {pick(
+                lang,
+                'The night starts by itself once everyone has opened their card. You can also start it now.',
+                'กลางคืนจะเริ่มเองเมื่อทุกคนเปิดการ์ดแล้ว หรือคุณจะเริ่มตอนนี้เลยก็ได้'
+              )}
+            </p>
+            <button type="button" className="btn btn-primary" onClick={beginNight}>
+              {confirmBegin
+                ? pick(lang, 'Start without them?', 'เริ่มโดยไม่รอ?')
+                : pick(lang, 'Start the night now', 'เริ่มกลางคืนเลย')}
+              <Icon name="arrow-right" size={16} className="arrow" />
+            </button>
+          </section>
+        )}
+
         {inNight && night && (
           <section className="panel">
             <div className="panel-head">
@@ -242,7 +281,7 @@ export function ConsolePanel({
                     {pick(lang, 'Every night role has acted. Open the Dawn review to check tonight’s deaths.', 'ทุกบทบาทกลางคืนดำเนินการครบแล้ว เปิดสรุปรุ่งอรุณเพื่อตรวจผู้เสียชีวิตคืนนี้')}
                   </p>
                 </div>
-                <button type="button" className="btn btn-primary" onClick={() => void send('night.next')}>
+                <button type="button" className="btn btn-primary" onClick={() => void send('night.next', { stepId: null })}>
                   {pick(lang, 'Open Dawn review', 'เปิดสรุปรุ่งอรุณ')}
                   <Icon name="arrow-right" size={16} className="arrow" />
                 </button>

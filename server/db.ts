@@ -97,7 +97,8 @@ const SCHEMA: InStatement[] = [
     winner TEXT,
     state_json TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    version INTEGER NOT NULL DEFAULT 0
   )`, args: [] },
   { sql: `CREATE TABLE IF NOT EXISTS assignments (
     game_id TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
@@ -184,6 +185,7 @@ const SCHEMA: InStatement[] = [
 ];
 
 const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
+  { table: 'games', column: 'version', definition: 'version INTEGER NOT NULL DEFAULT 0' },
   { table: 'reconnect_requests', column: 'player_id', definition: 'player_id TEXT' },
   { table: 'reconnect_requests', column: 'issued_token', definition: 'issued_token TEXT' },
   { table: 'game_snapshots', column: 'round', definition: 'round INTEGER NOT NULL DEFAULT 0' },

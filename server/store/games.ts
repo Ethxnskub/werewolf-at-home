@@ -3,23 +3,99 @@ import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from '../game/types.js';
 import type { GameRow, SnapshotRow, SnapshotSummary } from './common.js';
 
+type Statement = { sql: string; args: Array<string | number | null> };
+
+/** Someone else saved the game after this copy was loaded. Load it again and retry. */
+export class StaleGameError extends Error {
+  constructor() {
+    super('The game changed at the same moment. Please try again.');
+    this.name = 'StaleGameError';
+  }
+}
+
+// Every action loads the whole game, changes it and writes it all back. Two
+// players acting together would erase each other's change, so a save only goes
+// through if the stored version is still the one this copy was loaded from.
+const loadedVersions = new WeakMap<GameState, number>();
+const stagedSnapshots = new WeakMap<GameState, Statement>();
+
+/** Aborts the whole batch when `condition` is false, by breaking a NOT NULL rule. */
+function assertStatement(condition: string, args: Statement['args']): Statement {
+  return {
+    sql: `INSERT INTO assignments (game_id, player_id, role_key, team, alive)
+       SELECT '', NULL, '', '', 0 WHERE NOT (${condition})`,
+    args,
+  };
+}
+
+function assertVersion(gameId: string, version: number): Statement {
+  return assertStatement('COALESCE((SELECT version FROM games WHERE id = ?), -1) = ?', [gameId, version]);
+}
+
+async function guardedBatch(statements: Statement[]): ReturnType<typeof batch> {
+  try {
+    return await batch(statements);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('assignments.player_id')) throw new StaleGameError();
+    throw error;
+  }
+}
+
+/** Lets a restored copy replace the live game it was restored over. */
+export function replaceLoadedGame(live: GameState, replacement: GameState): void {
+  const version = loadedVersions.get(live);
+  if (version !== undefined) loadedVersions.set(replacement, version);
+}
+
+/**
+ * Remembers the state as it is now. It is written by the next `saveGameState`
+ * of the same object, so a rejected or retried action leaves no history entry.
+ */
+export function stageSnapshot(state: GameState): void {
+  stagedSnapshots.set(state, snapshotStatement(state, ''));
+}
+
+/**
+ * Stores a freshly dealt game. Fails with `StaleGameError` if another request
+ * already started one: from the lobby, or after `previous` when playing again.
+ */
+export async function saveNewGame(state: GameState, previous?: GameState): Promise<void> {
+  const guards: Statement[] = previous
+    ? [
+        assertVersion(previous.id, loadedVersions.get(previous) ?? 0),
+        { sql: 'UPDATE games SET version = version + 1 WHERE id = ?', args: [previous.id] },
+      ]
+    : [assertStatement("COALESCE((SELECT status FROM rooms WHERE id = ?), '') = 'LOBBY'", [state.roomId])];
+  guards.push({ sql: "UPDATE rooms SET status = 'PLAYING' WHERE id = ?", args: [state.roomId] });
+  await writeGame(state, guards);
+}
+
+/** Copies that were not loaded from the store have no version and always win. */
 export async function saveGameState(state: GameState): Promise<void> {
+  const version = loadedVersions.get(state);
+  await writeGame(state, version === undefined ? [] : [assertVersion(state.id, version)]);
+}
+
+async function writeGame(state: GameState, guards: Statement[]): Promise<void> {
   const createdAt = Number.isFinite(state.createdAt) ? state.createdAt : Date.now();
   const updatedAt = Number.isFinite(state.updatedAt) ? state.updatedAt : Date.now();
   const now = Date.now();
   const stateJson = JSON.stringify(state);
 
-  const statements: Array<{ sql: string; args: Array<string | number | null> }> = [
+  const statements: Statement[] = [
+    ...guards,
     {
-      sql: `INSERT INTO games (id, room_id, phase, round, winner, state_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      sql: `INSERT INTO games (id, room_id, phase, round, winner, state_json, created_at, updated_at, version)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
        ON CONFLICT(id) DO UPDATE SET
          room_id = excluded.room_id,
          phase = excluded.phase,
          round = excluded.round,
          winner = excluded.winner,
          state_json = excluded.state_json,
-         updated_at = excluded.updated_at`,
+         updated_at = excluded.updated_at,
+         version = games.version + 1
+       RETURNING version`,
       args: [
         state.id,
         state.roomId,
@@ -81,17 +157,24 @@ export async function saveGameState(state: GameState): Promise<void> {
     }
   }
 
-  await batch(statements);
+  const snapshot = stagedSnapshots.get(state);
+  if (snapshot) statements.push(snapshot);
+
+  const results = await guardedBatch(statements);
+  stagedSnapshots.delete(state);
+  loadedVersions.set(state, Number(results[guards.length]?.rows[0]?.version));
 }
 
 export async function loadGameForRoom(roomId: string): Promise<GameState | undefined> {
   const row = await get<GameRow>(
-    'SELECT state_json FROM games WHERE room_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1',
+    'SELECT state_json, version FROM games WHERE room_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1',
     roomId,
   );
   if (!row) return undefined;
   try {
-    return JSON.parse(row.state_json) as GameState;
+    const state = JSON.parse(row.state_json) as GameState;
+    loadedVersions.set(state, Number(row.version));
+    return state;
   } catch {
     return undefined;
   }
@@ -120,6 +203,14 @@ export async function listActiveGameStates(): Promise<Array<{ roomId: string; st
   return active;
 }
 
+function snapshotStatement(state: GameState, label: string): Statement {
+  return {
+    sql: `INSERT INTO game_snapshots (game_id, seq, round, phase, label, state_json, created_at)
+       SELECT ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ? FROM game_snapshots WHERE game_id = ?`,
+    args: [state.id, state.round, state.phase, label, JSON.stringify(state), Date.now(), state.id],
+  };
+}
+
 export async function saveSnapshot(state: GameState, label = ''): Promise<void> {
   const now = Date.now();
   const createdAt = Number.isFinite(state.createdAt) ? state.createdAt : now;
@@ -139,11 +230,7 @@ export async function saveSnapshot(state: GameState, label = ''): Promise<void> 
         updatedAt,
       ],
     },
-    {
-      sql: `INSERT INTO game_snapshots (game_id, seq, round, phase, label, state_json, created_at)
-       SELECT ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ? FROM game_snapshots WHERE game_id = ?`,
-      args: [state.id, state.round, state.phase, label, JSON.stringify(state), now, state.id],
-    },
+    snapshotStatement(state, label),
   ]);
 }
 
@@ -165,7 +252,7 @@ export async function listSnapshots(gameId: string, limit = 80): Promise<Snapsho
 }
 
 export async function loadSnapshot(gameId: string, snapshotId: number): Promise<GameState | undefined> {
-  const row = await get<GameRow>(
+  const row = await get<Pick<GameRow, 'state_json'>>(
     'SELECT state_json FROM game_snapshots WHERE game_id = ? AND id = ?',
     gameId,
     snapshotId,
@@ -183,7 +270,7 @@ export async function deleteSnapshotsFrom(gameId: string, seq: number): Promise<
 }
 
 export async function loadLatestSnapshot(gameId: string): Promise<GameState | undefined> {
-  const row = await get<GameRow>(
+  const row = await get<Pick<GameRow, 'state_json'>>(
     'SELECT state_json FROM game_snapshots WHERE game_id = ? ORDER BY seq DESC, id DESC LIMIT 1',
     gameId,
   );

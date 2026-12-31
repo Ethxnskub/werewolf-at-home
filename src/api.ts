@@ -142,6 +142,8 @@ function transportHeaders(auth: SocketAuth): Record<string, string> {
 }
 
 const POLL_INTERVAL_MS = 1000;
+// Longer than the server keeps retrying an action that collided with another one.
+const ACTION_TIMEOUT_MS = 15_000;
 
 export class RoomSocket {
   connected = false;
@@ -196,7 +198,7 @@ export class RoomSocket {
     const timeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 8000);
+    }, ACTION_TIMEOUT_MS);
     let res: Response;
     try {
       res = await fetch(`/api/rooms/${encodeURIComponent(this.auth.code)}/action`, {

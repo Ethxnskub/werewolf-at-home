@@ -7,7 +7,7 @@ import {
   submitNightAction,
 } from '../game/engine.js';
 import { currentStep } from '../game/helpers.js';
-import { saveSnapshot } from '../store.js';
+import { stageSnapshot } from '../store.js';
 import { emitSafe } from '../realtime.js';
 import {
   aliveIds,
@@ -56,7 +56,7 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
     }
     if (typeof data.choice === 'string') action.choice = data.choice;
     if (typeof data.text === 'string') action.text = data.text;
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = submitNightAction(state, playerId, action);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Action rejected.' });
@@ -73,17 +73,23 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
     reply(ack, { ok: false, error: 'Players make their own night choices from their phones.' });
   });
 
-  handle('night.next', async (_data, ack) => {
+  handle('night.next', async (data, ack) => {
     const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
     const state = await requireState(ctx.room.id, ack);
     if (!state) return;
+    // A second tap while the first is still being sent must not skip the next role.
+    const stepId = state.phase === 'NIGHT' && state.night ? (currentStep(state.night)?.id ?? null) : undefined;
+    if (data.stepId !== undefined && data.stepId !== stepId) {
+      reply(ack, { ok: true, phase: state.phase });
+      return;
+    }
     if (state.phase !== 'NIGHT') {
       reply(ack, { ok: false, error: 'It is not night.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     advanceNightStep(state);
     await commitState(io, state);
     const nextPhase: string = state.phase;
@@ -108,7 +114,7 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
       reply(ack, { ok: false, error: 'Invalid death list.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = setNightDeaths(state, deathIds);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Could not set deaths.' });
@@ -128,7 +134,7 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
       reply(ack, { ok: false, error: 'Night review is not open.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = confirmNight(state);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Could not confirm the night.' });
@@ -168,7 +174,7 @@ export function registerNightHandlers({ io, socket, handle }: HandlerContext): v
       return;
     }
     const before = aliveIds(state);
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = hunterShoot(state, pending.hunterId, targetId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Shot rejected.' });

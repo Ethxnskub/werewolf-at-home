@@ -7,7 +7,7 @@ import {
   resolveVote,
   secondNomination,
 } from '../game/engine.js';
-import { saveSnapshot } from '../store.js';
+import { stageSnapshot } from '../store.js';
 import {
   aliveIds,
   asString,
@@ -42,7 +42,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A nominee is required.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = nominate(state, playerId, nomineeId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Nomination rejected.' });
@@ -66,7 +66,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     const beforeAlive = aliveIds(state);
     const beforeLastResult = state.day?.lastVoteResult ?? null;
     const beforeNominationResult = state.day?.nomination?.result ?? null;
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = secondNomination(state, playerId);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Second rejected.' });
@@ -106,7 +106,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     }
     const beforeAlive = aliveIds(state);
     const beforeLastResult = state.day?.lastVoteResult ?? null;
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = castVote(state, playerId, choice);
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Vote rejected.' });
@@ -137,7 +137,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       return;
     }
     const martyrSacrifice = data.martyrSacrifice === true;
-    await saveSnapshot(state);
+    stageSnapshot(state);
     const result = resolveVote(state, { martyrSacrifice });
     if (!result.ok) {
       reply(ack, { ok: false, error: result.error ?? 'Vote could not be resolved.' });
@@ -166,7 +166,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A paused value is required.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     pauseDay(state, data.paused);
     await commitState(io, state);
     reply(ack, { ok: true, paused: data.paused });
@@ -186,7 +186,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       reply(ack, { ok: false, error: 'A positive duration is required.' });
       return;
     }
-    await saveSnapshot(state);
+    stageSnapshot(state);
     extendDay(state, data.ms);
     await commitState(io, state);
     reply(ack, { ok: true });
@@ -203,7 +203,7 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
       return;
     }
     const beforeLastResult = state.day?.lastVoteResult ?? null;
-    await saveSnapshot(state);
+    stageSnapshot(state);
     endDay(state);
     const voteResult =
       state.day?.nomination?.result ??

@@ -1,7 +1,7 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from './types.js';
 import { addLog, playerById } from './helpers.js';
-import { afterElimination, applyDeaths, checkWinAndEnd, endGame, startDay } from './engine.js';
+import { afterElimination, applyDeaths, beginNightIfAllReady, checkWinAndEnd, endGame, startDay } from './engine.js';
 
 export function hunterShoot(state: GameState, hunterId: string, targetId: string | null): { ok: boolean; error?: string } {
   const pending = state.pendingHunterShot;
@@ -89,6 +89,7 @@ export function overrideKickPlayer(state: GameState, playerId: string): { ok: bo
   state.cultMembers = state.cultMembers.filter((id) => id !== playerId);
   addLog(state, 'moderator.kick', { playerId, name: removed.name });
   if (state.phase !== 'ENDED') checkWinAndEnd(state);
+  beginNightIfAllReady(state);
   return { ok: true };
 }
 

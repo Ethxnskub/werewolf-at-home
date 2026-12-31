@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  beginFirstNight,
   createDealtGame,
   judgeTeenageWerewolf,
   markPlayerReady,
@@ -17,10 +18,11 @@ import {
   loadGameForRoom,
   loadLatestSnapshot,
   loadSnapshot,
+  replaceLoadedGame,
   saveGameState,
-  saveSnapshot,
+  saveNewGame,
+  stageSnapshot,
   updateRoomSettings,
-  updateRoomStatus,
 } from '../store.js';
 import { broadcastLobbyUpdated, broadcastRoom, emitSafe } from '../realtime.js';
 import {
@@ -110,8 +112,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         amuletOn: currentRoom.amuletOn,
       },
     });
-    await saveGameState(state);
-    await updateRoomStatus(currentRoom.id, 'PLAYING');
+    await saveNewGame(state);
     await broadcastRoom(io, currentRoom.id);
     emitSafe(io, currentRoom.id, 'card.dealt', { phase: 'DEALING' });
     await broadcastLobbyUpdated(io, currentRoom.id);
@@ -125,16 +126,39 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
     if (!playerId) return;
     const state = await requireState(ctx.room.id, ack);
     if (!state) return;
+    const self = state.players.find((player) => player.id === playerId);
+    if (!self) {
+      reply(ack, { ok: false, error: 'You are not part of this game.' });
+      return;
+    }
+    // Phones repeat this until they see it recorded, so a repeat is not an error.
+    if (self.ready) {
+      reply(ack, { ok: true, phase: state.phase });
+      return;
+    }
     if (state.phase !== 'DEALING') {
       reply(ack, { ok: false, error: 'The game is not dealing.' });
       return;
     }
-    if (!state.players.some((player) => player.id === playerId)) {
-      reply(ack, { ok: false, error: 'You are not part of this game.' });
+    stageSnapshot(state);
+    markPlayerReady(state, playerId);
+    await commitState(io, state);
+    emitNightPromptIfNeeded(io, state);
+    reply(ack, { ok: true, phase: state.phase });
+  });
+
+  handle('game.beginNight', async (_data, ack) => {
+    const ctx = await requireAuth(socket, ack);
+    if (!ctx) return;
+    if (!requireModerator(ctx.auth, ack)) return;
+    const state = await requireState(ctx.room.id, ack);
+    if (!state) return;
+    if (state.phase !== 'DEALING') {
+      reply(ack, { ok: false, error: 'The game is not dealing.' });
       return;
     }
-    await saveSnapshot(state);
-    markPlayerReady(state, playerId);
+    stageSnapshot(state);
+    beginFirstNight(state);
     await commitState(io, state);
     emitNightPromptIfNeeded(io, state);
     reply(ack, { ok: true, phase: state.phase });
@@ -158,6 +182,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       return;
     }
     previous.updatedAt = Date.now();
+    replaceLoadedGame(state, previous);
     await saveGameState(previous);
     await deleteSnapshotsFrom(state.id, summary.seq);
     await broadcastRoom(io, previous.roomId);
@@ -184,6 +209,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         return;
       }
       snapshot.updatedAt = Date.now();
+      replaceLoadedGame(state, snapshot);
       await saveGameState(snapshot);
       await deleteLatestSnapshot(state.id);
       await broadcastRoom(io, snapshot.roomId);
@@ -209,7 +235,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         reply(ack, { ok: false, error: 'A role is required.' });
         return;
       }
-      await saveSnapshot(state);
+      stageSnapshot(state);
       const result = overrideSetRole(state, playerId as string, roleKey);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
@@ -221,7 +247,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
     }
     if (action === 'kill') {
       const before = aliveIds(state);
-      await saveSnapshot(state);
+      stageSnapshot(state);
       const result = overrideKill(state, playerId as string);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
@@ -240,10 +266,9 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         return;
       }
       const before = aliveIds(state);
-      await saveSnapshot(state);
+      stageSnapshot(state);
       const result = judgeTeenageWerewolf(state, playerId as string, Boolean(data.said));
       if (!result.ok) {
-        await deleteLatestSnapshot(state.id);
         reply(ack, { ok: false, error: result.error ?? 'Judgment rejected.' });
         return;
       }
@@ -255,7 +280,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       return;
     }
     if (action === 'revive') {
-      await saveSnapshot(state);
+      stageSnapshot(state);
       const result = overrideRevive(state, playerId as string);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
@@ -271,7 +296,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
         reply(ack, { ok: false, error: 'A winner is required.' });
         return;
       }
-      await saveSnapshot(state);
+      stageSnapshot(state);
       const result = overrideEndGame(state, winner);
       if (!result.ok) {
         reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
@@ -331,8 +356,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       roleCounts: { ...state.roleCounts },
       settings: { ...state.settings },
     });
-    await saveGameState(nextState);
-    await updateRoomStatus(ctx.room.id, 'PLAYING');
+    await saveNewGame(nextState, state);
     await broadcastRoom(io, ctx.room.id);
     emitSafe(io, ctx.room.id, 'card.dealt', { phase: 'DEALING' });
     await broadcastLobbyUpdated(io, ctx.room.id);

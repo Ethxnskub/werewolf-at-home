@@ -148,9 +148,17 @@ export function markPlayerReady(state: GameState, playerId: string): void {
   const player = playerById(state, playerId);
   if (!player) return;
   player.ready = true;
-  if (state.players.every((entry) => entry.ready)) {
-    beginNight(state, 1);
-  }
+  beginNightIfAllReady(state);
+}
+
+export function beginNightIfAllReady(state: GameState): void {
+  if (state.phase === 'DEALING' && state.players.every((entry) => entry.ready)) beginNight(state, 1);
+}
+
+/** The moderator starts without waiting for everyone to look at their card. */
+export function beginFirstNight(state: GameState): void {
+  for (const player of state.players) player.ready = true;
+  beginNightIfAllReady(state);
 }
 
 export function beginNight(state: GameState, round: number): void {

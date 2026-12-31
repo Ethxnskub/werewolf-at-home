@@ -117,18 +117,15 @@ export async function viewForAuth(
   room: RoomRecord,
   now: number,
 ): Promise<ModeratorView | PlayerView | SpectatorView | null> {
-  const records = await listPlayers(room.id);
-  const state = await loadGameForRoom(room.id);
+  const [records, state] = await Promise.all([listPlayers(room.id), loadGameForRoom(room.id)]);
   if (auth.role === 'moderator') {
-    const spectators = await listSpectators(room.id);
-    if (!state) {
-      const requests = await listReconnectRequests(room.id);
-      return buildLobbyModeratorView(room, records, requests, spectators);
-    }
-    const requests = await listReconnectRequests(room.id);
-    const canUndo = await hasSnapshot(state.id);
-    const history = await listSnapshots(state.id);
-    return buildModeratorView(room, state, records, requests, canUndo, now, history, spectators);
+    const [requests, spectators, history] = await Promise.all([
+      listReconnectRequests(room.id),
+      listSpectators(room.id),
+      state ? listSnapshots(state.id) : [],
+    ]);
+    if (!state) return buildLobbyModeratorView(room, records, requests, spectators);
+    return buildModeratorView(room, state, records, requests, history.length > 0, now, history, spectators);
   }
   if (auth.role === 'spectator') {
     if (!state) return null;

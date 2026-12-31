@@ -98,6 +98,7 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'nomination.second': ['Second the nomination', 'รับรองการเสนอชื่อ'],
   'vote.cast': ['Cast your vote', 'ลงคะแนนโหวต'],
   'hunter.shoot': ['Take the Hunter shot', 'ยิงของนายพราน'],
+  'game.beginNight': ['Start the night', 'เริ่มกลางคืน'],
   'night.next': ['Advance the night', 'ไปขั้นตอนกลางคืนถัดไป'],
   'night.confirm': ['Confirm the dawn', 'ยืนยันรุ่งอรุณ'],
   'night.review': ['Reveal the night review', 'เปิดสรุปกลางคืน'],
