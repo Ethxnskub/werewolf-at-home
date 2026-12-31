@@ -188,7 +188,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         <div className="end-day-vote">
           <div className="end-day-copy">
             <strong>{pick(lang, 'End the day early?', 'จบกลางวันก่อนเวลา?')}</strong>
-            <span className="small muted" role="status">
+            <span key={day.endVote.votes} className="small muted count-pop" role="status">
               {pick(
                 lang,
                 `${day.endVote.votes} ${day.endVote.votes === 1 ? 'vote' : 'votes'} so far, ${day.endVote.needed} needed`,

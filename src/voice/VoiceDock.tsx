@@ -116,6 +116,11 @@ export function VoiceDock({
       </div>
       {connected && talking.length > 0 && (
         <p className="small voice-talking">
+          <span className="voice-bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
           {pick(lang, 'Talking', 'กำลังพูด')}: {talking.join(', ')}
         </p>
       )}

@@ -10,6 +10,7 @@ import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
 import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
+import { roleKeysByName, useRoleArt } from '../preload';
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
 import { Lobby } from './Lobby';
@@ -106,6 +107,7 @@ function PlayerRoom({
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   const voice = useVoice({ code, playerToken: token }, view?.voice);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
@@ -310,7 +312,7 @@ function PlayerRoom({
 
   return (
     <div className="pl-shell">
-      {view && <PhaseCurtain phase={view.phase} lang={lang} />}
+      {view && <PhaseCurtain phase={view.phase} lang={lang} hold={Boolean(voteOut.current || beat)} />}
       {beat && view && (
         <EliminationBeat
           view={view}
@@ -366,7 +368,7 @@ function PlayerRoom({
           </p>
         </div>
       ) : view.game ? (
-        <Results view={view} lang={lang} />
+        <Results view={view} lang={lang} hold={Boolean(voteOut.current)} />
       ) : (
         <>
           {view.phase !== 'LOBBY' && (

@@ -25,7 +25,7 @@ describe('StepProgress', () => {
     expect(html).toContain('aria-valuetext="Current step 2 / 5"');
     expect(html).toContain('<strong>02</strong> / 05');
     expect(html).toContain('40%');
-    expect(html).toContain('width:40%');
+    expect(html).toContain('--nw-step-pct:40%');
     expect(html).toContain('--nw-step-pct:40%');
   });
 

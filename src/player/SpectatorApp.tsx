@@ -224,7 +224,7 @@ export default function SpectatorApp() {
 
   return (
     <div className="pl-shell">
-      <PhaseCurtain phase={phase} lang={lang} />
+      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(voteOut.current)} />
       <VoteOutReveal voteOut={voteOut.current} lang={lang} onClose={voteOut.dismiss} />
       <header className="pl-header">
         <BrandMark />
@@ -393,8 +393,12 @@ export default function SpectatorApp() {
         {view && ended && view.game && (
           <section className="pl-card pl-result-hero">
             <span className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</span>
-            <EmberBurst winner={view.game.winner} />
-            <WinnerConfetti winner={view.game.winner} />
+            {!voteOut.current && (
+              <>
+                <EmberBurst winner={view.game.winner} />
+                <WinnerConfetti winner={view.game.winner} />
+              </>
+            )}
             <h2 className="pl-title">{winnerLabel(view.game.winner, lang)}</h2>
             <p className="muted">
               {lang === 'th' ? view.game.endedReasonTh : view.game.endedReasonEn}

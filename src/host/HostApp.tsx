@@ -8,6 +8,7 @@ import { ForbiddenPage } from '../components/StatusPage';
 import { PhaseCurtain } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
 
+import { useRoleArt } from '../preload';
 import { HostHome } from './HostHome';
 import { LobbyPanel } from './LobbyPanel';
 import { ConsolePanel } from './ConsolePanel';
@@ -158,6 +159,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
     }
   }, []);
   const socketRef = useRef<RoomSocket | null>(null);
+  useRoleArt(Object.keys(view?.roleCounts ?? {}));
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const [overrideId, setOverrideId] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);

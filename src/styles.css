@@ -92,6 +92,10 @@
   --dur-1: 140ms;
   --dur-2: 200ms;
   --dur-3: 360ms;
+  /* Leaving is quicker than arriving; --ease above is for arriving */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.45, 0.05, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --page: 1200px;
   --player: 560px;
@@ -2749,17 +2753,6 @@ body::after {
   }
 }
 
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes card-in {
   from {
     opacity: 0;
@@ -2860,17 +2853,6 @@ body::after {
   }
 }
 
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @keyframes shine {
   from {
     transform: translateX(-120%) skewX(-12deg);
@@ -2921,12 +2903,10 @@ body::after {
 @keyframes title-in {
   from {
     opacity: 0;
-    letter-spacing: 0.08em;
     transform: translateY(10px) scale(0.96);
   }
   to {
     opacity: 1;
-    letter-spacing: 0;
     transform: none;
   }
 }
@@ -2941,16 +2921,6 @@ body::after {
   }
 }
 
-@keyframes night-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(215, 168, 75, 0);
-  }
-  50% {
-    box-shadow: 0 0 0 3px rgba(215, 168, 75, 0.12);
-  }
-}
-
 @keyframes moon-bob {
   0%,
   100% {
@@ -2958,16 +2928,6 @@ body::after {
   }
   50% {
     transform: rotate(5deg) translateY(-2px);
-  }
-}
-
-@keyframes live-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(95, 198, 146, 0.5);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgba(95, 198, 146, 0);
   }
 }
 
@@ -3003,7 +2963,7 @@ body::after {
 /* Page shells fade up on route mount */
 .shell,
 .pl-shell {
-  animation: page-in 420ms var(--ease) both;
+  animation: backdrop-in 240ms var(--ease) both;
 }
 
 /* Staggered entrances for cards, lists and targets */
@@ -3019,41 +2979,41 @@ body::after {
 }
 
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > * {
-  animation: card-in 440ms var(--ease) both;
+  animation: card-in 340ms var(--ease) both;
 }
 
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(1) {
   animation-delay: 0ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(2) {
-  animation-delay: 35ms;
+  animation-delay: 25ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(3) {
-  animation-delay: 70ms;
+  animation-delay: 50ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(4) {
-  animation-delay: 105ms;
+  animation-delay: 75ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(5) {
-  animation-delay: 140ms;
+  animation-delay: 100ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(6) {
-  animation-delay: 175ms;
+  animation-delay: 125ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(7) {
-  animation-delay: 210ms;
+  animation-delay: 150ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(8) {
-  animation-delay: 245ms;
+  animation-delay: 175ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(9) {
-  animation-delay: 280ms;
+  animation-delay: 175ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(10) {
-  animation-delay: 315ms;
+  animation-delay: 175ms;
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(n + 11) {
-  animation-delay: 350ms;
+  animation-delay: 175ms;
 }
 
 .home-aside > * {
@@ -3090,10 +3050,6 @@ body::after {
 .empty .moon-mark {
   animation: moon-bob 5s ease-in-out infinite;
   transform-origin: 50% 50%;
-}
-
-.dot-on {
-  animation: live-pulse 2.6s ease-out infinite;
 }
 
 .room-row {
@@ -3190,7 +3146,17 @@ body::after {
 
 /* Role sheet and card flip */
 .role-flip-inner {
-  transition: transform 680ms cubic-bezier(0.2, 0.85, 0.25, 1);
+  transition: transform 640ms var(--ease-move);
+}
+
+.role-flip.flipped .role-flip-inner {
+  animation: flip-lift 640ms var(--ease-move);
+}
+
+@keyframes flip-lift {
+  50% {
+    scale: 1.05;
+  }
 }
 
 .role-front::after {
@@ -3219,7 +3185,34 @@ body::after {
 
 /* Night control and steps */
 .night-control {
-  animation: card-in 380ms var(--ease) both, night-glow 3.2s 420ms ease-in-out infinite;
+  position: relative;
+  animation: card-in 380ms var(--ease) backwards;
+}
+
+.night-control::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px rgba(215, 168, 75, 0.14);
+  pointer-events: none;
+  animation: glow-breathe 3.2s ease-in-out infinite;
+}
+
+/* Only the text changes between roles, so the progress bar can travel */
+.night-control-step {
+  animation: step-in 300ms var(--ease) backwards;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .night-control-next:hover:not(:disabled) .arrow {
@@ -3232,10 +3225,6 @@ body::after {
 
 .stack > .step:hover {
   transform: translateX(2px);
-}
-
-.step.current {
-  animation: card-in 380ms var(--ease) both, night-glow 3s 400ms ease-in-out infinite;
 }
 
 /* Player night: selecting targets, the sent badge and the verdict */
@@ -3456,23 +3445,27 @@ body::after {
   }
 }
 
-/* Phase curtain */
+/* Phase curtain: closes fast enough to hide the change, holds long enough to read */
 .curtain {
+  --curtain-sky: #0b1017;
+  --curtain-glow: rgba(127, 167, 232, 0.2);
   position: fixed;
   inset: 0;
   z-index: 55;
   display: grid;
   place-items: center;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.curtain::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(60% 45% at 50% 50%, rgba(215, 168, 75, 0.14), transparent 70%);
-  animation: curtain-glow 1000ms var(--ease) both;
+.curtain-dawn {
+  --curtain-sky: #1d1620;
+  --curtain-glow: rgba(224, 138, 96, 0.34);
+}
+
+.curtain-day {
+  --curtain-sky: #1b1d1c;
+  --curtain-glow: rgba(215, 168, 75, 0.36);
 }
 
 .curtain-panel {
@@ -3480,105 +3473,125 @@ body::after {
   left: 0;
   right: 0;
   height: 50.5%;
-  background: var(--bg-deep);
+  background: var(--curtain-sky);
 }
 
 .curtain-panel-top {
   top: 0;
-  border-bottom: 1px solid var(--line-strong);
-  animation: curtain-top 1000ms var(--ease) both;
+  --from: -101%;
+  animation: curtain-panel 1500ms both;
 }
 
 .curtain-panel-bottom {
   bottom: 0;
-  border-top: 1px solid var(--line-strong);
-  animation: curtain-bottom 1000ms var(--ease) both;
+  --from: 101%;
+  animation: curtain-panel 1500ms both;
 }
 
-.curtain-dawn .curtain-panel,
-.curtain-day .curtain-panel {
-  border-color: rgba(215, 168, 75, 0.45);
+.curtain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 50% 50%, var(--curtain-glow), transparent 70%);
+  animation: curtain-glow 1500ms both;
 }
 
 .curtain-emblem {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
   color: var(--accent);
-  animation: curtain-emblem 1000ms var(--ease) both;
 }
 
 .curtain-night .curtain-emblem {
   color: var(--heading);
 }
 
+/* The moon and the sun rise into place, then the words follow */
+.curtain-orb {
+  display: inline-flex;
+  animation: curtain-orb 1500ms both;
+}
+
 .curtain-label {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--heading);
+  animation: curtain-label 1500ms both;
 }
 
-@keyframes curtain-top {
+@keyframes curtain-panel {
   0% {
-    transform: translateY(-101%);
+    transform: translateY(var(--from));
+    animation-timing-function: var(--ease);
   }
-  26%,
-  62% {
+  17%,
+  78% {
     transform: translateY(0);
+    animation-timing-function: var(--ease-move);
   }
   100% {
-    transform: translateY(-101%);
+    transform: translateY(var(--from));
   }
 }
 
-@keyframes curtain-bottom {
-  0% {
-    transform: translateY(101%);
-  }
-  26%,
-  62% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(101%);
-  }
-}
-
-@keyframes curtain-emblem {
+@keyframes curtain-orb {
   0%,
-  22% {
+  8% {
     opacity: 0;
-    transform: scale(0.86) translateY(10px);
+    transform: translateY(38px) rotate(-14deg) scale(0.8);
+    animation-timing-function: var(--ease);
   }
-  38% {
+  44% {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: none;
   }
-  60% {
+  74% {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
+    animation-timing-function: var(--ease-exit);
   }
-  76%,
+  86%,
   100% {
     opacity: 0;
-    transform: scale(1.06);
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes curtain-label {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(12px);
+    animation-timing-function: var(--ease);
+  }
+  40%,
+  74% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: var(--ease-exit);
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }
 
 @keyframes curtain-glow {
   0%,
-  20% {
+  10% {
     opacity: 0;
   }
-  40%,
-  60% {
+  45%,
+  72% {
     opacity: 1;
   }
-  85%,
+  88%,
   100% {
     opacity: 0;
   }
@@ -3665,7 +3678,7 @@ body::after {
 .role-flip {
   perspective: 2800px;
   transform: perspective(1800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 200ms ease-out;
+  transition: transform 200ms ease-out, scale 140ms var(--ease);
 }
 
 /* Only the visible face takes part in layout, so the hidden face never overlaps it */
@@ -3677,7 +3690,7 @@ body::after {
 .role-flip.flipped .role-back,
 .role-flip:not(.flipped) .role-front {
   visibility: hidden;
-  transition: visibility 0s linear 340ms;
+  transition: visibility 0s linear 320ms;
 }
 
 .role-sheet.is-dealing .role-flip:not(.flipped):hover .role-flip-inner {
@@ -3716,7 +3729,7 @@ body::after {
 }
 
 .role-sheet.is-dealing .role-flip {
-  animation: deal-land 560ms 260ms var(--ease) both;
+  animation: deal-land 560ms 260ms var(--ease) backwards;
 }
 
 @keyframes deck-fan-left {
@@ -3778,7 +3791,6 @@ body::after {
   border-radius: var(--r-xl);
   background: var(--surface);
   text-align: center;
-  animation: beat-card 2300ms var(--ease) both;
 }
 
 .beat-seat {
@@ -3794,7 +3806,6 @@ body::after {
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 600;
-  animation: beat-seat 2300ms var(--ease) both;
 }
 
 .beat-slash {
@@ -3842,42 +3853,6 @@ body::after {
   }
 }
 
-@keyframes beat-card {
-  0% {
-    opacity: 0;
-    transform: scale(0.82) translateY(14px);
-  }
-  14% {
-    opacity: 1;
-    transform: scale(1.03) translateY(0);
-  }
-  22%,
-  84% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.97) translateY(-10px);
-  }
-}
-
-@keyframes beat-seat {
-  0% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  16% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  24%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes beat-slash {
   0%,
   20% {
@@ -3889,60 +3864,6 @@ body::after {
   }
 }
 
-/* Vote tally */
-.tally {
-  display: flex;
-  gap: 2px;
-  height: 6px;
-  margin-top: var(--sp-2);
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--surface-2);
-}
-
-.tally-live,
-.tally-die {
-  display: block;
-  height: 100%;
-  width: var(--w, 0%);
-  transition: width 420ms var(--ease);
-}
-
-.tally-live {
-  background: var(--ok);
-  animation: tally-grow 520ms var(--ease);
-}
-
-.tally-die {
-  background: var(--danger);
-  animation: tally-grow 520ms var(--ease);
-}
-
-.tally.is-live-leads .tally-live,
-.tally.is-die-leads .tally-die {
-  box-shadow: 0 0 10px currentColor;
-}
-
-.tally.is-tie {
-  animation: tie-flash 640ms var(--ease) both;
-}
-
-@keyframes tally-grow {
-  from {
-    width: 0;
-  }
-}
-
-@keyframes tie-flash {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(215, 168, 75, 0);
-  }
-  35% {
-    box-shadow: 0 0 0 3px rgba(215, 168, 75, 0.35);
-  }
-}
-
 .stat {
   transition: border-color 260ms var(--ease), box-shadow 260ms var(--ease);
 }
@@ -3950,47 +3871,6 @@ body::after {
 .stat.is-leading {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent-soft);
-}
-
-.stat-key {
-  display: inline-block;
-  animation: stat-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes stat-pop {
-  0% {
-    transform: scale(1.28);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-/* Moderator event log: new entries slide in from the right with a highlight */
-.log-group-list > .log-line {
-  padding-inline: 4px;
-  margin-inline: -4px;
-  border-radius: 4px;
-  animation: log-in 640ms var(--ease) both;
-  animation-delay: 0ms;
-}
-
-@keyframes log-in {
-  0% {
-    opacity: 0;
-    transform: translateX(16px);
-    background-color: rgba(215, 168, 75, 0.22);
-  }
-  35% {
-    opacity: 1;
-    transform: none;
-    background-color: rgba(215, 168, 75, 0.12);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    background-color: transparent;
-  }
 }
 
 /* Undo rewind wash */
@@ -4021,38 +3901,34 @@ body::after {
 }
 
 /* Lobby and presence pops */
-.ready-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px solid rgba(95, 198, 146, 0.45);
-  border-radius: var(--r-sm);
-  background: var(--ok-soft);
-  color: var(--ok);
-  font-size: var(--fs-xs);
-  white-space: nowrap;
-  animation: pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
 .dot:not(.dot-on) {
   background: var(--warn);
-  animation: offline-pulse 1.8s ease-in-out infinite;
+  animation: dot-in 360ms var(--ease) backwards;
 }
 
 .dot-on {
-  animation: live-pulse 2.6s ease-out infinite, dot-in 360ms var(--ease) both;
+  position: relative;
+  animation: dot-in 360ms var(--ease) backwards;
 }
 
-@keyframes offline-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 0 0 rgba(217, 180, 92, 0.45);
-  }
-  50% {
+.dot-on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: dot-ring 2.6s ease-out infinite;
+}
+
+@keyframes dot-ring {
+  0% {
     opacity: 0.5;
-    box-shadow: 0 0 0 4px rgba(217, 180, 92, 0);
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
   }
 }
 
@@ -4097,6 +3973,7 @@ body::after {
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
     scroll-behavior: auto !important;

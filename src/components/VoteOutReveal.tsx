@@ -3,10 +3,13 @@ import type { DawnPlayerView, Language, VoteOutView } from '../../shared/views';
 import { roleDefinition } from '../../shared/roles';
 import { pick, teamLabel } from '../i18n';
 import { Modal } from './Modal';
+import { preloadRole } from '../preload';
+import { prefersReducedMotion } from './motion';
 import { RoleCardFaces } from './RoleCard';
 
 const SEEN_KEY = 'moonlit.voteOutSeen';
-const FLIP_DELAY_MS = 1100;
+const FLIP_DELAY_MS = 1000;
+const ART_WAIT_MS = 2500;
 
 function readSeen(): string[] {
   try {
@@ -78,8 +81,8 @@ export function VoteOutCard({
           }
         />
       </div>
-      {roleName && revealed && (
-        <div className="role-meta-head vote-out-role">
+      {roleName && (
+        <div className={`role-meta-head vote-out-role ${revealed ? 'is-open' : ''}`} aria-hidden={!revealed}>
           <h3>{roleName}</h3>
           <span className={`pill team-${roleDefinition(player.roleKey ?? '')?.team ?? 'village'}`}>
             {teamLabel(roleDefinition(player.roleKey ?? '')?.team, lang)}
@@ -122,12 +125,20 @@ export function VoteOutReveal({
   const [revealed, setRevealed] = useState(false);
   const continueRef = useRef<HTMLButtonElement>(null);
   const id = voteOut?.id;
+  const roleKey = voteOut?.player.roleKey;
   useEffect(() => {
     setRevealed(false);
     if (!id) return;
-    const timer = window.setTimeout(() => setRevealed(true), FLIP_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [id]);
+    let over = false;
+    const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    // Turn the card once its picture is ready, but never keep anyone waiting for a slow download.
+    void Promise.all([Promise.race([preloadRole(roleKey), wait(ART_WAIT_MS)]), wait(prefersReducedMotion() ? 0 : FLIP_DELAY_MS)]).then(
+      () => !over && setRevealed(true)
+    );
+    return () => {
+      over = true;
+    };
+  }, [id, roleKey]);
 
   // Keeps the content in place while the dialog fades out.
   const lastRef = useRef(voteOut);

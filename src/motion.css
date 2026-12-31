@@ -1,280 +1,94 @@
 /* Motion layer: preload veils, card reveal, skill cast, elimination and in-game polish. */
 
-/* ---------- Preload veil ---------- */
+/* ---------- Loading and room veils ---------- */
 
-.preload-veil {
+/* The page waits its turn: entrances start when the veil lifts, not underneath it */
+body.veil-open #root,
+body.veil-open #root *,
+body.veil-open #root *::before,
+body.veil-open #root *::after {
+  animation-play-state: paused !important;
+}
+
+/* A dialog fades the page behind it instead of blinking it away */
+#root {
+  transition: opacity 200ms var(--ease);
+}
+
+#root[data-nw-behind] {
+  visibility: visible;
+  opacity: 0;
+}
+
+.room-veil {
   position: fixed;
   inset: 0;
   z-index: 95;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
   background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-exit);
 }
 
-body.veil-open #root {
-  visibility: hidden;
-}
-
-body.veil-reveal #root {
-  animation: veil-reveal 280ms ease-out both;
-}
-
-@keyframes veil-reveal {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.preload-boot {
-  animation: preload-veil-boot 1250ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-.preload-boot.preload-exit {
-  animation: preload-veil-out 320ms ease-in both;
-}
-
-@keyframes preload-veil-boot {
-  0% {
-    opacity: 0;
-  }
-  12%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes preload-veil-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-.preload-room {
-  animation: preload-veil-room 720ms cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
-@keyframes preload-veil-room {
-  0% {
-    opacity: 0;
-  }
-  16% {
-    opacity: 1;
-  }
-  72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.preload-glow {
-  position: absolute;
-  width: min(560px, 130vw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(215, 168, 75, 0.26), rgba(215, 168, 75, 0) 66%);
-  animation: preload-glow 1250ms ease-out both;
-}
-
-@keyframes preload-glow {
-  0% {
-    transform: scale(0.4);
-    opacity: 0;
-  }
-  40% {
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.1);
-    opacity: 0.55;
-  }
-}
-
-.preload-stars {
-  position: absolute;
-  inset: 0;
-}
-
-.preload-stars i {
-  position: absolute;
-  left: var(--sx);
-  top: var(--sy);
-  width: var(--ss);
-  height: var(--ss);
-  border-radius: 50%;
-  background: #f4efe4;
-  box-shadow: 0 0 8px rgba(232, 217, 184, 0.85);
+.room-veil.is-leaving {
   opacity: 0;
-  animation: preload-star 1400ms ease-in-out infinite;
-  animation-delay: var(--sd);
 }
 
-@keyframes preload-star {
-  0%,
-  100% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-}
-
-.preload-core {
-  position: relative;
+.room-veil-core {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 24px;
+  gap: 12px;
   text-align: center;
-  animation: preload-rise 560ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: veil-core-in 320ms var(--ease) backwards;
 }
 
-.preload-room .preload-core {
-  gap: 10px;
-}
-
-@keyframes preload-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.preload-emblem {
+.room-veil-emblem {
   position: relative;
   display: grid;
   place-items: center;
-  width: 86px;
-  height: 86px;
-  color: var(--nw-accent, #d7a84b);
-}
-
-.preload-room .preload-emblem {
   width: 64px;
   height: 64px;
+  color: var(--nw-accent);
 }
 
-.preload-orbit {
+.room-veil-orbit {
   position: absolute;
   inset: 0;
   border: 1px solid rgba(215, 168, 75, 0.22);
-  border-top-color: var(--nw-accent, #d7a84b);
+  border-top-color: var(--nw-accent);
   border-radius: 50%;
-  animation: preload-spin 1700ms linear infinite;
+  animation: veil-spin 900ms linear infinite;
 }
 
-.preload-orbit-2 {
-  inset: 10px;
-  border-color: rgba(244, 239, 228, 0.14);
-  border-bottom-color: rgba(232, 217, 184, 0.7);
-  animation-duration: 2300ms;
-  animation-direction: reverse;
+.room-veil-label {
+  color: var(--nw-muted);
+  font-size: 14px;
 }
 
-@keyframes preload-spin {
+.room-veil-code {
+  color: var(--nw-accent);
+}
+
+@keyframes veil-core-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes veil-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-.preload-brand {
-  font-family: var(--font-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif);
-  font-size: clamp(28px, 8vw, 40px);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  color: var(--nw-heading, #e8d9b8);
-  animation: preload-brand 1250ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
-@keyframes preload-brand {
-  0% {
-    opacity: 0;
-    letter-spacing: 0.18em;
-    transform: translateY(6px);
-  }
-  45% {
-    opacity: 1;
-    letter-spacing: 0.01em;
-    transform: none;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.preload-label {
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(244, 239, 228, 0.72);
-}
-
-.preload-code {
-  color: var(--nw-accent, #d7a84b);
-  letter-spacing: 0.12em;
-}
-
-.preload-track {
-  display: block;
-  width: 190px;
-  max-width: 56vw;
-  height: 2px;
-  border-radius: 2px;
-  background: rgba(244, 239, 228, 0.12);
-  overflow: hidden;
-}
-
-.preload-room .preload-track {
-  width: 132px;
-}
-
-.preload-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, rgba(215, 168, 75, 0.2), #d7a84b 55%, #f2d58e);
-  transform-origin: left center;
-  animation: preload-fill 1050ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-
-.preload-room .preload-fill {
-  animation-duration: 620ms;
-}
-
-@keyframes preload-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* ---------- Role card reveal ---------- */
 
-.role-flip {
-  transition: transform 160ms ease;
-}
-
+/* `scale` leaves the card's tilt alone */
 .role-flip:active {
-  transform: scale(0.975);
+  scale: 0.975;
 }
 
 .role-reveal {
@@ -300,12 +114,12 @@ body.veil-reveal #root {
 }
 
 .role-flip.flipped .role-reveal-ring {
-  animation: role-reveal-ring 760ms cubic-bezier(0.16, 0.84, 0.3, 1) 360ms both;
+  animation: role-reveal-ring 760ms var(--ease) 330ms both;
 }
 
 .role-flip.flipped .role-reveal-ring-2 {
   border-color: rgba(215, 168, 75, 0.7);
-  animation-delay: 500ms;
+  animation-delay: 450ms;
 }
 
 @keyframes role-reveal-ring {
@@ -334,7 +148,7 @@ body.veil-reveal #root {
 }
 
 .role-flip.flipped .role-reveal-spark {
-  animation: role-reveal-spark 800ms cubic-bezier(0.2, 0.8, 0.3, 1) 400ms both;
+  animation: role-reveal-spark 800ms var(--ease) 400ms both;
 }
 
 @keyframes role-reveal-spark {
@@ -351,30 +165,46 @@ body.veil-reveal #root {
   }
 }
 
-.role-meta {
-  animation: role-meta-in 440ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+/* The words wait until the picture is facing the reader */
+.role-reading {
+  display: grid;
+}
+
+.role-reading > * {
+  grid-area: 1 / 1;
+}
+
+.role-privacy {
+  align-self: start;
+  margin: var(--sp-2) 0 0;
+  text-align: center;
+  transition: opacity 120ms var(--ease-exit);
+}
+
+.role-reading.is-open .role-privacy {
+  opacity: 0;
+}
+
+.role-meta,
+.vote-out-role {
+  visibility: hidden;
+  animation: none;
+}
+
+.is-open > .role-meta,
+.vote-out-role.is-open {
+  visibility: visible;
+  animation: role-meta-in 380ms var(--ease) 430ms backwards;
 }
 
 .role-meta-head h2 {
-  animation: role-title-in 560ms cubic-bezier(0.2, 0.8, 0.3, 1) 70ms both;
+  animation: none;
 }
 
 @keyframes role-meta-in {
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes role-title-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-    letter-spacing: 0.08em;
   }
   to {
     opacity: 1;
@@ -551,7 +381,7 @@ body.veil-reveal #root {
     0 0 32px var(--skill-color, #d7a84b),
     inset 0 0 24px color-mix(in srgb, var(--skill-color, #d7a84b) 45%, transparent);
   opacity: 0;
-  animation: skill-ring 920ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  animation: skill-ring 920ms var(--ease) both;
 }
 
 .skill-ring-2 {
@@ -580,26 +410,26 @@ body.veil-reveal #root {
   background: var(--skill-color-2, #f2d58e);
   box-shadow: 0 0 12px var(--skill-color, #d7a84b);
   opacity: 0;
-  transform: rotate(calc(var(--i) * 45deg)) translateY(-12px) scale(0.4);
-  animation: skill-spark 940ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms both;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(-12px) scale(0.4);
+  animation: skill-spark 940ms var(--ease) 120ms both;
 }
 
 @keyframes skill-spark {
   0% {
     opacity: 0;
-    transform: rotate(calc(var(--i) * 45deg)) translateY(-12px) scale(0.3);
+    transform: rotate(calc(var(--i) * 36deg)) translateY(-12px) scale(0.3);
   }
   25% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(calc(var(--i) * 45deg + 14deg)) translateY(-104px) scale(1);
+    transform: rotate(calc(var(--i) * 36deg + 14deg)) translateY(-104px) scale(1);
   }
 }
 
 .pl-submitted .check-badge {
-  animation: check-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: check-pop 560ms var(--ease-pop) both;
 }
 
 @keyframes check-pop {
@@ -701,8 +531,8 @@ body.veil-reveal #root {
   position: relative;
   z-index: 1;
   animation:
-    beat-card-pop 2300ms cubic-bezier(0.16, 0.84, 0.3, 1) both,
-    beat-shake 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 200ms both;
+    beat-card-pop 2300ms var(--ease) both,
+    beat-shake 460ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 420ms backwards;
 }
 
 @keyframes beat-card-pop {
@@ -710,8 +540,8 @@ body.veil-reveal #root {
     opacity: 0;
     transform: translateY(18px) scale(0.94);
   }
-  27%,
-  84% {
+  18%,
+  86% {
     opacity: 1;
     transform: none;
   }
@@ -721,27 +551,31 @@ body.veil-reveal #root {
   }
 }
 
+/* Moves on its own properties, so it adds to the entrance instead of replacing it */
 @keyframes beat-shake {
   0%,
   100% {
-    transform: translateX(0);
+    translate: 0;
+    rotate: 0deg;
   }
   20% {
-    transform: translateX(-6px) rotate(-0.6deg);
+    translate: -6px;
+    rotate: -0.6deg;
   }
   40% {
-    transform: translateX(5px) rotate(0.5deg);
+    translate: 5px;
+    rotate: 0.5deg;
   }
   60% {
-    transform: translateX(-3px);
+    translate: -3px;
   }
   80% {
-    transform: translateX(2px);
+    translate: 2px;
   }
 }
 
 .beat-overlay .beat-seat {
-  animation: beat-seat-pop 800ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+  animation: beat-seat-pop 800ms var(--ease-pop) 120ms both;
 }
 
 @keyframes beat-seat-pop {
@@ -760,17 +594,16 @@ body.veil-reveal #root {
 }
 
 .beat-overlay .beat-title {
-  animation: beat-title-in 2300ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: beat-title-in 2300ms var(--ease) both;
 }
 
 @keyframes beat-title-in {
   0% {
     opacity: 0;
     transform: translateY(10px);
-    letter-spacing: 0.06em;
   }
-  40%,
-  84% {
+  28%,
+  86% {
     opacity: 1;
     transform: none;
   }
@@ -788,7 +621,7 @@ body.veil-reveal #root {
 }
 
 .nw-dawn-list .nw-dawn-row {
-  animation: row-in 460ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: row-in 460ms var(--ease) both;
 }
 
 .nw-dawn-list .nw-dawn-row:nth-child(2) {
@@ -812,7 +645,7 @@ body.veil-reveal #root {
 }
 
 .nw-dawn-block {
-  animation: row-in 480ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: row-in 480ms var(--ease) both;
 }
 
 .nw-dawn-block:nth-of-type(2) {
@@ -839,7 +672,7 @@ body.veil-reveal #root {
 }
 
 .pl-target[aria-pressed='true'] {
-  animation: target-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: target-pop 280ms var(--ease-pop) both;
 }
 
 @keyframes target-pop {
@@ -857,7 +690,7 @@ body.veil-reveal #root {
 .pl-result-hero h1,
 .winner-banner h1,
 .winner-banner h2 {
-  animation: hero-glow 1400ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: hero-glow 1400ms var(--ease) both;
 }
 
 @keyframes hero-glow {
@@ -875,15 +708,85 @@ body.veil-reveal #root {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .preload-veil,
-  .preload-glow,
-  .preload-stars i,
-  .preload-orbit {
-    display: none;
-    animation: none !important;
-  }
+/* ---------- Voice, votes and checklists ---------- */
 
+.voice-dock {
+  transition: border-color 200ms var(--ease);
+}
+
+.voice-talking {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  animation: row-in 200ms var(--ease) backwards;
+}
+
+.voice-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+
+.voice-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: voice-bar 900ms ease-in-out infinite;
+}
+
+.voice-bars i:nth-child(2) {
+  animation-delay: -300ms;
+}
+
+.voice-bars i:nth-child(3) {
+  animation-delay: -600ms;
+}
+
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-person {
+  animation: pop-in 280ms var(--ease) backwards;
+  transition: border-color 160ms var(--ease);
+}
+
+.count-pop {
+  display: inline-block;
+  animation: count-pop 300ms var(--ease-pop);
+}
+
+@keyframes count-pop {
+  0% {
+    transform: scale(1.35);
+  }
+}
+
+.role-seen-item[data-status='seen'] .icon {
+  animation: check-pop 420ms var(--ease-pop) backwards;
+}
+
+/* Touch screens keep :hover after a tap; a lifted button would stay lifted */
+@media (hover: none) {
+  .btn:hover:not(:disabled):not(:active),
+  .pl-target:hover:not(:active),
+  .saved-chip:hover,
+  .room-row:hover,
+  .room-row:hover .room-arrow,
+  .stack > .step:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
   .role-reveal {
     display: none;
   }

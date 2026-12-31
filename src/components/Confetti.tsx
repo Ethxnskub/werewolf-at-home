@@ -332,11 +332,12 @@ export function WinnerConfetti({
     if (!winner || prefersReducedMotion()) return;
     const colors = WINNER_COLORS[winner] ?? DEFAULT_COLORS;
     const timers: number[] = [];
+    const at = (x: number, y: number) => ({ x: x * window.innerWidth, y: y * window.innerHeight });
     void fireConfetti({
       preset: 'high',
       spread: 85,
       startVelocity: 46,
-      origin: { x: 0.5, y: 0.6 },
+      origin: at(0.5, 0.6),
       colors,
       zIndex
     });
@@ -348,7 +349,7 @@ export function WinnerConfetti({
           spread: 55,
           particleCount: 55,
           startVelocity: 52,
-          origin: { x: 0.04, y: 0.94 },
+          origin: at(0.04, 0.94),
           colors,
           zIndex
         });
@@ -358,7 +359,7 @@ export function WinnerConfetti({
           spread: 55,
           particleCount: 55,
           startVelocity: 52,
-          origin: { x: 0.96, y: 0.94 },
+          origin: at(0.96, 0.94),
           colors,
           zIndex
         });
