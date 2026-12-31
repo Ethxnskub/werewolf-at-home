@@ -50,6 +50,17 @@ describe('storage on Vercel', () => {
     expect(fs.existsSync(dataDir)).toBe(false);
   });
 
+  it('reads the variables with or without an integration prefix', async () => {
+    const { remoteDatabase } = await import('../server/db.js');
+    const plain = { TURSO_DATABASE_URL: 'libsql://plain', TURSO_AUTH_TOKEN: 'a' };
+    const prefixed = { STORAGE_TURSO_DATABASE_URL: 'libsql://prefixed', STORAGE_TURSO_AUTH_TOKEN: 'b' };
+    expect(remoteDatabase({})).toBeNull();
+    expect(remoteDatabase(plain)).toEqual({ url: 'libsql://plain', authToken: 'a' });
+    expect(remoteDatabase({ ...prefixed, TURSO_AUTH_TOKEN: 'a' })).toEqual({ url: 'libsql://prefixed', authToken: 'b' });
+    expect(remoteDatabase({ ...prefixed, ...plain })).toEqual({ url: 'libsql://plain', authToken: 'a' });
+    expect(remoteDatabase({ ...prefixed, OTHER_TURSO_DATABASE_URL: 'libsql://other' })).toBeNull();
+  });
+
   it('still allows a local database under `vercel dev`', async () => {
     vi.stubEnv('VERCEL_ENV', 'development');
     expect(await call('/api/health')).toEqual({ status: 200, body: { ok: true } });

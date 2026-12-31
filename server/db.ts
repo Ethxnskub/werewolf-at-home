@@ -6,10 +6,12 @@ const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
+    const related = Object.keys(process.env).filter((name) => /TURSO|LIBSQL/i.test(name));
     super(
       'No shared database is configured. Vercel instances do not share a disk, so rooms and ' +
         'moderator sessions would vanish between requests. Set TURSO_DATABASE_URL and ' +
-        'TURSO_AUTH_TOKEN in the Vercel project settings, then redeploy.',
+        'TURSO_AUTH_TOKEN in the Vercel project settings, then redeploy. ' +
+        `Related variables found: ${related.join(', ') || 'none'}.`,
     );
     this.name = 'StorageNotConfiguredError';
   }
@@ -19,12 +21,26 @@ function isVercelDeployment(): boolean {
   return Boolean(process.env.VERCEL) && process.env.VERCEL_ENV !== 'development';
 }
 
+/**
+ * Vercel's Turso integration can add a custom prefix to its variable names
+ * (`STORAGE_TURSO_DATABASE_URL`). The plain names win; otherwise a prefix is
+ * accepted when only one is present, and the token must share it.
+ */
+export function remoteDatabase(env: NodeJS.ProcessEnv): { url: string; authToken?: string } | null {
+  const urlName = 'TURSO_DATABASE_URL';
+  const names = Object.keys(env).filter((name) => name.endsWith(`_${urlName}`) && env[name]);
+  const name = env[urlName] ? urlName : names.length === 1 ? names[0]! : null;
+  if (!name) return null;
+  const prefix = name.slice(0, -urlName.length);
+  return { url: env[name]!, authToken: env[`${prefix}TURSO_AUTH_TOKEN`] };
+}
+
 async function connect(): Promise<Client> {
-  const remoteUrl = process.env.TURSO_DATABASE_URL;
-  if (!remoteUrl && isVercelDeployment()) throw new StorageNotConfiguredError();
-  if (remoteUrl) {
+  const remote = remoteDatabase(process.env);
+  if (!remote && isVercelDeployment()) throw new StorageNotConfiguredError();
+  if (remote) {
     const { createClient } = await import('@libsql/client/web');
-    return createClient({ url: remoteUrl, authToken: process.env.TURSO_AUTH_TOKEN });
+    return createClient(remote);
   }
   fs.mkdirSync(dataDir, { recursive: true });
   const specifier = '@libsql/client';

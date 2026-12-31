@@ -78,7 +78,9 @@ Vercel runs the API on several short-lived instances that do not share a disk, s
 2. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` under **Settings > Environment Variables** in the Vercel project, for every environment you deploy (Production, and Preview if you use it).
 3. Redeploy, then open `/api/health`. `{"ok":true}` means the database is reachable.
 
-Without `TURSO_DATABASE_URL`, API calls that need the database return `503 storage_not_configured`.
+If you connect Turso from the project's **Storage** tab, Vercel adds both variables for you. A custom prefix (`STORAGE_TURSO_DATABASE_URL` and `STORAGE_TURSO_AUTH_TOKEN`) also works, as long as only one prefixed database is connected.
+
+Without a database URL, API calls that need the database return `503 storage_not_configured`.
 
 A room ends when the moderator chooses **Leave room** or deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
 
