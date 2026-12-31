@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
+import { ActionMenu } from '../components/ActionMenu';
 import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
+import { roleDefinition } from '../../shared/roles';
+import { nightActionText } from './nightText';
 import { DayPanel } from './DayPanel';
+import { EventLog } from './EventLog';
 import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
 import { SpectatorsPanel, spectatorsWaiting } from './SpectatorsPanel';
@@ -15,24 +19,15 @@ export function ConsolePanel({
   lang,
   send,
   deathIds,
-  setDeathIds,
-  overrideId,
-  setOverrideId
+  setDeathIds
 }: {
   view: ModeratorView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
   deathIds: string[];
   setDeathIds: (ids: string[]) => void;
-  overrideId: string;
-  setOverrideId: (id: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const [rewind, setRewind] = useState(0);
-  const undoLast = () => {
-    setRewind((n) => n + 1);
-    void send('moderator.override', { action: 'undo' });
-  };
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
@@ -48,6 +43,8 @@ export function ConsolePanel({
   const resolved = night?.resolved;
   const currentStep = night?.steps.find((step) => step.id === night.currentStepId) ?? null;
   const currentSubmitted = new Set((currentStep?.actions ?? []).map((a) => a.actorId));
+  const savedDeaths = resolved?.deaths ?? [];
+  const deathsChanged = deathIds.length !== savedDeaths.length || deathIds.some((id) => !savedDeaths.includes(id));
   const statusLabel = (status: string) =>
     status === 'done'
       ? pick(lang, 'Done', 'เสร็จแล้ว')
@@ -55,10 +52,9 @@ export function ConsolePanel({
         ? pick(lang, 'Skipped', 'ข้ามแล้ว')
         : pick(lang, 'Waiting', 'รออยู่');
 
-  const [confirmKick, setConfirmKick] = useState<string | null>(null);
+  const teen = players.find((p) => p.alive && p.role === 'teenage_werewolf');
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [confirmBegin, setConfirmBegin] = useState(false);
-  const [confirmKill, setConfirmKill] = useState(false);
   const [confirmTeen, setConfirmTeen] = useState<'said' | 'not_said' | null>(null);
   const pendingActorIds = currentStep ? currentStep.actorIds.filter((id) => !currentSubmitted.has(id)) : [];
   const pendingNames = currentStep
@@ -70,19 +66,8 @@ export function ConsolePanel({
   }, [currentStep?.id]);
 
   useEffect(() => {
-    setConfirmKill(false);
     setConfirmTeen(null);
-  }, [overrideId, view.phase]);
-
-  const askKick = (playerId: string) => {
-    if (confirmKick === playerId) {
-      setConfirmKick(null);
-      void send('player.kick', { playerId });
-      return;
-    }
-    setConfirmKick(playerId);
-    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
-  };
+  }, [view.phase]);
 
   const advanceNight = () => {
     if (!currentStep) return;
@@ -113,7 +98,6 @@ export function ConsolePanel({
 
   return (
     <div className="host-grid">
-      {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <div className="col">
         {view.phase === 'DEALING' && (
           <RoleSeenPanel players={players} lang={lang}>
@@ -133,6 +117,111 @@ export function ConsolePanel({
               </button>
             </div>
           </RoleSeenPanel>
+        )}
+
+        {inNight && resolved && (
+          <section className="panel">
+            <div className="panel-head">
+              <h3>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h3>
+              <span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>
+            </div>
+            <div className="dawn-ready" role="status" aria-live="polite">
+              <span className="dawn-icon" aria-hidden="true">
+                <Icon name="sun" size={18} />
+              </span>
+              <div className="grow">
+                <strong>{pick(lang, 'Night complete. Dawn review', 'จบกลางคืนแล้ว ตรวจสอบรุ่งอรุณ')}</strong>
+                <p className="small muted">
+                  {night?.confirmed
+                    ? pick(lang, 'Dawn confirmed. Day phase is open.', 'ยืนยันรุ่งอรุณแล้ว เข้าสู่ช่วงกลางวัน')
+                    : pick(lang, 'Check the deaths, adjust if needed, then confirm to open the day.', 'ตรวจรายชื่อผู้เสียชีวิต ปรับแก้หากจำเป็น แล้วกดยืนยันเพื่อเริ่มกลางวัน')}
+                </p>
+              </div>
+            </div>
+            <div className="stack">
+              {dawn && (
+                <dl className="kv">
+                  <dt>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</dt>
+                  <dd>
+                    {dawn.deaths.length
+                      ? dawn.deaths
+                          .map((player) => {
+                            const role = lang === 'th' ? player.roleNameTh : player.roleNameEn;
+                            return role ? `${player.name} (${role})` : player.name;
+                          })
+                          .join(', ')
+                      : pick(lang, 'None', 'ไม่มี')}
+                  </dd>
+                  {dawn.silenced.length > 0 && (
+                    <>
+                      <dt>{pick(lang, 'Silenced today', 'ถูกปิดปากวันนี้')}</dt>
+                      <dd>{dawn.silenced.map((player) => player.name).join(', ')}</dd>
+                    </>
+                  )}
+                  {dawn.sentAway.length > 0 && (
+                    <>
+                      <dt>{pick(lang, 'Sent away today', 'ถูกส่งตัวออกไปวันนี้')}</dt>
+                      <dd>{dawn.sentAway.map((player) => player.name).join(', ')}</dd>
+                    </>
+                  )}
+                  {dawn.doubleElimination && (
+                    <>
+                      <dt>{pick(lang, 'Today', 'วันนี้')}</dt>
+                      <dd>{pick(lang, 'Two players can be eliminated today.', 'วันนี้สามารถคัดออกได้สองคน')}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
+              {!night?.confirmed && (
+                <>
+                  <div>
+                    <p className="small muted" style={{ marginBottom: '4px' }}>
+                      {pick(lang, 'Adjust deaths (tap players):', 'ปรับรายชื่อผู้เสียชีวิต (แตะผู้เล่น):')}
+                    </p>
+                    <div className="row">
+                      {players
+                        .filter((p) => p.alive)
+                        .map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={`btn btn-sm ${deathIds.includes(p.id) ? 'btn-danger' : ''}`}
+                            aria-pressed={deathIds.includes(p.id)}
+                            onClick={() => toggleDeath(p.id)}
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                  {deathsChanged && (
+                    <p className="small" role="status">
+                      {pick(lang, 'Save your changes to the deaths before you open the day.', 'บันทึกรายชื่อที่แก้ไขก่อนเริ่มกลางวัน')}
+                    </p>
+                  )}
+                  <div className="row">
+                    {deathsChanged && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-lg"
+                        onClick={() => send('night.setDeaths', { deathIds })}
+                      >
+                        {pick(lang, 'Save deaths', 'บันทึกผู้เสียชีวิต')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={deathsChanged ? 'btn btn-lg' : 'btn btn-primary btn-lg'}
+                      disabled={deathsChanged}
+                      onClick={() => send('night.confirm')}
+                    >
+                      {pick(lang, 'Confirm and open day', 'ยืนยันและเริ่มกลางวัน')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
         )}
 
         {view.voteOut && <VoteOutSummary voteOut={view.voteOut} lang={lang} />}
@@ -217,9 +306,6 @@ export function ConsolePanel({
                         : pick(lang, 'Next', 'ถัดไป')}
                     <Icon name="arrow-right" size={16} className="arrow" />
                   </button>
-                  <button type="button" className="btn btn-sm btn-ghost btn-undo" onClick={undoLast}>
-                    {pick(lang, 'Undo last step', 'ย้อนขั้นตอนล่าสุด')}
-                  </button>
                 </div>
               </div>
             )}
@@ -245,7 +331,6 @@ export function ConsolePanel({
                         {statusLabel(step.status)}
                       </span>
                     </div>
-                    <div className="small muted">{lang === 'th' ? step.scriptTh : step.scriptEn}</div>
                     <div className="small">
                       {step.actorNames.length > 0
                         ? `${pick(lang, 'Actors', 'ผู้ทำแอ็กชัน')}: ${step.actorNames.join(', ')}`
@@ -254,28 +339,24 @@ export function ConsolePanel({
                         ? ` · ${step.submittedCount ?? 0}/${step.actorCount} ${pick(lang, 'submitted', 'ส่งแล้ว')}`
                         : ''}
                     </div>
-                    {step.legalTargetNames.length > 0 && (
-                      <div className="small muted">
-                        {pick(lang, 'Targets', 'เป้าหมาย')}: {step.legalTargetNames.join(', ')}
-                      </div>
-                    )}
                     {step.actions && step.actions.length > 0 && (
                       <ul className="stack" style={{ gap: '4px', marginTop: '4px' }}>
                         {step.actions.map((a, i) => (
                           <li key={i} className="small">
-                            {a.actorName ?? nameOf(a.actorId)} →{' '}
-                            {a.targetName ??
-                              (a.targetIds && a.targetIds.length > 0
-                                ? a.targetIds.map(nameOf).join(', ')
-                                : a.targetId
-                                  ? nameOf(a.targetId)
-                                  : '?')}
-                            {a.choice ? ` · ${a.choice}` : ''}
-                            {a.text ? ` · ${a.text}` : ''}
+                            {nightActionText(a, nameOf, lang)}
                           </li>
                         ))}
                       </ul>
                     )}
+                    <details className="step-details">
+                      <summary>{pick(lang, 'Script and targets', 'บทพูดและเป้าหมาย')}</summary>
+                      <p>{lang === 'th' ? step.scriptTh : step.scriptEn}</p>
+                      {step.legalTargetNames.length > 0 && (
+                        <p>
+                          {pick(lang, 'Targets', 'เป้าหมาย')}: {step.legalTargetNames.join(', ')}
+                        </p>
+                      )}
+                    </details>
                   </div>
                 </div>
               ))}
@@ -293,104 +374,6 @@ export function ConsolePanel({
                   {pick(lang, 'Open Dawn review', 'เปิดสรุปรุ่งอรุณ')}
                   <Icon name="arrow-right" size={16} className="arrow" />
                 </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {inNight && (
-          <section className="panel">
-            <div className="panel-head">
-              <h3>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h3>
-              {resolved && <span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>}
-            </div>
-            {resolved && (
-              <div className="dawn-ready" role="status" aria-live="polite">
-                <span className="dawn-icon" aria-hidden="true">
-                  <Icon name="sun" size={18} />
-                </span>
-                <div className="grow">
-                  <strong>{pick(lang, 'Night complete. Dawn review', 'จบกลางคืนแล้ว ตรวจสอบรุ่งอรุณ')}</strong>
-                  <p className="small muted">
-                    {night?.confirmed
-                      ? pick(lang, 'Dawn confirmed. Day phase is open.', 'ยืนยันรุ่งอรุณแล้ว เข้าสู่ช่วงกลางวัน')
-                      : pick(lang, 'Check the deaths, adjust if needed, then confirm to open the day.', 'ตรวจรายชื่อผู้เสียชีวิต ปรับแก้หากจำเป็น แล้วกดยืนยันเพื่อเริ่มกลางวัน')}
-                  </p>
-                </div>
-              </div>
-            )}
-            {!resolved ? (
-              <div className="empty">
-                <MoonMark size={20} />
-                <p>{pick(lang, 'Results appear after the last night step.', 'ผลจะแสดงหลังจบขั้นตอนกลางคืน')}</p>
-              </div>
-            ) : (
-              <div className="stack">
-                {dawn && (
-                  <dl className="kv">
-                    <dt>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</dt>
-                    <dd>
-                      {dawn.deaths.length
-                        ? dawn.deaths
-                            .map((player) => {
-                              const role = lang === 'th' ? player.roleNameTh : player.roleNameEn;
-                              return role ? `${player.name} (${role})` : player.name;
-                            })
-                            .join(', ')
-                        : pick(lang, 'None', 'ไม่มี')}
-                    </dd>
-                    {dawn.silenced.length > 0 && (
-                      <>
-                        <dt>{pick(lang, 'Silenced today', 'ถูกปิดปากวันนี้')}</dt>
-                        <dd>{dawn.silenced.map((player) => player.name).join(', ')}</dd>
-                      </>
-                    )}
-                    {dawn.sentAway.length > 0 && (
-                      <>
-                        <dt>{pick(lang, 'Sent away today', 'ถูกส่งตัวออกไปวันนี้')}</dt>
-                        <dd>{dawn.sentAway.map((player) => player.name).join(', ')}</dd>
-                      </>
-                    )}
-                    {dawn.doubleElimination && (
-                      <>
-                        <dt>{pick(lang, 'Today', 'วันนี้')}</dt>
-                        <dd>{pick(lang, 'Two players can be eliminated today.', 'วันนี้สามารถคัดออกได้สองคน')}</dd>
-                      </>
-                    )}
-                  </dl>
-                )}
-                {!night?.confirmed && (
-                  <>
-                    <div>
-                      <p className="small muted" style={{ marginBottom: '4px' }}>
-                        {pick(lang, 'Adjust deaths (tap players):', 'ปรับรายชื่อผู้เสียชีวิต (แตะผู้เล่น):')}
-                      </p>
-                      <div className="row">
-                        {players
-                          .filter((p) => p.alive)
-                          .map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={`btn btn-sm ${deathIds.includes(p.id) ? 'btn-danger' : ''}`}
-                              aria-pressed={deathIds.includes(p.id)}
-                              onClick={() => toggleDeath(p.id)}
-                            >
-                              {p.name}
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                    <div className="row">
-                      <button type="button" className="btn" onClick={() => send('night.setDeaths', { deathIds })}>
-                        {pick(lang, 'Save deaths', 'บันทึกผู้เสียชีวิต')}
-                      </button>
-                      <button type="button" className="btn btn-primary" onClick={() => send('night.confirm')}>
-                        {pick(lang, 'Confirm and open day', 'ยืนยันและเริ่มกลางวัน')}
-                      </button>
-                    </div>
-                  </>
-                )}
               </div>
             )}
           </section>
@@ -433,6 +416,8 @@ export function ConsolePanel({
             <p>{view.pendingVampireKill.targetName ?? nameOf(view.pendingVampireKill.targetId)}</p>
           </section>
         )}
+
+        <EventLog view={view} lang={lang} send={send} defaultOpen={window.matchMedia('(min-width: 961px)').matches} />
       </div>
 
       <div className="col">
@@ -448,12 +433,12 @@ export function ConsolePanel({
               {players.filter((p) => p.alive).length}/{players.length} {pick(lang, 'alive', 'มีชีวิต')}
             </span>
           </div>
-          <ul className="list">
+          <ul className="list player-list">
             {players.map((p) => (
-              <li key={p.id} className={`list-item ${p.alive ? '' : 'dead'}`}>
+              <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
                 <span className="seat">{p.seatNo}</span>
                 <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
-                <span className="grow name">
+                <span className="grow name" title={p.name}>
                   {p.name}
                   {!p.connected && (
                     <span className="small muted block">
@@ -466,17 +451,38 @@ export function ConsolePanel({
                   {!p.alive && <span className="pill pill-danger">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
                   {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
                   {p.roleNameEn && (
-                    <span className="pill">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}</span>
+                    <span className={`pill role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>
+                      {lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}
+                    </span>
                   )}
-                  <button
-                    type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
-                    aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
-                    title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                    onClick={() => askKick(p.id)}
-                  >
-                    {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
-                  </button>
+                  <ActionMenu
+                    label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
+                    items={[
+                      p.alive
+                        ? {
+                            key: 'kill',
+                            label: pick(lang, 'Mark as dead', 'ให้เสียชีวิต'),
+                            confirmLabel: pick(lang, `Confirm: ${p.name} dies`, `ยืนยัน ${p.name} เสียชีวิต`),
+                            icon: 'close',
+                            danger: true,
+                            onSelect: () => void send('moderator.override', { action: 'kill', playerId: p.id })
+                          }
+                        : {
+                            key: 'revive',
+                            label: pick(lang, 'Bring back to life', 'ชุบชีวิต'),
+                            icon: 'shield',
+                            onSelect: () => void send('moderator.override', { action: 'revive', playerId: p.id })
+                          },
+                      {
+                        key: 'kick',
+                        label: pick(lang, 'Remove from the room', 'เตะออกจากห้อง'),
+                        confirmLabel: kickNotice(lang, true, p.name),
+                        icon: 'kick',
+                        danger: true,
+                        onSelect: () => void send('player.kick', { playerId: p.id })
+                      }
+                    ]}
+                  />
                 </span>
               </li>
             ))}
@@ -485,92 +491,52 @@ export function ConsolePanel({
 
         {!askSpectators && <SpectatorsPanel spectators={view.spectators} lang={lang} send={send} />}
 
-        <section className="panel">
-          <div className="panel-head">
-            <h3>{pick(lang, 'Moderator override', 'การแก้ไขโดยผู้ดำเนินเกม')}</h3>
-          </div>
-          <div className="row">
-            <select className="input grow" aria-label={pick(lang, 'Player', 'ผู้เล่น')} value={overrideId} onChange={(e) => setOverrideId(e.target.value)}>
-              <option value="">{pick(lang, 'Choose a player', 'เลือกผู้เล่น')}</option>
-              {players.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="row" style={{ marginTop: '8px' }}>
-            <button
-              type="button"
-              className={`btn btn-sm btn-danger ${confirmKill ? 'kick-confirm' : ''}`}
-              disabled={!overrideId}
-              onClick={() => {
-                if (confirmKill) {
-                  setConfirmKill(false);
-                  void send('moderator.override', { action: 'kill', playerId: overrideId });
-                  return;
-                }
-                setConfirmKill(true);
-                window.setTimeout(() => setConfirmKill(false), 3500);
-              }}
-            >
-              {confirmKill ? pick(lang, 'Confirm kill?', 'ยืนยันสังหาร?') : pick(lang, 'Kill', 'สังหาร')}
-            </button>
-            <button type="button" className="btn btn-sm" disabled={!overrideId} onClick={() => send('moderator.override', { action: 'revive', playerId: overrideId })}>
-              {pick(lang, 'Revive', 'ชุบชีวิต')}
-            </button>
-            {view.phase !== 'NIGHT' && (
-              <button type="button" className="btn btn-sm btn-undo" onClick={undoLast}>
-                {pick(lang, 'Undo last step', 'ย้อนขั้นตอนล่าสุด')}
+        {teen && (
+          <section className="panel">
+            <div className="panel-head">
+              <h3>{pick(lang, `Teenage Werewolf: ${teen.name}`, `วัยรุ่นมนุษย์หมาป่า: ${teen.name}`)}</h3>
+            </div>
+            <p className="small muted">
+              {pick(lang, 'Has to say "werewolf" out loud every day.', 'ต้องพูดคำว่า "มนุษย์หมาป่า" ทุกวัน')}
+            </p>
+            <div className="row">
+              <button
+                type="button"
+                className={`btn btn-sm ${confirmTeen === 'said' ? 'kick-confirm' : ''}`}
+                onClick={() => {
+                  if (confirmTeen === 'said') {
+                    setConfirmTeen(null);
+                    void send('moderator.override', { action: 'teenage', playerId: teen.id, said: true });
+                    return;
+                  }
+                  setConfirmTeen('said');
+                  window.setTimeout(() => setConfirmTeen((cur) => (cur === 'said' ? null : cur)), 3500);
+                }}
+              >
+                {confirmTeen === 'said'
+                  ? pick(lang, 'Confirm: said it?', 'ยืนยัน: พูดแล้ว?')
+                  : pick(lang, 'Said "werewolf"', 'พูดว่า "มนุษย์หมาป่า"')}
               </button>
-            )}
-          </div>
-          {(() => {
-            const teen = players.find((p) => p.alive && p.role === 'teenage_werewolf');
-            if (!teen) return null;
-            return (
-              <div className="row" style={{ marginTop: '8px' }}>
-                <span className="small muted grow">
-                  {pick(lang, `Teenage Werewolf: ${teen.name}`, `วัยรุ่นมนุษย์หมาป่า: ${teen.name}`)}
-                </span>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${confirmTeen === 'said' ? 'kick-confirm' : ''}`}
-                  onClick={() => {
-                    if (confirmTeen === 'said') {
-                      setConfirmTeen(null);
-                      void send('moderator.override', { action: 'teenage', playerId: teen.id, said: true });
-                      return;
-                    }
-                    setConfirmTeen('said');
-                    window.setTimeout(() => setConfirmTeen((cur) => (cur === 'said' ? null : cur)), 3500);
-                  }}
-                >
-                  {confirmTeen === 'said'
-                    ? pick(lang, 'Confirm: said it?', 'ยืนยัน: พูดแล้ว?')
-                    : pick(lang, 'Said "werewolf"', 'พูดว่า "มนุษย์หมาป่า"')}
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm btn-danger ${confirmTeen === 'not_said' ? 'kick-confirm' : ''}`}
-                  onClick={() => {
-                    if (confirmTeen === 'not_said') {
-                      setConfirmTeen(null);
-                      void send('moderator.override', { action: 'teenage', playerId: teen.id, said: false });
-                      return;
-                    }
-                    setConfirmTeen('not_said');
-                    window.setTimeout(() => setConfirmTeen((cur) => (cur === 'not_said' ? null : cur)), 3500);
-                  }}
-                >
-                  {confirmTeen === 'not_said'
-                    ? pick(lang, 'Confirm: dies?', 'ยืนยัน: เสียชีวิต?')
-                    : pick(lang, 'Did not say it: dies', 'ไม่ได้พูด: เสียชีวิต')}
-                </button>
-              </div>
-            );
-          })()}
-        </section>
+              <button
+                type="button"
+                className={`btn btn-sm btn-danger ${confirmTeen === 'not_said' ? 'kick-confirm' : ''}`}
+                onClick={() => {
+                  if (confirmTeen === 'not_said') {
+                    setConfirmTeen(null);
+                    void send('moderator.override', { action: 'teenage', playerId: teen.id, said: false });
+                    return;
+                  }
+                  setConfirmTeen('not_said');
+                  window.setTimeout(() => setConfirmTeen((cur) => (cur === 'not_said' ? null : cur)), 3500);
+                }}
+              >
+                {confirmTeen === 'not_said'
+                  ? pick(lang, 'Confirm: dies?', 'ยืนยัน: เสียชีวิต?')
+                  : pick(lang, 'Did not say it: dies', 'ไม่ได้พูด: เสียชีวิต')}
+              </button>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

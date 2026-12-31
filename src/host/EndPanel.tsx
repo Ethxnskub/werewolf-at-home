@@ -1,3 +1,4 @@
+import { roleDefinition } from '../../shared/roles';
 import { type Language, type ModeratorView } from '../api';
 import { pick, winnerLabel } from '../i18n';
 import { Icon } from '../components/ui';
@@ -16,6 +17,7 @@ export function EndPanel({
   send: (event: string, payload?: unknown) => Promise<void>;
 }) {
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
+  const winners = new Set(view.winnerPlayerIds ?? []);
   const roleTotal = Object.values(view.roleCounts).reduce((sum, n) => sum + n, 0);
   const needsSetup = view.spectators.length > 0 || roleTotal !== players.length;
   return (
@@ -52,15 +54,21 @@ export function EndPanel({
       <section className="panel">
         <div className="panel-head">
           <h2>{pick(lang, 'Roles', 'บทบาททั้งหมด')}</h2>
-          <span className="pill">{players.length}</span>
+          <span className="pill">
+            {winners.size} {pick(lang, 'won', 'คนชนะ')}
+          </span>
         </div>
-        <ul className="list">
+        <ul className="list player-list">
           {players.map((p) => (
             <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
               <span className="seat">{p.seatNo}</span>
               <span className="grow name" title={p.name}>{p.name}</span>
-              <span className="pill one-line-role">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
-              <span className={`pill ${p.alive ? 'pill-ok' : 'pill-danger'}`}>{p.alive ? pick(lang, 'Alive', 'มีชีวิต') : pick(lang, 'Dead', 'เสียชีวิต')}</span>
+              <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
+              {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
+              <span className="player-won">
+                {winners.has(p.id) && <Icon name="check" size={16} />}
+                {winners.has(p.id) && <span className="sr-only">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
+              </span>
             </li>
           ))}
         </ul>

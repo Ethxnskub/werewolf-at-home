@@ -487,10 +487,6 @@ h2 {
   gap: var(--sp-4);
 }
 
-.home-aside {
-  gap: var(--sp-5);
-}
-
 .rooms-panel {
   padding: var(--sp-5) var(--sp-5) var(--sp-6);
 }
@@ -736,10 +732,6 @@ h2 {
 
 .wait-dot {
   background: var(--accent);
-}
-
-.role-row-head {
-  border-radius: 10px;
 }
 
 .role-desc {

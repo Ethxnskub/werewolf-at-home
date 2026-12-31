@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ROLE_DEFINITIONS } from '../../shared/roles';
+import { useMemo, useState } from 'react';
 import { type Language, type ModeratorView } from '../api';
-import { pick, teamLabel } from '../i18n';
+import { pick } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
 import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { toast } from '../components/Toast';
 import { kickNotice, lastSeenText } from './helpers';
 import { ReconnectRequests } from './ReconnectRequests';
-import {
-  lineupWarnings,
-  lineupsForCount,
-  loadLineup,
-  saveLineup,
-  summarizeLineup,
-  type RoleCounts
-} from './lineups';
+import { RoleSetup } from './RoleSetup';
 
 export function LobbyPanel({
   view,
@@ -68,61 +60,6 @@ export function LobbyPanel({
     );
     window.setTimeout(() => setCopied((cur) => (cur === key ? null : cur)), 2200);
   };
-  const [counts, setCounts] = useState<RoleCounts>(() => {
-    if (view.roleCounts && Object.keys(view.roleCounts).length > 0) return { ...view.roleCounts };
-    return playerCount >= 5 ? loadLineup(playerCount) ?? {} : {};
-  });
-  const [roleQuery, setRoleQuery] = useState('');
-  const visibleRoles = ROLE_DEFINITIONS.filter((role) => {
-    const query = roleQuery.trim().toLowerCase();
-    if (!query) return true;
-    return `${role.en} ${role.th} ${role.team} ${role.descriptionEn} ${role.descriptionTh}`.toLowerCase().includes(query);
-  });
-
-  const total = Object.values(counts).reduce((sum, n) => sum + (Number(n) || 0), 0);
-  const presets = useMemo(() => lineupsForCount(playerCount), [playerCount]);
-  const summary = useMemo(() => summarizeLineup(counts, lang), [counts, lang]);
-  const warnings = useMemo(() => lineupWarnings(counts, playerCount, lang), [counts, playerCount, lang]);
-  const restoredRef = useRef(false);
-
-  useEffect(() => {
-    if (restoredRef.current || total !== 0 || playerCount < 5) return;
-    const saved = loadLineup(playerCount);
-    if (saved) {
-      restoredRef.current = true;
-      setCounts(saved);
-    }
-  }, [playerCount, total]);
-
-  useEffect(() => {
-    if (playerCount >= 5 && total === playerCount) saveLineup(counts);
-  }, [counts, playerCount, total]);
-
-  const balancedForRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const previous = balancedForRef.current;
-    if (previous === null || previous === playerCount) return;
-    balancedForRef.current = playerCount;
-    if (playerCount < previous) return;
-    setCounts((cur) => {
-      const curTotal = Object.values(cur).reduce((sum, n) => sum + (Number(n) || 0), 0);
-      if (curTotal !== previous) {
-        balancedForRef.current = null;
-        return cur;
-      }
-      return { ...cur, villager: (cur.villager ?? 0) + (playerCount - previous) };
-    });
-  }, [playerCount]);
-
-  const applyPreset = (preset: { counts: RoleCounts }) => {
-    const next = { ...preset.counts };
-    setCounts(next);
-    balancedForRef.current = playerCount;
-    saveLineup(next);
-    restoredRef.current = true;
-  };
-
   const [confirmKick, setConfirmKick] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
 
@@ -155,25 +92,8 @@ export function LobbyPanel({
     window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
   };
 
-  const changeCount = (roleKey: string, delta: number, maxCount: number) => {
-    setCounts((prev) => {
-      const next = Math.max(0, Math.min(maxCount, (prev[roleKey] ?? 0) + delta));
-      return { ...prev, [roleKey]: next };
-    });
-  };
-
-  const fillVillagers = () => {
-    const others = Object.entries(counts)
-      .filter(([roleKey]) => roleKey !== 'villager')
-      .reduce((sum, [, n]) => sum + (Number(n) || 0), 0);
-    balancedForRef.current = playerCount;
-    setCounts((prev) => ({ ...prev, villager: Math.max(0, playerCount - others) }));
-  };
-
-  const canStart = playerCount >= 5 && playerCount <= 20 && total === playerCount;
-
   return (
-    <div className="host-grid">
+    <div className="host-grid host-grid-lobby">
       <div className="col">
         <section className="panel">
           <div className="panel-head">
@@ -213,7 +133,7 @@ export function LobbyPanel({
                   <Icon name={copied === 'code' ? 'check' : 'copy'} size={14} />
                   {copied === 'code'
                     ? pick(lang, 'Code copied', 'คัดลอกรหัสแล้ว')
-                    : pick(lang, 'Copy room code', 'คัดลอกรหัสห้อง')}
+                    : pick(lang, 'Copy code', 'คัดลอกรหัส')}
                 </button>
               </div>
             </div>
@@ -233,7 +153,7 @@ export function LobbyPanel({
             <div className="empty">
               <MoonMark size={20} />
               <p>
-                {pick(lang, 'Waiting for players to join…', 'รอผู้เล่นเข้าห้อง…')}{' '}
+                {pick(lang, 'Waiting for players to join', 'รอผู้เล่นเข้าห้อง')}
                 <span className="wait-dots" aria-hidden="true">
                   <span />
                   <span />
@@ -283,7 +203,7 @@ export function LobbyPanel({
                   </button>
                   <button
                     type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
+                    className={`btn btn-sm btn-icon kick-btn ${confirmKick === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
                     aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
                     title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
                     onClick={() => askKick(p.id)}
@@ -347,129 +267,7 @@ export function LobbyPanel({
         </section>
       </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>{pick(lang, 'Role setup', 'กำหนดบทบาท')}</h2>
-          <span className={`pill ${total === playerCount ? 'pill-ok' : 'pill-warn'}`}>
-            {total}/{playerCount}
-          </span>
-        </div>
-        <div className="lineup-presets">
-          <span className="section-label">{pick(lang, 'Quick lineups', 'ชุดบทบาทด่วน')}</span>
-          {presets.length > 0 ? (
-            <div className="lineup-preset-list">
-              {presets.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className="btn btn-sm lineup-preset"
-                  title={summarizeLineup(preset.counts, lang).join(' / ')}
-                  onClick={() => applyPreset(preset)}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <span className="muted small">
-              {pick(lang, 'Add 5 to 20 players to use quick lineups.', 'เพิ่มผู้เล่น 5 ถึง 20 คนเพื่อใช้ชุดบทบาทด่วน')}
-            </span>
-          )}
-        </div>
-        <div className="role-tools">
-          <input
-            type="search"
-            className="input"
-            value={roleQuery}
-            onChange={(e) => setRoleQuery(e.target.value)}
-            placeholder={pick(lang, 'Search roles…', 'ค้นหาบทบาท…')}
-            aria-label={pick(lang, 'Search roles', 'ค้นหาบทบาท')}
-          />
-          <button type="button" className="btn btn-sm" onClick={fillVillagers}>
-            {pick(lang, 'Fill remaining with Villagers', 'เติมชาวบ้านให้ครบ')}
-          </button>
-        </div>
-        {warnings.length > 0 && (
-          <div className="lineup-warning" role="status">
-            <span className="lineup-warning-mark" aria-hidden="true">!</span>
-            <span>{warnings.join(' ')}</span>
-          </div>
-        )}
-        <div className="role-grid-wrap">
-          <div className="role-chips" aria-live="polite" aria-label={pick(lang, 'Selected roles', 'บทบาทที่เลือก')}>
-            {summary.length > 0 ? (
-              summary.map((item) => (
-                <span className="role-chip" key={item}>
-                  {item}
-                </span>
-              ))
-            ) : (
-              <span className="muted small">{pick(lang, 'No roles selected yet.', 'ยังไม่ได้เลือกบทบาท')}</span>
-            )}
-          </div>
-          <div className="role-grid">
-            {visibleRoles.map((role) => {
-              const count = counts[role.key] ?? 0;
-              return (
-                <div key={role.key} className={`role-row ${count > 0 ? 'active' : ''}`}>
-                  <div className="role-row-head">
-                    <strong>{lang === 'th' ? role.th : role.en}</strong>
-                    <span className={`pill team-${role.team}`}>{teamLabel(role.team, lang)}</span>
-                  </div>
-                  <span className="muted small">{lang === 'th' ? role.descriptionTh : role.descriptionEn}</span>
-                  <div className="stepper">
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-icon"
-                      aria-label={`${pick(lang, 'Remove', 'ลด')} ${lang === 'th' ? role.th : role.en}`}
-                      disabled={count <= 0}
-                      onClick={() => changeCount(role.key, -1, role.maxCount)}
-                    >
-                      <Icon name="minus" size={14} />
-                    </button>
-                    <strong className="stepper-value">{count}</strong>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-icon"
-                      aria-label={`${pick(lang, 'Add', 'เพิ่ม')} ${lang === 'th' ? role.th : role.en}`}
-                      disabled={count >= role.maxCount}
-                      onClick={() => changeCount(role.key, 1, role.maxCount)}
-                    >
-                      <Icon name="plus" size={14} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-            {visibleRoles.length === 0 && (
-              <p className="muted small" style={{ gridColumn: '1 / -1', padding: '12px 0' }}>
-                {pick(lang, 'No roles match that search.', 'ไม่มีบทบาทที่ตรงกับคำค้นหา')}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="lobby-actions">
-          <button
-            type="button"
-            className="btn btn-primary btn-lg btn-block"
-            disabled={!canStart}
-            onClick={() => {
-              saveLineup(counts);
-              void send('game.start', { roleCounts: counts, settings: view.settings });
-            }}
-          >
-            {pick(lang, 'Deal roles and start', 'แจกบทบาทและเริ่มเกม')}
-            {canStart && <Icon name="arrow-right" size={18} className="arrow" />}
-          </button>
-          {!canStart && (
-            <span className="muted small">
-              {playerCount < 5 || playerCount > 20
-                ? pick(lang, 'A game needs 5 to 20 players.', 'ต้องมีผู้เล่น 5 ถึง 20 คน')
-                : pick(lang, 'Role total must equal the number of players.', 'จำนวนบทบาทต้องเท่ากับจำนวนผู้เล่น')}
-            </span>
-          )}
-        </div>
-      </section>
+      <RoleSetup view={view} lang={lang} send={send} />
     </div>
   );
 }

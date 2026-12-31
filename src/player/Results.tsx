@@ -7,7 +7,7 @@ import {
   teamLabel,
   winnerLabel
 } from '../i18n';
-import { MoonMark } from '../components/ui';
+import { Icon, MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
@@ -60,13 +60,12 @@ export function Results({ view, lang, hold = false }: { view: PlayerView; lang: 
         <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
         <h1>{winnerLabel(game.winner, lang)}</h1>
         <p className="muted">{lang === 'th' ? game.endedReasonTh ?? game.endedReasonEn : game.endedReasonEn ?? game.endedReasonTh}</p>
-        {won ? (
-          <span className="ok">{pick(lang, 'You won this game.', 'คุณชนะเกมนี้')}</span>
-        ) : (
-          <p className="muted small" style={{ marginTop: '12px' }}>
-            {pick(lang, 'Your team did not win this time.', 'ฝ่ายของคุณไม่ได้ชนะในเกมนี้')}
-          </p>
-        )}
+        <p className="result-outcome" data-won={won || undefined}>
+          <Icon name={won ? 'check' : 'moon'} size={18} />
+          {won
+            ? pick(lang, 'You won this game.', 'คุณชนะเกมนี้')
+            : pick(lang, 'Your team did not win this time.', 'ฝ่ายของคุณไม่ได้ชนะในเกมนี้')}
+        </p>
         <p className="small" style={{ marginTop: '12px' }}>
           {pick(lang, 'Winners', 'ผู้ชนะ')}:{' '}
           {(game.winnerPlayerIds ?? []).length

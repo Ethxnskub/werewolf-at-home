@@ -1,6 +1,5 @@
 import type { DawnPlayerView, Language, PlayerView } from '../api';
 import { pick } from '../i18n';
-import { Icon } from '../components/ui';
 
 function PlayerRow({ player, lang, showRole }: { player: DawnPlayerView; lang: Language; showRole?: boolean }) {
   const role = showRole ? (lang === 'th' ? player.roleNameTh : player.roleNameEn) : null;
@@ -18,10 +17,6 @@ export function DawnPanel({ view, lang }: { view: PlayerView; lang: Language }) 
   if (!dawn) return null;
   return (
     <section className="pl-card nw-dawn" aria-live="polite">
-      <span className="eyebrow">
-        <Icon name="sun" size={14} />
-        {pick(lang, 'Dawn', 'รุ่งอรุณ')} {view.round}
-      </span>
       <h2 className="pl-title">{pick(lang, 'What happened last night', 'เกิดอะไรขึ้นเมื่อคืนนี้')}</h2>
       <div className="nw-dawn-block">
         <h3>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</h3>
