@@ -39,6 +39,7 @@ import { broadcastRoom, viewForAuth, type AuthCredentials, type SocketAuth } fro
 import { createActionDispatcher, tickRoom } from './socketHandlers.js';
 import { hasModeratorSocket } from './socketSupport.js';
 import { db, StorageNotConfiguredError } from './db.js';
+import { createVoiceTicket, openMicrophone, syncVoice } from './voice.js';
 import { createPollCapture, createRequestSocket } from './httpTransport.js';
 import {
   createModeratorSession,
@@ -163,7 +164,7 @@ export function installApp(app: express.Express, io: Server): void {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     next();
   });
   app.use(express.json());
@@ -404,7 +405,7 @@ export function installApp(app: express.Express, io: Server): void {
         await markStalePlayersOffline(resolved.room.id, Date.now() - PLAYER_STALE_MS);
       }
       const room = (await getRoomById(resolved.room.id)) ?? resolved.room;
-      const view = await viewForAuth(auth, room, Date.now());
+      const [view] = await Promise.all([viewForAuth(auth, room, Date.now()), room.voiceOn && syncVoice(room.id)]);
       if (!view) {
         if (auth.role === 'player') {
           res.status(403).json({ error: 'player_removed' });
@@ -455,7 +456,10 @@ export function installApp(app: express.Express, io: Server): void {
         res.json({ ack, events, closed: true, role: auth.role, view: null });
         return;
       }
-      const view = await viewForAuth(auth, roomAfter, Date.now());
+      const [view] = await Promise.all([
+        viewForAuth(auth, roomAfter, Date.now()),
+        roomAfter.voiceOn && syncVoice(roomAfter.id),
+      ]);
       if (!view && auth.role === 'player') {
         res.status(403).json({ error: 'player_removed', ack, events });
         return;
@@ -468,6 +472,33 @@ export function installApp(app: express.Express, io: Server): void {
         view,
         moderatorAway: await isModeratorAway(io, auth),
       });
+    }),
+  );
+
+  app.post(
+    '/api/rooms/:code/voice/:step(join|ready)',
+    route(async (req, res) => {
+      const resolved = await resolveTransportAuth(req, normalizeCode(req.params.code));
+      if (!resolved.ok) {
+        res.status(resolved.status).json({ error: resolved.error });
+        return;
+      }
+      const { auth, room } = resolved;
+      if (!room.voiceOn) {
+        res.status(409).json({ error: 'voice_off' });
+        return;
+      }
+      if (req.params.step === 'ready') {
+        await openMicrophone(auth, room);
+        res.json({ ok: true });
+        return;
+      }
+      const ticket = await createVoiceTicket(auth, room);
+      if (!ticket) {
+        res.status(503).json({ error: 'voice_not_configured' });
+        return;
+      }
+      res.json(ticket);
     }),
   );
 

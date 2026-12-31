@@ -28,6 +28,7 @@ import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerLobbyHandlers } from './handlers/lobbyHandlers.js';
 import { registerNightHandlers } from './handlers/nightHandlers.js';
 import { registerSessionHandlers } from './handlers/sessionHandlers.js';
+import { registerVoiceHandlers } from './handlers/voiceHandlers.js';
 import type { HandleFn } from './handlers/context.js';
 
 type HandlerFn = (data: Record<string, unknown>, ack: AckFn | undefined) => void | Promise<void>;
@@ -43,6 +44,7 @@ function collectHandlers(io: Server, socket: Socket): Map<string, HandlerFn> {
   registerGameHandlers(context);
   registerNightHandlers(context);
   registerDayHandlers(context);
+  registerVoiceHandlers(context);
   return handlers;
 }
 

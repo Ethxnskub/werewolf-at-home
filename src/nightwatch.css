@@ -4069,3 +4069,89 @@ h2 {
 .spectator-access {
   margin: 0 0 var(--sp-3);
 }
+
+/* Voice chat: one row on every screen, plus per-player mutes for the host */
+.voice-dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.pl-main .voice-dock {
+  margin-bottom: 0;
+}
+
+.voice-dock[data-live] {
+  border-color: var(--ok);
+}
+
+.voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.voice-icon {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.voice-dock[data-live] .voice-icon {
+  color: var(--ok);
+}
+
+.voice-copy {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.voice-talking {
+  margin: 0;
+  color: var(--ok);
+}
+
+.voice-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-width: 100%;
+  padding-left: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.voice-person[data-speaking] {
+  border-color: var(--ok);
+}
+
+.voice-person-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

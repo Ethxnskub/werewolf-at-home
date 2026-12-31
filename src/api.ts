@@ -146,6 +146,22 @@ const POLL_INTERVAL_MS = 1000;
 // Longer than the server keeps retrying an action that collided with another one.
 const ACTION_TIMEOUT_MS = 15_000;
 
+async function voiceRequest<T>(auth: SocketAuth, step: 'join' | 'ready'): Promise<T> {
+  return request<T>(`/api/rooms/${encodeURIComponent(auth.code)}/voice/${step}`, {
+    method: 'POST',
+    headers: transportHeaders(auth)
+  });
+}
+
+export function requestVoiceTicket(auth: SocketAuth): Promise<{ url: string; token: string }> {
+  return voiceRequest(auth, 'join');
+}
+
+/** Tells the server this device is connected, so it can open the microphone. */
+export function openVoice(auth: SocketAuth): Promise<{ ok: boolean }> {
+  return voiceRequest(auth, 'ready');
+}
+
 export class RoomSocket {
   connected = false;
   private listeners = new Map<string, Set<Listener>>();

@@ -7,6 +7,8 @@ import { NotFoundPage } from '../components/StatusPage';
 import { PhaseCurtain, prefersReducedMotion } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { VoiceDock } from '../voice/VoiceDock';
+import { useVoice } from '../voice/useVoice';
 
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
@@ -104,6 +106,7 @@ function PlayerRoom({
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  const voice = useVoice({ code, playerToken: token }, view?.voice);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -349,6 +352,7 @@ function PlayerRoom({
           )}
         </div>
       )}
+      <VoiceDock voice={voice} rules={view?.voice} lang={lang} hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')} />
       {!view ? (
         <div className="pl-card" role="status" aria-live="polite">
           <div className="skeleton">

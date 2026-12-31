@@ -54,6 +54,7 @@ export interface ModeratorPlayerView {
   name: string;
   seatNo: number;
   connected: boolean;
+  voiceMuted: boolean;
   lastSeenAt?: number;
   language: Language;
   alive: boolean;
@@ -144,6 +145,8 @@ export interface ModeratorDayView {
 export interface ModeratorView {
   role: 'moderator';
   roomCode: string;
+  /** Missing or null when the server has no voice service. */
+  voice?: VoiceView | null;
   phase: Phase;
   round: number;
   status: string;
@@ -214,6 +217,14 @@ export interface DawnPlayerView {
   roleKey?: string | null;
   roleNameEn?: string | null;
   roleNameTh?: string | null;
+}
+
+/** Why someone cannot talk in voice chat at the moment. */
+export type VoiceSilence = 'muted' | 'spectator' | 'dead' | 'night' | 'silenced' | 'away';
+
+export interface VoiceView {
+  on: boolean;
+  silence: VoiceSilence | null;
 }
 
 /** Whether the moderator lets a spectator see every role. */
@@ -346,6 +357,8 @@ export interface PlayerRoleEntry {
 export interface PlayerView {
   role: 'player';
   roomCode: string;
+  /** Missing or null when the server has no voice service. */
+  voice?: VoiceView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;
@@ -368,6 +381,8 @@ export interface SpectatorView {
   role: 'spectator';
   roleAccess: RoleAccess;
   roomCode: string;
+  /** Missing or null when the server has no voice service. */
+  voice?: VoiceView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;

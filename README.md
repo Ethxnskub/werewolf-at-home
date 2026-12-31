@@ -68,6 +68,7 @@ npm start
 | `TURSO_DATABASE_URL` | unset | URL of a shared Turso (libSQL) database. **Required on Vercel** |
 | `TURSO_AUTH_TOKEN` | unset | Auth token for that database |
 | `CORS_ORIGIN` | unset | Comma-separated origins allowed to connect from another host |
+| `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | unset | [LiveKit](https://livekit.io) project for voice chat. Voice stays hidden unless all three are set |
 | `MODERATOR_GRACE_MS` | `15000` | How long after the moderator's last check-in players see "The host is away". The room stays open |
 
 ### Deploying to Vercel
@@ -84,6 +85,20 @@ If you connect Turso from the project's **Storage** tab, Vercel adds both variab
 Without a database URL, API calls that need the database return `503 storage_not_configured`.
 
 A room ends when the moderator chooses **Leave room** or deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
+
+### Voice chat
+
+Optional, for players in different places. Set the three `LIVEKIT_` variables (in Vercel, then redeploy), and the moderator can turn voice on per room. Each player chooses to join. People sitting together should use one device per room, or headphones.
+
+LiveKit enforces the talking rules, so a player cannot unmute themselves:
+
+| Phase | Who can talk |
+| --- | --- |
+| Lobby, and after the game | Everyone |
+| Dealing and day | Living players, except those silenced or sent away |
+| Night and dawn | Only the moderator |
+
+Dead players and spectators can listen. The rules live in `voiceSilence` in `server/voice.ts`.
 
 ## Roles
 

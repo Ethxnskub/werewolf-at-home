@@ -12,6 +12,9 @@ export interface RoomRecord {
   status: string;
   revealOnDeath: boolean;
   amuletOn: boolean;
+  voiceOn: boolean;
+  /** The talking rules LiveKit was last given, or `failed:<time>`. */
+  voiceApplied: string;
   createdAt: number;
   expiresAt: number;
 }
@@ -23,6 +26,7 @@ export interface PlayerRecord {
   seatNo: number;
   tokenHash: string;
   connected: boolean;
+  voiceMuted: boolean;
   language: Language;
   createdAt: number;
   lastSeenAt: number;
@@ -67,6 +71,8 @@ export interface RoomRow {
   status: string;
   reveal_on_death: number;
   amulet_on: number;
+  voice_on: number;
+  voice_applied: string;
   created_at: number;
   expires_at: number;
 }
@@ -78,6 +84,7 @@ export interface PlayerRow {
   seat_no: number;
   token_hash: string;
   connected: number;
+  voice_muted: number;
   language: string;
   created_at: number;
   last_seen_at: number;
@@ -130,6 +137,8 @@ export function mapRoom(row: RoomRow): RoomRecord {
     status: row.status,
     revealOnDeath: Boolean(row.reveal_on_death),
     amuletOn: Boolean(row.amulet_on),
+    voiceOn: Boolean(row.voice_on),
+    voiceApplied: row.voice_applied,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
   };
@@ -143,6 +152,7 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     seatNo: row.seat_no,
     tokenHash: row.token_hash,
     connected: Boolean(row.connected),
+    voiceMuted: Boolean(row.voice_muted),
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,

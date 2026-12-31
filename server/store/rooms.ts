@@ -46,6 +46,8 @@ export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?:
     status: 'LOBBY',
     revealOnDeath: settings.revealOnDeath ?? true,
     amuletOn: settings.amuletOn ?? false,
+    voiceOn: false,
+    voiceApplied: '',
     createdAt: now,
     expiresAt: now + ROOM_TTL_MS,
   };
@@ -315,6 +317,21 @@ export async function removePlayer(playerId: string, roomId: string): Promise<bo
     })),
   );
   return true;
+}
+
+export async function setRoomVoice(roomId: string, on: boolean): Promise<void> {
+  await run("UPDATE rooms SET voice_on = ?, voice_applied = '' WHERE id = ?", on ? 1 : 0, roomId);
+}
+
+/** True for the one request that gets to replace `from`, so changes are applied once. */
+export async function claimVoicePolicy(roomId: string, from: string, to: string): Promise<boolean> {
+  return (await run('UPDATE rooms SET voice_applied = ? WHERE id = ? AND voice_applied = ?', to, roomId, from)) > 0;
+}
+
+export async function setPlayerVoiceMuted(roomId: string, playerId: string, muted: boolean): Promise<boolean> {
+  return (
+    (await run('UPDATE players SET voice_muted = ? WHERE id = ? AND room_id = ?', muted ? 1 : 0, playerId, roomId)) > 0
+  );
 }
 
 export async function touchModerator(roomId: string): Promise<void> {

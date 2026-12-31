@@ -74,6 +74,8 @@ const SCHEMA: InStatement[] = [
     reveal_on_death INTEGER NOT NULL DEFAULT 1,
     amulet_on INTEGER NOT NULL DEFAULT 0,
     moderator_seen_at INTEGER NOT NULL DEFAULT 0,
+    voice_on INTEGER NOT NULL DEFAULT 0,
+    voice_applied TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`, args: [] },
@@ -84,6 +86,7 @@ const SCHEMA: InStatement[] = [
     seat_no INTEGER NOT NULL,
     token_hash TEXT NOT NULL,
     connected INTEGER NOT NULL DEFAULT 0,
+    voice_muted INTEGER NOT NULL DEFAULT 0,
     language TEXT NOT NULL DEFAULT 'en',
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
@@ -186,6 +189,9 @@ const SCHEMA: InStatement[] = [
 ];
 
 const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
+  { table: 'rooms', column: 'voice_on', definition: 'voice_on INTEGER NOT NULL DEFAULT 0' },
+  { table: 'rooms', column: 'voice_applied', definition: "voice_applied TEXT NOT NULL DEFAULT ''" },
+  { table: 'players', column: 'voice_muted', definition: 'voice_muted INTEGER NOT NULL DEFAULT 0' },
   { table: 'spectators', column: 'role_access', definition: "role_access TEXT NOT NULL DEFAULT 'pending'" },
   { table: 'games', column: 'version', definition: 'version INTEGER NOT NULL DEFAULT 0' },
   { table: 'reconnect_requests', column: 'player_id', definition: 'player_id TEXT' },

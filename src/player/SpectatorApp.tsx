@@ -23,6 +23,8 @@ import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { VoiceDock } from '../voice/VoiceDock';
+import { useVoice } from '../voice/useVoice';
 
 export default function SpectatorApp() {
   const params = useParams();
@@ -39,6 +41,7 @@ export default function SpectatorApp() {
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  const voice = useVoice({ code, spectatorToken: spectatorToken ?? undefined }, view?.voice);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);
   const [, setError] = useState('');
@@ -251,6 +254,7 @@ export default function SpectatorApp() {
             {phaseBanner}
           </div>
         )}
+        <VoiceDock voice={voice} rules={view?.voice} lang={lang} hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')} />
         <section className="pl-statusbar">
           <span className="pl-status-phase">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
           <span className="pl-status-sub">

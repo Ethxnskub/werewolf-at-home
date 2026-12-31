@@ -13,6 +13,7 @@ import { LobbyPanel } from './LobbyPanel';
 import { ConsolePanel } from './ConsolePanel';
 import { EndPanel } from './EndPanel';
 import { EventLog } from './EventLog';
+import { VoicePanel } from './VoicePanel';
 
 export default function HostApp() {
   const navigate = useNavigate();
@@ -332,6 +333,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           <span>{phaseBanner}</span>
         </div>
       )}
+      <VoicePanel auth={{ code, moderatorSession }} view={view} lang={lang} send={send} />
       {view.phase === 'LOBBY' ? (
         <LobbyPanel view={view} lang={lang} send={send} />
       ) : view.phase === 'ENDED' ? (

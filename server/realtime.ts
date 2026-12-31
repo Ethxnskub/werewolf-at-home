@@ -10,8 +10,11 @@ import {
   listSnapshots,
   listSpectators,
   loadGameForRoom,
+  type PlayerRecord,
   type RoomRecord,
 } from './store.js';
+import type { GameState } from './game/types.js';
+import { voiceView } from './voice.js';
 import { verifyModeratorSession } from './auth.js';
 import {
   buildLobbyModeratorView,
@@ -118,6 +121,17 @@ export async function viewForAuth(
   now: number,
 ): Promise<ModeratorView | PlayerView | SpectatorView | null> {
   const [records, state] = await Promise.all([listPlayers(room.id), loadGameForRoom(room.id)]);
+  const view = await gameViewForAuth(auth, room, now, records, state);
+  return view && { ...view, voice: voiceView(auth, room, state, records) };
+}
+
+async function gameViewForAuth(
+  auth: SocketAuth,
+  room: RoomRecord,
+  now: number,
+  records: PlayerRecord[],
+  state: GameState | undefined,
+): Promise<ModeratorView | PlayerView | SpectatorView | null> {
   if (auth.role === 'moderator') {
     const [requests, spectators, history] = await Promise.all([
       listReconnectRequests(room.id),

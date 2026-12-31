@@ -9,6 +9,7 @@ import {
   setPlayerConnected,
   type RoomRecord,
 } from './store.js';
+import { closeVoice } from './voice.js';
 import { broadcastRoom, emitSafe, readSocketAuth, roomChannel, type SocketAuth } from './realtime.js';
 
 export type AckFn = (payload: Record<string, unknown>) => void;
@@ -152,7 +153,10 @@ export async function closeRoomForLeave(
 ): Promise<void> {
   const room = await getRoomById(roomId);
   emitSafe(io, roomId, 'room.closed', { reason, code: room?.code ?? null });
-  if (room) await deleteRoom(roomId);
+  if (room) {
+    await deleteRoom(roomId);
+    await closeVoice(room);
+  }
   for (const other of io.sockets.sockets.values()) {
     const auth = readSocketAuth(other);
     if (auth && auth.roomId === roomId) other.leave(roomChannel(roomId));

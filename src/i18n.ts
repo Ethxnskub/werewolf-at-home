@@ -118,6 +118,8 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'moderator.reconnect': ['Approve reconnect', 'อนุมัติการเชื่อมต่อใหม่'],
   'moderator.rejectReconnect': ['Deny reconnect', 'ปฏิเสธการเชื่อมต่อใหม่'],
   'game.playAgain': ['Start a new game', 'เริ่มเกมใหม่'],
+  'voice.toggle': ['Change voice chat', 'เปลี่ยนการตั้งค่าแชทเสียง'],
+  'voice.mute': ['Change a microphone', 'เปลี่ยนการตั้งค่าไมค์'],
   'spectator.decide': ['Update spectator', 'อัปเดตผู้ชม'],
   'reconnect.request': ['Request reconnect', 'ขอเชื่อมต่อใหม่']
 };

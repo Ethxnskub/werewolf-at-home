@@ -13,6 +13,7 @@ function recordsFor(state: GameState): PlayerRecord[] {
     seatNo: player.seatNo,
     tokenHash: 'hash',
     connected: true,
+    voiceMuted: false,
     language: 'en',
     createdAt: 0,
     lastSeenAt: 0,
@@ -50,7 +51,9 @@ function dawnGame(revealOnDeath = true) {
 }
 
 function room(): RoomRecord {
-  return { id: 'room-test', code: '482913', status: 'live', revealOnDeath: true, amuletOn: false, createdAt: 0, expiresAt: 0 };
+  return { id: 'room-test', code: '482913', status: 'live', revealOnDeath: true, amuletOn: false,
+ voiceOn: false,
+ voiceApplied: '', createdAt: 0, expiresAt: 0 };
 }
 
 describe('dawn summary', () => {
