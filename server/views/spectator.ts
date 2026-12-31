@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { PlayerListEntryView, SpectatorView } from '../../shared/views.js';
+import type { PlayerListEntryView, RoleAccess, SpectatorView } from '../../shared/views.js';
 import { canVoteToday, seatOrder } from '../game/helpers.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
@@ -7,33 +7,41 @@ import {
   buildDawnSummary,
   buildVoteOut,
   remainingForDay,
+  publicPlayer,
   roleDisplay,
   timerTotalForDay,
 } from './common.js';
 import { buildGameOver } from './player.js';
 
-/** Spectators are out of the game, so they see every role, like the moderator. */
+/**
+ * An approved spectator sees every role, like the moderator. Until then they see
+ * what players see, because they could be a player on a second device.
+ */
 export function buildSpectatorView(
   room: RoomRecord,
   state: GameState,
   records: PlayerRecord[],
+  roleAccess: RoleAccess,
   now: number = Date.now(),
 ): SpectatorView {
   const recordMap = new Map(records.map((record) => [record.id, record]));
+  const seesAllRoles = roleAccess === 'approved';
   const playerMap = new Map(state.players.map((player) => [player.id, player]));
   const players: PlayerListEntryView[] = seatOrder(state).map((player) => {
     const record = recordMap.get(player.id);
-    const names = roleDisplay(player.role);
-    return {
+    const entry: PlayerListEntryView = {
       id: player.id,
       name: player.name,
       seatNo: player.seatNo,
       connected: record?.connected ?? player.connected,
       alive: player.alive,
-      roleKey: player.role,
-      roleNameEn: names.en,
-      roleNameTh: names.th,
     };
+    if (seesAllRoles) {
+      const names = roleDisplay(player.role);
+      return { ...entry, roleKey: player.role, roleNameEn: names.en, roleNameTh: names.th };
+    }
+    const publicReveal = state.phase === 'ENDED' || (state.settings.revealOnDeath && !player.alive);
+    return { ...entry, ...publicPlayer(player, publicReveal) };
   });
   const day = state.day;
   const nightStep =
@@ -43,6 +51,7 @@ export function buildSpectatorView(
   const label = nightStep ? roleDefinition(nightStep.roleKey) : null;
   return {
     role: 'spectator',
+    roleAccess,
     roomCode: room.code,
     phase: state.phase,
     round: state.round,
@@ -84,7 +93,7 @@ export function buildSpectatorView(
           doubleElimination: day.doubleElimination,
         }
       : null,
-    voteOut: buildVoteOut(state, true),
+    voteOut: buildVoteOut(state, seesAllRoles),
     game: buildGameOver(state),
   };
 }

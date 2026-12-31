@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'socket.io';
 import { ROOM_CODE_LENGTH } from '../shared/constants.js';
+import type { RoleAccess } from '../shared/views.js';
 import type { Language } from './game/types.js';
 import {
   createPlayer,
@@ -328,6 +329,7 @@ export function installApp(app: express.Express, io: Server): void {
 
       let role: 'moderator' | 'player' | 'spectator' | null = null;
       let playerId: string | undefined;
+      let roleAccess: RoleAccess = 'pending';
       if (moderatorSession && (await verifyModeratorSession(moderatorSession))) {
         role = 'moderator';
       } else if (playerToken) {
@@ -338,7 +340,10 @@ export function installApp(app: express.Express, io: Server): void {
         }
       } else if (spectatorToken) {
         const spectator = await getSpectatorByToken(room.id, spectatorToken);
-        if (spectator) role = 'spectator';
+        if (spectator) {
+          role = 'spectator';
+          roleAccess = spectator.roleAccess;
+        }
       }
       if (!role) {
         res.status(401).json({ error: 'unauthorized' });
@@ -364,7 +369,7 @@ export function installApp(app: express.Express, io: Server): void {
             )
           : buildLobbyModeratorView(room, records, await listReconnectRequests(room.id), spectators);
       } else if (role === 'spectator') {
-        view = state ? buildSpectatorView(room, state, records, now) : null;
+        view = state ? buildSpectatorView(room, state, records, roleAccess, now) : null;
       } else if (playerId) {
         if (state) {
           view = buildPlayerView(room, state, playerId, records, now);

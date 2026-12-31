@@ -6,6 +6,7 @@ import {
   loadGameForRoom,
   removePlayer,
   reorderPlayers,
+  setSpectatorAccess,
   updateRoomSettings,
 } from '../store.js';
 import { broadcastLobbyUpdated, broadcastRoom, readSocketAuth, roomChannel } from '../realtime.js';
@@ -124,6 +125,20 @@ export function registerLobbyHandlers({ io, socket, handle }: HandlerContext): v
     await broadcastRoom(io, ctx.room.id);
     await broadcastLobbyUpdated(io, ctx.room.id);
     reply(ack, { ok: true, playerId });
+  });
+
+  handle('spectator.decide', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
+    if (!ctx) return;
+    if (!requireModerator(ctx.auth, ack)) return;
+    const spectatorId = asString(data.spectatorId);
+    const access = data.approve === true ? 'approved' : 'denied';
+    if (!spectatorId || !(await setSpectatorAccess(ctx.room.id, spectatorId, access))) {
+      reply(ack, { ok: false, error: 'Spectator not found.' });
+      return;
+    }
+    await broadcastRoom(io, ctx.room.id);
+    reply(ack, { ok: true });
   });
 
   handle('reconnect.decide', async (data, ack) => {

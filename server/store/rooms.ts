@@ -189,6 +189,7 @@ export async function createSpectator(
       name: trimmed.slice(0, 24),
       tokenHash,
       language: normalizeLanguage(language),
+      roleAccess: 'pending',
       createdAt: now,
       lastSeenAt: now,
     },
@@ -202,6 +203,21 @@ export async function listSpectators(roomId: string): Promise<SpectatorRecord[]>
     roomId,
   );
   return rows.map(mapSpectator);
+}
+
+export async function setSpectatorAccess(
+  roomId: string,
+  spectatorId: string,
+  access: 'approved' | 'denied',
+): Promise<boolean> {
+  return (
+    (await run('UPDATE spectators SET role_access = ? WHERE id = ? AND room_id = ?', access, spectatorId, roomId)) > 0
+  );
+}
+
+/** Approval covers one game: someone who joins the next one may still watch on another device. */
+export function resetSpectatorAccess(roomId: string): Statement {
+  return { sql: "UPDATE spectators SET role_access = 'pending' WHERE room_id = ?", args: [roomId] };
 }
 
 /** Turns a watcher into a player who keeps the same id and the same token. */

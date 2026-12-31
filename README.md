@@ -41,7 +41,7 @@ A game seats 5 to 20 players. Room options include **Reveal role on death** and 
 | Landing and Join | `/`, `/join`, `/join/:code` | Players enter a room code and their name |
 | Moderator Console | `/host`, `/host/:code` | The game master runs phases, roles, votes and overrides |
 | Player phone | `/join/:code` | Each player's private role card, night prompt, day view and vote |
-| Spectator | `/watch/:code` | Friends on the couch following the game live, with every role visible |
+| Spectator | `/watch/:code` | Friends on the couch following the game live. They see every role once the moderator approves them |
 
 ## Quick start
 

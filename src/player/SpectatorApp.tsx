@@ -347,6 +347,13 @@ export default function SpectatorApp() {
             <div className="pl-day-head">
               <span className="eyebrow">{pick(lang, 'Players', 'ผู้เล่น')}</span>
             </div>
+            {!ended && view.roleAccess !== 'approved' && (
+              <p className="small muted spectator-access" role="status">
+                {view.roleAccess === 'pending'
+                  ? pick(lang, 'Roles appear once the moderator approves you.', 'บทบาทจะแสดงเมื่อผู้ดำเนินเกมอนุมัติคุณ')
+                  : pick(lang, 'The moderator is keeping roles hidden from you.', 'ผู้ดำเนินเกมไม่เปิดเผยบทบาทให้คุณเห็น')}
+              </p>
+            )}
             <ul className="pl-targets">
               {view.players.map((player) => (
                 <li

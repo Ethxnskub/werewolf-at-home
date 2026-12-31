@@ -174,7 +174,7 @@ export interface ModeratorView {
   log: LogEntry[];
   canUndo: boolean;
   history: Array<{ id: number; seq: number; round: number; phase: string; label: string; at: number }>;
-  spectators: Array<{ id: string; name: string; connected: boolean }>;
+  spectators: Array<{ id: string; name: string; connected: boolean; access: RoleAccess }>;
   voteOut: VoteOutView | null;
 }
 
@@ -215,6 +215,9 @@ export interface DawnPlayerView {
   roleNameEn?: string | null;
   roleNameTh?: string | null;
 }
+
+/** Whether the moderator lets a spectator see every role. */
+export type RoleAccess = 'pending' | 'approved' | 'denied';
 
 export interface VoteOutView {
   id: string;
@@ -363,6 +366,7 @@ export interface PlayerView {
 
 export interface SpectatorView {
   role: 'spectator';
+  roleAccess: RoleAccess;
   roomCode: string;
   phase: Phase;
   round: number;

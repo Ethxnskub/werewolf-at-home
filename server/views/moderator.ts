@@ -176,6 +176,7 @@ function spectatorViews(spectators: SpectatorRecord[], now = Date.now()): Modera
     id: entry.id,
     name: entry.name,
     connected: now - entry.lastSeenAt < SPECTATOR_STALE_MS,
+    access: entry.roleAccess,
   }));
 }
 

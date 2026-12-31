@@ -4065,3 +4065,7 @@ h2 {
   border-color: var(--nw-line);
   background: var(--nw-surface-2);
 }
+
+.spectator-access {
+  margin: 0 0 var(--sp-3);
+}

@@ -21,6 +21,7 @@ import {
   loadLatestSnapshot,
   loadSnapshot,
   replaceLoadedGame,
+  resetSpectatorAccess,
   saveGameState,
   saveNewGame,
   seatSpectator,
@@ -384,7 +385,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       roleCounts,
       settings: { ...state.settings },
     });
-    await saveNewGame(nextState, state, seating);
+    await saveNewGame(nextState, state, [...seating, resetSpectatorAccess(ctx.room.id)]);
     await broadcastRoom(io, ctx.room.id);
     emitSafe(io, ctx.room.id, 'card.dealt', { phase: 'DEALING' });
     await broadcastLobbyUpdated(io, ctx.room.id);

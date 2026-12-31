@@ -7,7 +7,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import type { ModeratorView, PlayerView } from '../shared/views';
+import type { ModeratorView, PlayerView, SpectatorView } from '../shared/views';
 import { fitLineup, NextGamePanel } from '../src/host/NextGamePanel';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-next-${randomUUID()}`);
@@ -93,6 +93,38 @@ describe('joining a room with a game in progress', () => {
     expect((await call('GET', state, { 'x-spectator-token': stays.token })).status).toBe(200);
   });
 
+  it('hides roles from spectators until the moderator approves them, game by game', async () => {
+    const { code, act, watch } = await startedRoom();
+    const [friend, sneaky] = [await watch('Friend'), await watch('Sneaky')];
+    const rolesSeen = async (token: string) => {
+      const res = await call<{ view: SpectatorView }>('GET', `/api/rooms/${code}/state`, { 'x-spectator-token': token });
+      return res.body.view.players.filter((player) => player.roleKey).length;
+    };
+    const decide = (spectatorId: string, approve: boolean) => act('spectator.decide', { spectatorId, approve });
+    expect(await rolesSeen(friend.token)).toBe(0);
+
+    const approved = (await decide(friend.spectatorId, true)).body;
+    expect(approved.view.spectators.map((entry) => entry.access)).toEqual(['approved', 'pending']);
+    expect(await rolesSeen(friend.token)).toBe(5);
+    expect(await rolesSeen(sneaky.token)).toBe(0);
+    await decide(friend.spectatorId, false);
+    expect(await rolesSeen(friend.token)).toBe(0);
+
+    const self = await call<{ ack: { ok: boolean } }>(
+      'POST',
+      `/api/rooms/${code}/action`,
+      { 'x-spectator-token': sneaky.token },
+      { event: 'spectator.decide', payload: { spectatorId: sneaky.spectatorId, approve: true } },
+    );
+    expect(self.body.ack.ok).toBe(false);
+    expect((await decide('nobody', true)).body.ack.ok).toBe(false);
+
+    await decide(friend.spectatorId, true);
+    await act('moderator.override', { action: 'endGame', winner: 'village' });
+    expect((await act('game.playAgain')).body.ack.ok).toBe(true);
+    expect(await rolesSeen(friend.token)).toBe(0);
+  });
+
   it('lets a watcher take the seat of a kicked player', async () => {
     const { act, watch } = await startedRoom();
     const players = (await act('client.sync')).body.view.players;
@@ -118,8 +150,8 @@ describe('NextGamePanel', () => {
   it('asks for one role per newcomer who is still watching', () => {
     const players = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `P${i}` })) as ModeratorView['players'];
     const spectators = [
-      { id: 's1', name: 'Mind', connected: true },
-      { id: 's2', name: 'Gone', connected: false },
+      { id: 's1', name: 'Mind', connected: true, access: 'pending' as const },
+      { id: 's2', name: 'Gone', connected: false, access: 'pending' as const },
     ];
     const view = { players, spectators, roleCounts: { werewolf: 1, villager: 4 } };
     const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => undefined }));

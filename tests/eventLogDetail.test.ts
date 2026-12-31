@@ -119,20 +119,26 @@ describe('vote-out announcement', () => {
     const state = votedOut(true);
     const expected = { player: { name: 'Player 2', roleKey: 'bodyguard' }, die: 6, live: 0, alsoDied: [] };
     expect(buildPlayerView(room, state, 'p3', [])?.voteOut).toMatchObject(expected);
-    expect(buildSpectatorView(room, state, []).voteOut).toMatchObject(expected);
+    expect(buildSpectatorView(room, state, [], 'pending').voteOut).toMatchObject(expected);
   });
 
   it('keeps the role secret from players when the room does not', () => {
     const state = votedOut(false);
     const view = buildPlayerView(room, state, 'p3', [])?.voteOut;
     expect(view?.player).toEqual({ id: 'p2', name: 'Player 2', seatNo: 2 });
-    expect(buildSpectatorView(room, state, []).voteOut?.player.roleKey).toBe('bodyguard');
+    expect(buildSpectatorView(room, state, [], 'pending').voteOut?.player.roleKey).toBeUndefined();
+    expect(buildSpectatorView(room, state, [], 'approved').voteOut?.player.roleKey).toBe('bodyguard');
     expect(buildModeratorView(room, state, [], [], false).voteOut?.player.roleKey).toBe('bodyguard');
   });
 
-  it('shows spectators every role, and players only their own', () => {
+  it('shows every role to approved spectators only', () => {
     const state = customGame(['werewolf', 'bodyguard', 'villager', 'villager', 'villager'], { start: 'night2' });
-    expect(buildSpectatorView(room, state, []).players.map((player) => player.roleKey)).toEqual([
+    for (const access of ['pending', 'denied'] as const) {
+      const view = buildSpectatorView(room, state, [], access);
+      expect(JSON.stringify(view)).not.toContain('roleKey');
+      expect(JSON.stringify(view.players)).not.toMatch(/odyguard|erewolf/);
+    }
+    expect(buildSpectatorView(room, state, [], 'approved').players.map((player) => player.roleKey)).toEqual([
       'werewolf', 'bodyguard', 'villager', 'villager', 'villager',
     ]);
     expect(buildPlayerView(room, state, 'p3', [])?.players.some((player) => player.roleKey)).toBe(false);

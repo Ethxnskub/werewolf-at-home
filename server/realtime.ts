@@ -129,7 +129,8 @@ export async function viewForAuth(
   }
   if (auth.role === 'spectator') {
     if (!state) return null;
-    return buildSpectatorView(room, state, records, now);
+    const spectator = (await listSpectators(room.id)).find((entry) => entry.id === auth.spectatorId);
+    return spectator ? buildSpectatorView(room, state, records, spectator.roleAccess, now) : null;
   }
   if (!auth.playerId) return null;
   if (!state) {
@@ -166,7 +167,6 @@ export async function broadcastRoom(
   const canUndo = state ? await hasSnapshot(state.id) : false;
   const now = Date.now();
   let moderatorView: ModeratorView | null = null;
-  let spectatorView: SpectatorView | null = null;
   let history: Awaited<ReturnType<typeof listSnapshots>> | null = null;
   const spectators = await listSpectators(roomId);
   const playerViews = new Map<string, PlayerView | null>();
@@ -189,8 +189,10 @@ export async function broadcastRoom(
       socket.emit('state.sync', { role: 'moderator', view: moderatorView });
     } else if (auth.role === 'spectator') {
       if (!state) continue;
-      if (!spectatorView) spectatorView = buildSpectatorView(room, state, records, now);
-      socket.emit('state.sync', { role: 'spectator', view: spectatorView });
+      const spectator = spectators.find((entry) => entry.id === auth.spectatorId);
+      if (!spectator) continue;
+      const view = buildSpectatorView(room, state, records, spectator.roleAccess, now);
+      socket.emit('state.sync', { role: 'spectator', view });
     } else {
       const playerId = auth.playerId;
       if (!playerId) continue;

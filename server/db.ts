@@ -168,6 +168,7 @@ const SCHEMA: InStatement[] = [
     name TEXT NOT NULL,
     token_hash TEXT NOT NULL,
     language TEXT NOT NULL DEFAULT 'en',
+    role_access TEXT NOT NULL DEFAULT 'pending',
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL
   )`, args: [] },
@@ -185,6 +186,7 @@ const SCHEMA: InStatement[] = [
 ];
 
 const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
+  { table: 'spectators', column: 'role_access', definition: "role_access TEXT NOT NULL DEFAULT 'pending'" },
   { table: 'games', column: 'version', definition: 'version INTEGER NOT NULL DEFAULT 0' },
   { table: 'reconnect_requests', column: 'player_id', definition: 'player_id TEXT' },
   { table: 'reconnect_requests', column: 'issued_token', definition: 'issued_token TEXT' },

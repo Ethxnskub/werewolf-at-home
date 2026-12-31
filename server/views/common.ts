@@ -53,7 +53,7 @@ export function timerTotalForDay(state: GameState, day: NonNullable<GameState['d
   return DAY_DURATION_MS;
 }
 
-function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
+export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
   const view: DawnPlayerView = { id: player.id, name: player.name, seatNo: player.seatNo };
   if (withRole) {
     let roleKey = player.role;

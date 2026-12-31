@@ -7,6 +7,7 @@ import { kickNotice, lastSeenText } from './helpers';
 import { DayPanel } from './DayPanel';
 import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
+import { SpectatorsPanel, spectatorsWaiting } from './SpectatorsPanel';
 import { VoteOutSummary } from './VoteOutSummary';
 
 export function ConsolePanel({
@@ -41,6 +42,8 @@ export function ConsolePanel({
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
   const night = view.night;
   const day = view.day;
+  // Waiting for a decision goes to the top; otherwise it stays below the players.
+  const askSpectators = spectatorsWaiting(view.spectators);
   const inNight = view.phase === 'NIGHT' || view.phase === 'DAWN_REVIEW';
   const resolved = night?.resolved;
   const currentStep = night?.steps.find((step) => step.id === night.currentStepId) ?? null;
@@ -433,6 +436,7 @@ export function ConsolePanel({
 
       <div className="col">
         <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
+        {askSpectators && <SpectatorsPanel spectators={view.spectators} lang={lang} send={send} />}
 
         {view.phase !== 'DEALING' && showsRoleSeen(view) && <RoleSeenPanel players={players} lang={lang} />}
 
@@ -476,13 +480,9 @@ export function ConsolePanel({
               </li>
             ))}
           </ul>
-          {view.spectators.some((s) => s.connected) && (
-            <p className="small muted" style={{ marginTop: '12px' }}>
-              {pick(lang, 'Watching until the next game', 'รับชมจนถึงเกมถัดไป')}:{' '}
-              {view.spectators.filter((s) => s.connected).map((s) => s.name).join(', ')}
-            </p>
-          )}
         </section>
+
+        {!askSpectators && <SpectatorsPanel spectators={view.spectators} lang={lang} send={send} />}
 
         <section className="panel">
           <div className="panel-head">

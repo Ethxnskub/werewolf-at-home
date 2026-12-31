@@ -1,3 +1,4 @@
+import type { RoleAccess } from '../../shared/views.js';
 import type { Language } from '../game/types.js';
 
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -33,6 +34,7 @@ export interface SpectatorRecord {
   name: string;
   tokenHash: string;
   language: Language;
+  roleAccess: RoleAccess;
   createdAt: number;
   lastSeenAt: number;
 }
@@ -103,6 +105,7 @@ export interface SpectatorRow {
   name: string;
   token_hash: string;
   language: string;
+  role_access: string;
   created_at: number;
   last_seen_at: number;
 }
@@ -153,6 +156,7 @@ export function mapSpectator(row: SpectatorRow): SpectatorRecord {
     name: row.name,
     tokenHash: row.token_hash,
     language: normalizeLanguage(row.language),
+    roleAccess: row.role_access === 'approved' || row.role_access === 'denied' ? row.role_access : 'pending',
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
   };
