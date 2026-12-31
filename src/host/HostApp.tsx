@@ -11,6 +11,7 @@ import { toast, ToastViewport } from '../components/Toast';
 import { useRoleArt } from '../preload';
 import { useNominationSound } from '../sound';
 import { HostHome } from './HostHome';
+import { InviteDialog } from './InviteDialog';
 import { LobbyPanel } from './LobbyPanel';
 import { ConsolePanel } from './ConsolePanel';
 import { EndPanel } from './EndPanel';
@@ -126,6 +127,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const serverDeathsRef = useRef('');
   const [rewind, setRewind] = useState(0);
+  const [inviting, setInviting] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
   const prevPhaseRef = useRef<ModeratorView['phase'] | null>(null);
@@ -257,10 +259,19 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
       {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <div className="room-bar">
         <div className="room-bar-main">
-          <div className="room-code-block">
+          <button
+            type="button"
+            className="room-code-block room-code-button"
+            aria-haspopup="dialog"
+            title={pick(lang, 'Show the invite', 'แสดงคำเชิญ')}
+            onClick={() => setInviting(true)}
+          >
             <span className="room-code-label">{pick(lang, 'Room code', 'รหัสห้อง')}</span>
-            <span className="room-code-value">{view.roomCode ?? code}</span>
-          </div>
+            <span className="room-code-value">
+              {view.roomCode ?? code}
+              <Icon name="qr" size={18} />
+            </span>
+          </button>
         </div>
         <PhaseTrack phase={view.phase} round={view.round} lang={lang} />
         <div className="room-bar-actions">
@@ -315,9 +326,16 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           <span>{phaseBanner}</span>
         </div>
       )}
+      <InviteDialog
+        open={inviting}
+        code={view.roomCode ?? code}
+        phase={view.phase}
+        lang={lang}
+        onClose={() => setInviting(false)}
+      />
       <VoicePanel auth={{ code, moderatorSession }} view={view} lang={lang} send={send} />
       {view.phase === 'LOBBY' ? (
-        <LobbyPanel view={view} lang={lang} send={send} />
+        <LobbyPanel view={view} lang={lang} send={send} onInvite={() => setInviting(true)} />
       ) : view.phase === 'ENDED' ? (
         <EndPanel view={view} lang={lang} send={send} />
       ) : (

@@ -7,8 +7,10 @@ import { ActionMenu } from '../src/components/ActionMenu';
 import { CodeInput } from '../src/components/CodeInput';
 import { FilterChips } from '../src/components/FilterChips';
 import { LineupBar } from '../src/components/LineupBar';
+import { TabBar } from '../src/components/TabBar';
 import { nightActionText } from '../src/host/nightText';
 import { PhaseTrack } from '../src/host/PhaseTrack';
+import { Results } from '../src/player/Results';
 import { VillageRoster } from '../src/player/VillageRoster';
 
 describe('room code field', () => {
@@ -144,5 +146,48 @@ describe('action menu', () => {
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('Mark as dead');
+  });
+});
+
+describe('phone tab bar', () => {
+  const render = (badge: number) =>
+    renderToStaticMarkup(
+      createElement(TabBar<'game' | 'players'>, {
+        label: 'Console sections',
+        value: 'players',
+        onChange: () => {},
+        items: [
+          { value: 'game', label: 'Night', icon: 'moon' },
+          { value: 'players', label: 'Players', icon: 'users', badge, badgeLabel: 'waiting for you' }
+        ]
+      })
+    );
+
+  it('marks one current tab and places the pill on it', () => {
+    const html = render(0);
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).toContain('--tab:1;--tabs:2');
+    expect(html).not.toContain('tab-bar-badge');
+  });
+
+  it('says what a badge is counting', () => {
+    expect(render(2)).toContain('2<span class="sr-only"> waiting for you</span>');
+  });
+});
+
+describe('results', () => {
+  it('opens on the roles and keeps the votes and the log one tap away', () => {
+    const player = { id: 'a', name: 'Ada', seatNo: 1, alive: true, roleKey: 'seer', roleNameEn: 'Seer', roleNameTh: 'ผู้หยั่งรู้' };
+    const view = {
+      phase: 'ENDED',
+      you: { ...player, team: 'village' },
+      players: [player],
+      game: { winner: 'village', winnerPlayerIds: ['a'], endedReasonEn: 'Done.', allRoles: [player], log: [] }
+    } as unknown as PlayerView;
+    const html = renderToStaticMarkup(createElement(Results, { view, lang: 'en', hold: true }));
+    expect(html).toContain('You won this game.');
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).toContain('id="result-panel-roles"');
+    expect(html).not.toContain('game-log');
   });
 });

@@ -14,11 +14,14 @@ type RoleFilter = 'all' | 'play' | 'village' | 'wolf' | 'vampire' | 'solo';
 export function RoleSetup({
   view,
   lang,
-  send
+  send,
+  onMissing
 }: {
   view: ModeratorView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
+  /** How many seats still need a role; negative when there are too many. */
+  onMissing?: (missing: number) => void;
 }) {
   const playerCount = view.players.length;
   const [counts, setCounts] = useState<RoleCounts>(() => {
@@ -100,6 +103,7 @@ export function RoleSetup({
   };
 
   const missing = playerCount - total;
+  useEffect(() => onMissing?.(missing), [missing, onMissing]);
   const villagersToFill = Math.max(0, (counts.villager ?? 0) + missing);
   const canFill = playerCount > 0 && missing !== 0 && villagersToFill !== (counts.villager ?? 0);
   const fillVillagers = () => {

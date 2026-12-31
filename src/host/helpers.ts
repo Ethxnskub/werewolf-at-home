@@ -15,3 +15,8 @@ export function lastSeenText(now: number, lastSeenAt: number | undefined, lang: 
   const hours = Math.floor(mins / 60);
   return `${hours} ${pick(lang, 'h ago', 'ชม. ที่แล้ว')}`;
 }
+
+/** Opens the join screen with the room code filled in. */
+export function joinUrlFor(code: string): string {
+  return `${window.location.origin}/?code=${code}`;
+}

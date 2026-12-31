@@ -8,12 +8,15 @@ export function EventLog({
   view,
   lang,
   send,
-  defaultOpen = false
+  defaultOpen = false,
+  shown = true
 }: {
   view: ModeratorView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
   defaultOpen?: boolean;
+  /** False while another phone tab hides the log; it scrolls to the newest entry when it returns. */
+  shown?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
@@ -24,7 +27,7 @@ export function EventLog({
   useEffect(() => {
     const el = logRef.current;
     if (el && followRef.current) el.scrollTop = el.scrollHeight;
-  }, [open, log.length]);
+  }, [open, shown, log.length]);
   const nameOf = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
   const groups = groupLogByRound(log);
   const roundStarts = useMemo(() => {
