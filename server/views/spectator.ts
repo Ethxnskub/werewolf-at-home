@@ -5,6 +5,7 @@ import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
   buildDawnSummary,
+  buildVoteOut,
   remainingForDay,
   roleDisplay,
   timerTotalForDay,
@@ -89,6 +90,7 @@ export function buildSpectatorView(
           doubleElimination: day.doubleElimination,
         }
       : null,
+    voteOut: buildVoteOut(state, 'public'),
     game: buildGameOver(state),
   };
 }

@@ -174,7 +174,8 @@ export interface ModeratorView {
   log: LogEntry[];
   canUndo: boolean;
   history: Array<{ id: number; seq: number; round: number; phase: string; label: string; at: number }>;
-  spectators: Array<{ id: string; name: string }>;
+  spectators: Array<{ id: string; name: string; connected: boolean }>;
+  voteOut: VoteOutView | null;
 }
 
 export interface PlayerSelfView {
@@ -213,6 +214,17 @@ export interface DawnPlayerView {
   roleKey?: string | null;
   roleNameEn?: string | null;
   roleNameTh?: string | null;
+}
+
+export interface VoteOutView {
+  id: string;
+  round: number;
+  /** Carries a role only when the viewer may know it. */
+  player: DawnPlayerView;
+  savedName: string | null;
+  alsoDied: DawnPlayerView[];
+  live: number;
+  die: number;
 }
 
 export interface DawnSummaryView {
@@ -344,6 +356,7 @@ export interface PlayerView {
   nightResult: PlayerNightResultView | null;
   day: PlayerDayView | null;
   pendingHunterShot: PlayerPendingHunterView | null;
+  voteOut: VoteOutView | null;
   game: PlayerGameOverView | null;
   message: string | null;
 }
@@ -377,6 +390,7 @@ export interface SpectatorView {
     lastVoteResult: VoteResultView | null;
     doubleElimination: boolean;
   } | null;
+  voteOut: VoteOutView | null;
   game: PlayerGameOverView | null;
 }
 

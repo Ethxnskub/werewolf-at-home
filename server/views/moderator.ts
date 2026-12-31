@@ -16,7 +16,8 @@ import {
   winningPlayerIds,
 } from '../game/helpers.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
-import { buildDawnSummary, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
+import { buildDawnSummary,
+  buildVoteOut, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 
 function buildModeratorNomination(
   state: GameState,
@@ -168,6 +169,16 @@ function reconnectRequestViews(
   }));
 }
 
+const SPECTATOR_STALE_MS = 15 * 1000;
+
+function spectatorViews(spectators: SpectatorRecord[], now = Date.now()): ModeratorView['spectators'] {
+  return spectators.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    connected: now - entry.lastSeenAt < SPECTATOR_STALE_MS,
+  }));
+}
+
 export function buildLobbyModeratorView(
   room: RoomRecord,
   players: PlayerRecord[],
@@ -197,7 +208,8 @@ export function buildLobbyModeratorView(
       isSilenced: false,
     })),
     reconnectRequests: reconnectRequestViews(requests),
-    spectators: spectators.map((entry) => ({ id: entry.id, name: entry.name })),
+    spectators: spectatorViews(spectators),
+    voteOut: null,
     history: [],
     roleCounts: {},
     amulet: null,
@@ -284,7 +296,8 @@ export function buildModeratorView(
       };
     }),
     reconnectRequests: reconnectRequestViews(requests),
-    spectators: spectators.map((entry) => ({ id: entry.id, name: entry.name })),
+    spectators: spectatorViews(spectators, now),
+    voteOut: buildVoteOut(state, 'moderator'),
     history: history.map((entry) => ({ ...entry, at: entry.createdAt })),
     roleCounts: { ...state.roleCounts },
     amulet,

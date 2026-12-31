@@ -34,7 +34,6 @@ export function JoinScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [canSpectate, setCanSpectate] = useState(false);
   const [reconnect, setReconnect] = useState<{ code: string; name: string; requestId: string } | null>(null);
   const savedCodes = storage.listPlayerCodes();
   const navigate = useNavigate();
@@ -45,6 +44,17 @@ export function JoinScreen({
       setReconnect({ code: roomCode, name: playerName, requestId: res.requestId });
     } catch (err) {
       setError(errorText(err, pick(lang, 'Could not request a reconnect.', 'ส่งคำขอ reconnect ไม่สำเร็จ')));
+    }
+  };
+
+  // A game in progress takes no new players, so they watch until the next one.
+  const watchUntilNextGame = async (roomCode: string, playerName: string) => {
+    try {
+      const res = await spectateRoom(roomCode, playerName, lang);
+      storage.saveSpectatorSession(roomCode, { playerId: res.spectatorId, token: res.token });
+      navigate(`/watch/${roomCode}`);
+    } catch (err) {
+      setError(errorText(err, pick(lang, 'Could not join as a spectator.', 'เข้าชมเกมไม่สำเร็จ')));
     }
   };
 
@@ -95,7 +105,6 @@ export function JoinScreen({
     try {
       const res = await joinRoom(roomCode, playerName, lang);
       storage.savePlayerSession(roomCode, { playerId: res.playerId, token: res.token });
-      setCanSpectate(false);
       onJoined({ code: roomCode, playerId: res.playerId, token: res.token });
       navigate(`/join/${roomCode}`, { replace: true });
     } catch (err) {
@@ -107,42 +116,9 @@ export function JoinScreen({
       } else if (err instanceof ApiError && err.message === 'room_full') {
         setError(pick(lang, 'This room is full.', 'ห้องนี้เต็มแล้ว'));
       } else if (err instanceof ApiError && err.message === 'already_started') {
-        setCanSpectate(true);
-        setError(
-          pick(
-            lang,
-            'This game has already started. You can watch as a spectator instead.',
-            'เกมนี้เริ่มแล้ว คุณสามารถเข้าชมในฐานะผู้ชมได้'
-          )
-        );
+        await watchUntilNextGame(roomCode, playerName);
       } else {
         setError(errorText(err, pick(lang, 'Could not join the room.', 'เข้าห้องไม่สำเร็จ')));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const startSpectating = async () => {
-    const roomCode = normalizeCode(code);
-    if (roomCode.length !== ROOM_CODE_LENGTH) {
-      setError(pick(lang, `Enter the ${ROOM_CODE_LENGTH}-digit room code.`, `กรอกรหัสห้อง ${ROOM_CODE_LENGTH} หลัก`));
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      const spectatorName = name.trim() || pick(lang, 'Watcher', 'ผู้ชม');
-      const res = await spectateRoom(roomCode, spectatorName, lang);
-      storage.saveSpectatorSession(roomCode, { playerId: res.spectatorId, token: res.token });
-      navigate(`/watch/${roomCode}`);
-    } catch (err) {
-      if (err instanceof ApiError && err.message === 'not_started') {
-        setError(pick(lang, 'This game has not started yet. Join as a player first.', 'เกมนี้ยังไม่เริ่ม เข้าร่วมเป็นผู้เล่นก่อน'));
-      } else if (err instanceof ApiError && err.message === 'not_found') {
-        onRoomMissing(roomCode);
-      } else {
-        setError(errorText(err, pick(lang, 'Could not join as a spectator.', 'เข้าชมเกมไม่สำเร็จ')));
       }
     } finally {
       setBusy(false);
@@ -248,18 +224,6 @@ export function JoinScreen({
               <p className="error" role="alert" style={{ marginTop: '12px' }}>
                 {error}
               </p>
-            )}
-            {canSpectate && (
-              <button
-                type="button"
-                className="btn btn-block"
-                style={{ marginTop: '12px' }}
-                disabled={busy}
-                onClick={() => void startSpectating()}
-              >
-                <Icon name="eye" size={18} />
-                {pick(lang, 'Watch as spectator', 'เข้าชมในฐานะผู้ชม')}
-              </button>
             )}
           </section>
           <ModeratorAccessCard lang={lang} onUnlocked={() => navigate('/host')} />

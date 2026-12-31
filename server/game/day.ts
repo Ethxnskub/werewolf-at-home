@@ -92,9 +92,10 @@ export function secondNomination(state: GameState, actorId: string): { ok: boole
   if (state.pendingVampireKill && !state.day.vampireKillTriggered) {
     state.day.vampireKillTriggered = true;
     const target = playerById(state, state.pendingVampireKill.targetId);
+    const byIds = state.pendingVampireKill.byIds;
     state.pendingVampireKill = null;
     if (target?.alive) {
-      applyDeaths(state, [target.id], { source: 'vampire', byDay: false });
+      applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds });
       addLog(state, 'vampire.kill', { targetId: target.id });
       if (checkWinAndEnd(state)) return { ok: true };
       if (!state.pendingHunterShot) {
@@ -142,6 +143,24 @@ export function castVote(state: GameState, voterId: string, choice: 'live' | 'di
     return { ok: true, resolved: true };
   }
   return { ok: true };
+}
+
+function recordVoteOut(
+  state: GameState,
+  playerId: string,
+  deaths: string[],
+  result: VoteResult,
+  savedId: string | null = null,
+): void {
+  state.lastVoteOut = {
+    id: randomUUID(),
+    round: state.round,
+    playerId,
+    savedId,
+    alsoDied: deaths.filter((id) => id !== playerId),
+    live: result.live,
+    die: result.die,
+  };
 }
 
 export function resolveVote(
@@ -207,7 +226,8 @@ export function resolveVote(
     martyr.flags.martyrUsed = true;
     result.martyrSaved = true;
     nomination.status = 'passed';
-    applyDeaths(state, [martyr.id], { source: 'martyr', byDay: true });
+    const sacrifice = applyDeaths(state, [martyr.id], { source: 'martyr', byDay: true });
+    recordVoteOut(state, martyr.id, sacrifice.deaths, result, nominee.id);
     addLog(state, 'martyr.saved', { martyrId: martyr.id, savedId: nominee.id });
     afterElimination(state);
     return { ok: true, result };
@@ -216,6 +236,7 @@ export function resolveVote(
   result.eliminated = true;
   nomination.status = 'eliminated';
   const outcome = applyDeaths(state, [nominee.id], { source: 'vote', byDay: true });
+  recordVoteOut(state, nominee.id, outcome.deaths, result);
   addLog(state, 'vote.eliminated', { playerId: nominee.id, deaths: outcome.deaths });
   if (outcome.pendingHunter) {
     state.phase = 'VOTING';
@@ -235,9 +256,10 @@ export function endDay(state: GameState): void {
   if (state.pendingVampireKill && !state.day.vampireKillTriggered) {
     state.day.vampireKillTriggered = true;
     const target = playerById(state, state.pendingVampireKill.targetId);
+    const byIds = state.pendingVampireKill.byIds;
     state.pendingVampireKill = null;
     if (target?.alive) {
-      const outcome = applyDeaths(state, [target.id], { source: 'vampire', byDay: false });
+      const outcome = applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds });
       addLog(state, 'vampire.kill', { targetId: target.id });
       if (outcome.pendingHunter) {
         state.phase = 'DAWN_REVIEW';

@@ -1,4 +1,5 @@
 import type { LogEntry, Phase } from './api';
+import { roleDefinition } from '../shared/roles';
 
 export type Language = 'en' | 'th';
 
@@ -127,6 +128,9 @@ export function actionLabel(event: string, lang: Language): string {
 
 const EVENT_LABELS: Record<string, [string, string]> = {
   'night.begin': ['Night begins', 'เริ่มกลางคืน'],
+  'night.skipped': ['Role did not act', 'บทบาทไม่ได้ใช้พลัง'],
+  'attack.blocked': ['Attack stopped', 'การโจมตีไม่สำเร็จ'],
+  'nomination.expired': ['Nomination expired', 'การเสนอชื่อหมดเวลา'],
   'night.action': ['Night action recorded', 'บันทึกการกระทำกลางคืน'],
   'night.review': ['Night review opened', 'เปิดสรุปกลางคืน'],
   'night.review.edit': ['Night deaths adjusted', 'ปรับรายชื่อผู้เสียชีวิตกลางคืน'],
@@ -168,10 +172,125 @@ function str(detail: Record<string, unknown> | undefined, key: string): string {
   return '';
 }
 
+function ids(detail: Record<string, unknown> | undefined, key: string): string[] {
+  const value = detail?.[key];
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+}
+
+export function roleLabel(roleKey: string, lang: Language): string {
+  const def = roleDefinition(roleKey);
+  return def ? pick(lang, def.en, def.th) : roleKey;
+}
+
+/** What a night action did, by step kind or `kind.choice`. */
+const NIGHT_ACTIONS: Record<string, [string, string]> = {
+  pack: ['Werewolf attacks', 'มนุษย์หมาป่าโจมตี'],
+  'pack.convert': ['Alpha Wolf turns the victim', 'มนุษย์หมาป่าจ่าฝูงเปลี่ยนเหยื่อเป็นหมาป่า'],
+  vampire: ['Vampire marks a victim', 'แวมไพร์หมายหัวเหยื่อ'],
+  bodyguard: ['Bodyguard protects', 'บอดี้การ์ดปกป้อง'],
+  priest: ['Priest blesses', 'นักบวชอวยพร'],
+  'witch.heal': ['Witch heals', 'แม่มดช่วยชีวิต'],
+  'witch.kill': ['Witch poisons', 'แม่มดวางยาพิษ'],
+  'witch.both': ['Witch heals and poisons', 'แม่มดช่วยชีวิตและวางยาพิษ'],
+  'magician.heal': ['Magician heals', 'นักมายากลช่วยชีวิต'],
+  'magician.kill': ['Magician kills', 'นักมายากลสังหาร'],
+  'magician.both': ['Magician heals and kills', 'นักมายากลช่วยชีวิตและสังหาร'],
+  huntress: ['Huntress shoots', 'พรานหญิงยิง'],
+  revealer: ['Revealer points at', 'ผู้เผยตัวตนชี้ตัว'],
+  seer: ['Seer checks', 'เทพพยากรณ์ตรวจสอบ'],
+  mystic_seer: ['Mystic Seer checks', 'เทพผู้รู้แจ้งตรวจสอบ'],
+  aura_seer: ['Aura Seer checks', 'ญาณทิพย์ตรวจสอบ'],
+  sorcerer: ['Sorcerer checks', 'นางปีศาจตรวจสอบ'],
+  pi: ['P.I. investigates', 'นักสืบเรื่องลี้ลับสืบสวน'],
+  mentalist: ['Mentalist compares', 'นักสะกดจิตเปรียบเทียบ'],
+  spellcaster: ['Spellcaster silences', 'จอมเวทปิดปาก'],
+  old_hag: ['Old Hag sends away', 'แม่หมอส่งตัวออกไป'],
+  cult_leader: ['Cult Leader recruits', 'เจ้าลัทธิชักชวน'],
+  troublemaker: ['Troublemaker causes two eliminations', 'ตัวป่วนทำให้มีการขับออกสองคน'],
+  cupid: ['Cupid links lovers', 'กามเทพจับคู่รัก'],
+  doppelganger: ['Doppelgänger copies', 'ภูตจำแลงเลียนแบบ'],
+  hoodlum: ['Hoodlum picks targets', 'อันธพาลเลือกเป้าหมาย'],
+  amulet: ['Amulet passed on', 'ส่งต่อเครื่องราง'],
+  ghost: ['Ghost whispers', 'พรายกระซิบส่งข้อความ']
+};
+
+/** Why someone died, by the `cause` the engine logs. */
+const DEATH_CAUSES: Record<string, [string, string]> = {
+  werewolf: ['killed by Werewolves', 'ถูกมนุษย์หมาป่าสังหาร'],
+  vampire: ['killed by Vampires', 'ถูกแวมไพร์สังหาร'],
+  huntress: ['shot by the Huntress', 'ถูกพรานหญิงยิง'],
+  hunter: ['shot by the Hunter', 'ถูกนายพรานยิง'],
+  witch: ['poisoned by the Witch', 'ถูกแม่มดวางยาพิษ'],
+  magician: ['killed by the Magician', 'ถูกนักมายากลสังหาร'],
+  revealer: ['exposed by the Revealer', 'ถูกผู้เผยตัวตนชี้ตัว'],
+  revealer_backfire: ['pointed at an innocent player', 'ชี้ตัวผู้บริสุทธิ์'],
+  old_man: ['died of old age', 'เสียชีวิตตามวัย'],
+  tough_guy_delayed: ['died of last night’s wounds', 'เสียชีวิตจากบาดแผลเมื่อคืนก่อน'],
+  ghost: ['the Ghost dies on night one', 'พรายกระซิบเสียชีวิตในคืนแรก'],
+  lover: ['died of a broken heart', 'ตรอมใจตายตามคู่รัก'],
+  bomber: ['caught in the bomb blast', 'โดนระเบิด'],
+  vote: ['voted out', 'ถูกโหวตออก'],
+  martyr: ['died in someone’s place', 'ยอมตายแทน'],
+  teenage_werewolf: ['did not say “werewolf”', 'ไม่ได้พูดคำว่า “มนุษย์หมาป่า”'],
+  moderator: ['removed by the moderator', 'ผู้ดำเนินเกมนำออก']
+};
+
+const BLOCKED_BY: Record<string, [string, string]> = {
+  bodyguard: ['saved by the Bodyguard', 'บอดี้การ์ดช่วยไว้'],
+  priest: ['saved by the Priest', 'นักบวชช่วยไว้'],
+  witch: ['saved by the Witch', 'แม่มดช่วยไว้'],
+  magician: ['saved by the Magician', 'นักมายากลช่วยไว้'],
+  amulet: ['saved by the Amulet', 'เครื่องรางช่วยไว้'],
+  vampire: ['Vampires survive the pack', 'แวมไพร์ไม่ตายจากฝูงหมาป่า'],
+  tough_guy: ['wounded, dies next night', 'บาดเจ็บ จะเสียชีวิตคืนถัดไป'],
+  cursed: ['joined the attackers instead', 'เข้าร่วมฝ่ายผู้โจมตีแทน'],
+  alpha_convert: ['turned into a Werewolf', 'กลายเป็นมนุษย์หมาป่า']
+};
+
+const ATTACKERS: Record<string, [string, string]> = {
+  werewolf: ['Werewolves', 'มนุษย์หมาป่า'],
+  vampire: ['Vampires', 'แวมไพร์'],
+  huntress: ['Huntress', 'พรานหญิง'],
+  witch: ['Witch', 'แม่มด'],
+  magician: ['Magician', 'นักมายากล'],
+  revealer: ['Revealer', 'ผู้เผยตัวตน']
+};
+
+function label(table: Record<string, [string, string]>, key: string, lang: Language): string {
+  const entry = table[key];
+  return entry ? pick(lang, entry[0], entry[1]) : '';
+}
+
+function nightActionText(d: Record<string, unknown> | undefined, nameOf: (id: string) => string, lang: Language): string {
+  const actor = nameOf(str(d, 'actorId'));
+  const choice = str(d, 'choice');
+  if (choice === 'skip' || choice === 'identify') {
+    const role = roleLabel(str(d, 'role'), lang);
+    const did =
+      choice === 'skip'
+        ? pick(lang, 'chose not to act', 'เลือกไม่ใช้พลัง')
+        : pick(lang, 'woke up and looked', 'ลืมตาดูแล้ว');
+    return `${role} ${did}: ${actor}`;
+  }
+  const kind = str(d, 'kind');
+  const head = label(NIGHT_ACTIONS, `${kind}.${choice}`, lang) || label(NIGHT_ACTIONS, kind, lang);
+  // Games started before actions were logged in detail.
+  if (!head || !Array.isArray(d?.targetIds)) return '';
+  const targets = ids(d, 'targetIds').map(nameOf).join(' + ');
+  const parts = [targets ? `${actor} → ${targets}` : actor];
+  if (kind === 'ghost' && str(d, 'text')) parts.push(`“${str(d, 'text')}”`);
+  if (str(d, 'healTargetId')) parts.push(`${pick(lang, 'healed', 'ช่วย')} ${nameOf(str(d, 'healTargetId'))}`);
+  if (str(d, 'resultEn')) parts.push(pick(lang, str(d, 'resultEn'), str(d, 'resultTh')));
+  return `${head}: ${parts.join(' · ')}`;
+}
+
 export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, lang: Language): string {
   const d = entry.detail;
-  const label = EVENT_LABELS[entry.type];
-  const head = label ? pick(lang, label[0], label[1]) : entry.type;
+  if (entry.type === 'night.action') {
+    const text = nightActionText(d, nameOf, lang);
+    if (text) return text;
+  }
+  const head = label(EVENT_LABELS, entry.type, lang) || entry.type;
   const parts: string[] = [];
   const push = (text: string) => {
     if (text) parts.push(text);
@@ -203,7 +322,7 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
     case 'moderator.role':
     case 'role.change':
       push(nameOf(str(d, 'playerId')));
-      if (str(d, 'from') && str(d, 'to')) push(`${str(d, 'from')} → ${str(d, 'to')}`);
+      if (str(d, 'from') && str(d, 'to')) push(`${roleLabel(str(d, 'from'), lang)} → ${roleLabel(str(d, 'to'), lang)}`);
       break;
     case 'nomination.make':
     case 'nomination.second':
@@ -211,6 +330,7 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       break;
     case 'vote.cast':
       push(nameOf(str(d, 'voterId')));
+      if (str(d, 'choice')) push(str(d, 'choice') === 'die' ? pick(lang, 'die', 'ให้ตาย') : pick(lang, 'live', 'ให้อยู่'));
       break;
     case 'vote.result':
       push(
@@ -225,11 +345,39 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       push(nameOf(str(d, 'playerId')));
       break;
     case 'vote.failed':
+      if (str(d, 'nomineeId')) push(nameOf(str(d, 'nomineeId')));
       push(str(d, 'reason') === 'not_majority' ? pick(lang, 'not enough weight', 'น้ำหนักเสียงไม่พอ') : pick(lang, 'nominee died', 'ผู้ถูกเสนอชื่อเสียชีวิต'));
       break;
     case 'player.died':
       push(str(d, 'name') || nameOf(str(d, 'playerId')));
-      if (str(d, 'role')) push(str(d, 'role'));
+      if (str(d, 'role')) push(roleLabel(str(d, 'role'), lang));
+      {
+        const cause = label(DEATH_CAUSES, str(d, 'cause') || str(d, 'source'), lang);
+        const by = ids(d, 'byIds').map(nameOf).join(', ');
+        if (cause) push(by ? `${cause} (${by})` : cause);
+      }
+      break;
+    case 'attack.blocked': {
+      const attacker = label(ATTACKERS, str(d, 'source'), lang);
+      const by = ids(d, 'byIds').map(nameOf).join(', ');
+      push(`${by ? `${attacker} (${by})` : attacker} → ${nameOf(str(d, 'targetId'))}`);
+      push(label(BLOCKED_BY, str(d, 'blockedBy'), lang));
+      break;
+    }
+    case 'night.skipped':
+      push(str(d, 'kind') === 'pack' ? pick(lang, 'Werewolves', 'มนุษย์หมาป่า') : roleLabel(str(d, 'roleKey'), lang));
+      push(ids(d, 'actorIds').map(nameOf).join(', '));
+      break;
+    case 'nomination.expired':
+      push(nameOf(str(d, 'nomineeId')));
+      push(pick(lang, 'nobody seconded', 'ไม่มีผู้รับรอง'));
+      break;
+    case 'teenage.judge':
+      push(nameOf(str(d, 'playerId')));
+      push(d?.said ? pick(lang, 'said “werewolf”', 'พูดคำว่า “มนุษย์หมาป่า” แล้ว') : label(DEATH_CAUSES, 'teenage_werewolf', lang));
+      break;
+    case 'amulet.destroyed':
+      push(nameOf(str(d, 'holderId')));
       break;
     case 'hunter.shot':
       push(`${nameOf(str(d, 'hunterId'))} → ${nameOf(str(d, 'targetId'))}`);
@@ -244,7 +392,7 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       push(`${nameOf(str(d, 'from'))} → ${nameOf(str(d, 'to'))}`);
       break;
     case 'bomber.chain':
-      push(nameOf(str(d, 'playerId')));
+      push(`${nameOf(str(d, 'playerId'))} → ${ids(d, 'neighbors').map(nameOf).join(', ')}`);
       break;
     case 'martyr.saved':
       push(`${nameOf(str(d, 'martyrId'))} → ${nameOf(str(d, 'savedId'))}`);

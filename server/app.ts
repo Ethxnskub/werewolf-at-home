@@ -90,7 +90,7 @@ function readTransportCredentials(req: Request): AuthCredentials {
 
 type ResolvedAuth =
   | { ok: true; auth: SocketAuth; room: RoomRecord }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; playerId?: string };
 
 async function resolveTransportAuth(req: Request, code: string): Promise<ResolvedAuth> {
   if (!code) return { ok: false, status: 400, error: 'room_code_required' };
@@ -122,7 +122,13 @@ async function resolveTransportAuth(req: Request, code: string): Promise<Resolve
     typeof credentials.spectatorToken === 'string' ? credentials.spectatorToken : undefined;
   if (spectatorToken) {
     const spectator = await getSpectatorByToken(room.id, spectatorToken);
-    if (!spectator) return { ok: false, status: 403, error: 'spectator_removed' };
+    if (!spectator) {
+      // The moderator added this watcher to the next game: same token, now a player.
+      const player = await getPlayerByToken(room.id, spectatorToken);
+      return player
+        ? { ok: false, status: 403, error: 'spectator_promoted', playerId: player.id }
+        : { ok: false, status: 403, error: 'spectator_removed' };
+    }
     return {
       ok: true,
       auth: { roomId: room.id, code: room.code, role: 'spectator', spectatorId: spectator.id },
@@ -244,7 +250,9 @@ export function installApp(app: express.Express, io: Server): void {
       }
       const game = await loadGameForRoom(room.id);
       if (game && game.phase !== 'LOBBY') {
-        res.status(409).json({ error: 'already_started' });
+        // A player who lost their session asks for their seat back; anyone else watches.
+        const seated = await findPlayerByName(room.id, name);
+        res.status(409).json({ error: seated ? 'name_taken' : 'already_started' });
         return;
       }
       const existingPlayers = await listPlayers(room.id);
@@ -380,7 +388,7 @@ export function installApp(app: express.Express, io: Server): void {
       const code = normalizeCode(req.params.code);
       const resolved = await resolveTransportAuth(req, code);
       if (!resolved.ok) {
-        res.status(resolved.status).json({ error: resolved.error });
+        res.status(resolved.status).json({ error: resolved.error, playerId: resolved.playerId });
         return;
       }
       const { auth } = resolved;
@@ -422,7 +430,7 @@ export function installApp(app: express.Express, io: Server): void {
       }
       const resolved = await resolveTransportAuth(req, code);
       if (!resolved.ok) {
-        res.status(resolved.status).json({ error: resolved.error });
+        res.status(resolved.status).json({ error: resolved.error, playerId: resolved.playerId });
         return;
       }
       const { auth } = resolved;

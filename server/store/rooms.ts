@@ -16,6 +16,7 @@ import type {
   RoomRow,
   SpectatorRecord,
   SpectatorRow,
+  Statement,
 } from './common.js';
 
 export async function getRoomById(id: string): Promise<RoomRecord | undefined> {
@@ -168,6 +169,7 @@ export async function createSpectator(
   const trimmed = name.trim() || 'Watcher';
   const id = randomUUID();
   const token = generateSecret();
+  const tokenHash = hashSecret(token);
   const now = Date.now();
   await run(
     `INSERT INTO spectators (id, room_id, name, token_hash, language, created_at, last_seen_at)
@@ -175,7 +177,7 @@ export async function createSpectator(
     id,
     roomId,
     trimmed.slice(0, 24),
-    hashSecret(token),
+    tokenHash,
     normalizeLanguage(language),
     now,
     now,
@@ -185,6 +187,7 @@ export async function createSpectator(
       id,
       roomId,
       name: trimmed.slice(0, 24),
+      tokenHash,
       language: normalizeLanguage(language),
       createdAt: now,
       lastSeenAt: now,
@@ -199,6 +202,27 @@ export async function listSpectators(roomId: string): Promise<SpectatorRecord[]>
     roomId,
   );
   return rows.map(mapSpectator);
+}
+
+/** Turns a watcher into a player who keeps the same id and the same token. */
+export function seatSpectator(spectator: SpectatorRecord, name: string, seatNo: number): Statement[] {
+  return [
+    {
+      sql: `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      args: [
+        spectator.id,
+        spectator.roomId,
+        name,
+        seatNo,
+        spectator.tokenHash,
+        spectator.language,
+        Date.now(),
+        spectator.lastSeenAt,
+      ],
+    },
+    { sql: 'DELETE FROM spectators WHERE id = ?', args: [spectator.id] },
+  ];
 }
 
 export async function getSpectatorByToken(roomId: string, token: string): Promise<SpectatorRecord | undefined> {

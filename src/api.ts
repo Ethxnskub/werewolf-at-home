@@ -125,6 +125,7 @@ interface StateResponse {
   view?: unknown;
   events?: TransportEvent[];
   moderatorAway?: boolean;
+  playerId?: string;
   error?: string;
   reason?: string;
 }
@@ -318,6 +319,11 @@ export class RoomSocket {
     if (res.status === 403 && data?.error === 'player_removed') {
       this.resolveFirstError('player_removed');
       this.emit('player.kicked', {});
+      this.stop();
+      return;
+    }
+    if (res.status === 403 && data?.error === 'spectator_promoted') {
+      this.emit('spectator.promoted', { playerId: data.playerId });
       this.stop();
       return;
     }

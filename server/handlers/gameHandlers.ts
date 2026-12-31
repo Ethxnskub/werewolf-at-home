@@ -16,12 +16,14 @@ import {
   deleteSnapshotsFrom,
   listPlayers,
   listSnapshots,
+  listSpectators,
   loadGameForRoom,
   loadLatestSnapshot,
   loadSnapshot,
   replaceLoadedGame,
   saveGameState,
   saveNewGame,
+  seatSpectator,
   stageSnapshot,
   updateRoomSettings,
 } from '../store.js';
@@ -29,6 +31,7 @@ import { broadcastLobbyUpdated, broadcastRoom, emitSafe } from '../realtime.js';
 import {
   aliveIds,
   asString,
+  asStringArray,
   commitState,
   emitGameEndedIfNeeded,
   emitNightPromptIfNeeded,
@@ -41,6 +44,21 @@ import {
   requireState,
 } from '../socketSupport.js';
 import type { HandlerContext } from './context.js';
+
+function parseRoleCounts(raw: unknown): Record<string, number> | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  return Object.fromEntries(
+    Object.entries(raw).map(([roleKey, value]) => [roleKey, typeof value === 'number' ? value : Number(value)]),
+  );
+}
+
+/** Player names are unique in a room, watcher names are not. */
+function freeName(name: string, taken: Set<string>): string {
+  let candidate = name;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${name} ${n}`;
+  taken.add(candidate.toLowerCase());
+  return candidate;
+}
 
 export function registerGameHandlers({ io, socket, handle }: HandlerContext): void {
   handle('game.start', async (data, ack) => {
@@ -56,15 +74,10 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       reply(ack, { ok: false, error: 'This game has already started.' });
       return;
     }
-    const rawCounts = data.roleCounts;
-    if (!rawCounts || typeof rawCounts !== 'object' || Array.isArray(rawCounts)) {
+    const roleCounts = parseRoleCounts(data.roleCounts);
+    if (!roleCounts) {
       reply(ack, { ok: false, error: 'Role counts are required.' });
       return;
-    }
-    const roleCounts: Record<string, number> = {};
-    for (const [roleKey, rawValue] of Object.entries(rawCounts as Record<string, unknown>)) {
-      const value = typeof rawValue === 'number' ? rawValue : Number(rawValue);
-      roleCounts[roleKey] = value;
     }
     const players = [...(await listPlayers(ctx.room.id))].sort((a, b) => a.seatNo - b.seatNo);
     if (players.length < 5 || players.length > 20) {
@@ -312,7 +325,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
     reply(ack, { ok: false, error: 'Unknown override action.' });
   });
 
-  handle('game.playAgain', async (_data, ack) => {
+  handle('game.playAgain', async (data, ack) => {
     const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
@@ -337,13 +350,26 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
           tokenHash: player.tokenHash,
         };
       });
+    const joining = new Set(asStringArray(data.spectatorIds) ?? []);
+    const newcomers = joining.size
+      ? (await listSpectators(ctx.room.id)).filter((spectator) => joining.has(spectator.id))
+      : [];
+    const taken = new Set([...players, ...records].map((player) => player.name.toLowerCase()));
+    const seating = newcomers.flatMap((spectator) => {
+      const name = freeName(spectator.name, taken);
+      const seatNo = Math.max(0, ...players.map((player) => player.seatNo)) + 1;
+      const { id, language, tokenHash } = spectator;
+      players.push({ id, name, seatNo, connected: true, language, tokenHash });
+      return seatSpectator(spectator, name, seatNo);
+    });
+    const roleCounts = parseRoleCounts(data.roleCounts) ?? { ...state.roleCounts };
     if (players.length < 5 || players.length > 20) {
       reply(ack, { ok: false, error: 'A game needs between 5 and 20 players.' });
       return;
     }
     const setupError = validateRoleSetup(
       players.length,
-      state.roleCounts,
+      roleCounts,
       state.settings.amuletOn,
     );
     if (setupError) {
@@ -355,10 +381,10 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       roomId: ctx.room.id,
       roomCode: ctx.room.code,
       players,
-      roleCounts: { ...state.roleCounts },
+      roleCounts,
       settings: { ...state.settings },
     });
-    await saveNewGame(nextState, state);
+    await saveNewGame(nextState, state, seating);
     await broadcastRoom(io, ctx.room.id);
     emitSafe(io, ctx.room.id, 'card.dealt', { phase: 'DEALING' });
     await broadcastLobbyUpdated(io, ctx.room.id);

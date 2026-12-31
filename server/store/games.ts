@@ -1,9 +1,7 @@
 import { all, batch, get, run } from '../db.js';
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from '../game/types.js';
-import type { GameRow, SnapshotRow, SnapshotSummary } from './common.js';
-
-type Statement = { sql: string; args: Array<string | number | null> };
+import type { GameRow, SnapshotRow, SnapshotSummary, Statement } from './common.js';
 
 /** Someone else saved the game after this copy was loaded. Load it again and retry. */
 export class StaleGameError extends Error {
@@ -58,8 +56,13 @@ export function stageSnapshot(state: GameState): void {
 /**
  * Stores a freshly dealt game. Fails with `StaleGameError` if another request
  * already started one: from the lobby, or after `previous` when playing again.
+ * `alongside` is written in the same transaction.
  */
-export async function saveNewGame(state: GameState, previous?: GameState): Promise<void> {
+export async function saveNewGame(
+  state: GameState,
+  previous?: GameState,
+  alongside: Statement[] = [],
+): Promise<void> {
   const guards: Statement[] = previous
     ? [
         assertVersion(previous.id, loadedVersions.get(previous) ?? 0),
@@ -67,7 +70,7 @@ export async function saveNewGame(state: GameState, previous?: GameState): Promi
       ]
     : [assertStatement("COALESCE((SELECT status FROM rooms WHERE id = ?), '') = 'LOBBY'", [state.roomId])];
   guards.push({ sql: "UPDATE rooms SET status = 'PLAYING' WHERE id = ?", args: [state.roomId] });
-  await writeGame(state, guards);
+  await writeGame(state, [...guards, ...alongside]);
 }
 
 /** Copies that were not loaded from the store have no version and always win. */

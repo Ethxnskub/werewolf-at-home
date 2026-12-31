@@ -14,7 +14,11 @@ export function hunterShoot(state: GameState, hunterId: string, targetId: string
   if (targetId) {
     const target = playerById(state, targetId);
     if (!target?.alive) return { ok: false, error: 'Choose a living target.' };
-    const outcome = applyDeaths(state, [targetId], { source: 'hunter', byDay: resumePhase === 'VOTING' });
+    const outcome = applyDeaths(state, [targetId], {
+      source: 'hunter',
+      byDay: resumePhase === 'VOTING',
+      byIds: [hunterId],
+    });
     addLog(state, 'hunter.shot', { hunterId, targetId, deaths: outcome.deaths });
     if (outcome.pendingHunter) return { ok: true };
   } else {

@@ -11,7 +11,7 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **44 roles, one engine.** Village, Werewolves, Vampires and Solo roles from classic Werewolf, with rules enforced on the server.
 - **Moderator console built for the table.** Night phase timer, wake order, secret role handoff, live vote ledger, dawn review and one-tap undo.
 - **Phones stay in players' hands.** Cards stay face down until tapped, roles flip with a 3D reveal, and night prompts walk every player through their action.
-- **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve.
+- **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve. Anyone who arrives mid-game watches, and the moderator can add them, with an extra role, to the next one.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.

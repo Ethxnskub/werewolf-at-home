@@ -40,7 +40,7 @@ describe('EventTimeline', () => {
   it('splits the event text into a bold head and muted detail', () => {
     const html = render();
     expect(html).toContain('<span class="evt-head">Roles dealt</span><span class="evt-detail"> 5 players</span>');
-    expect(html).toContain('<span class="evt-head">Player died</span><span class="evt-detail"> Player 2 · werewolf</span>');
+    expect(html).toContain('<span class="evt-head">Player died</span><span class="evt-detail"> Player 2 · Werewolf</span>');
     expect(html).toContain('<span class="evt-head">Game ended</span><span class="evt-detail"> The village wins</span>');
   });
 

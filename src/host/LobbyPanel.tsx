@@ -7,6 +7,7 @@ import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { toast } from '../components/Toast';
 import { kickNotice, lastSeenText } from './helpers';
+import { ReconnectRequests } from './ReconnectRequests';
 import {
   lineupWarnings,
   lineupsForCount,
@@ -295,27 +296,7 @@ export function LobbyPanel({
           )}
         </section>
 
-        {view.reconnectRequests && view.reconnectRequests.length > 0 && (
-          <section className="panel">
-            <div className="panel-head">
-              <h3>{pick(lang, 'Reconnect requests', 'คำขอ reconnect')}</h3>
-              <span className="pill pill-warn">{view.reconnectRequests.length}</span>
-            </div>
-            <ul className="list">
-              {view.reconnectRequests.map((r) => (
-                <li key={r.id} className="list-item">
-                  <span className="grow name">{r.name}</span>
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => send('reconnect.decide', { requestId: r.id, approve: true })}>
-                    {pick(lang, 'Approve', 'อนุมัติ')}
-                  </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => send('reconnect.decide', { requestId: r.id, approve: false })}>
-                    {pick(lang, 'Deny', 'ปฏิเสธ')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
 
         <section className="panel">
           <div className="panel-head">

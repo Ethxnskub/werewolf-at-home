@@ -1,6 +1,8 @@
 import type { Language } from '../game/types.js';
 
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+export type Statement = { sql: string; args: Array<string | number | null> };
+
 export const STALE_REQUEST_MS = 24 * 60 * 60 * 1000;
 
 export interface RoomRecord {
@@ -29,6 +31,7 @@ export interface SpectatorRecord {
   id: string;
   roomId: string;
   name: string;
+  tokenHash: string;
   language: Language;
   createdAt: number;
   lastSeenAt: number;
@@ -148,6 +151,7 @@ export function mapSpectator(row: SpectatorRow): SpectatorRecord {
     id: row.id,
     roomId: row.room_id,
     name: row.name,
+    tokenHash: row.token_hash,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,

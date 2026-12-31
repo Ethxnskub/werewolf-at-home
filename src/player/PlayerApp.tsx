@@ -6,6 +6,7 @@ import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { NotFoundPage } from '../components/StatusPage';
 import { PhaseCurtain, prefersReducedMotion } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
+import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
 
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
@@ -102,6 +103,7 @@ function PlayerRoom({
   const [view, setView] = useState<PlayerView | null>(null);
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
+  const voteOut = useVoteOut(view?.voteOut);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -140,6 +142,8 @@ function PlayerRoom({
     const was = aliveRef.current;
     aliveRef.current = alive;
     if (!view || alive !== false || was !== true || view.phase === 'ENDED') return;
+    // The vote announcement already tells this player.
+    if (view.voteOut?.player.id === view.you.id) return;
     if (prefersReducedMotion()) return;
     const key = Date.now();
     setBeat({ phase: view.phase, key });
@@ -312,6 +316,7 @@ function PlayerRoom({
           onDismiss={() => setBeat(null)}
         />
       )}
+      <VoteOutReveal voteOut={voteOut.current} lang={lang} youId={view?.you.id} onClose={voteOut.dismiss} />
       <header className="pl-header">
         <BrandMark />
         <div className="pl-header-right">

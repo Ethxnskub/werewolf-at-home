@@ -173,6 +173,8 @@ export function submitNightAction(
   actorId: string,
   action: Omit<NightAction, 'actorId'>,
 ): { ok: boolean; error?: string } {
+  const step = state.night ? currentStep(state.night) : null;
+  const role = playerById(state, actorId)?.role ?? null;
   const result = submitAction(state, actorId, action);
   if (!result.ok) return result;
   if (action.kind === 'amulet' || (state.night && currentStep(state.night)?.kind === 'amulet')) {
@@ -184,7 +186,19 @@ export function submitNightAction(
       state.night.privateResults = { ...(state.night.privateResults ?? {}), [actorId]: own };
     }
   }
-  addLog(state, 'night.action', { actorId, kind: action.kind, choice: action.choice ?? null });
+  const recorded = state.night?.actions[actorId];
+  const found = state.night?.privateResults?.[actorId];
+  addLog(state, 'night.action', {
+    actorId,
+    role,
+    kind: step?.kind ?? action.kind,
+    choice: recorded?.choice ?? null,
+    targetIds: recorded?.targetIds?.length ? recorded.targetIds : recorded?.targetId ? [recorded.targetId] : [],
+    healTargetId: recorded?.healTargetId ?? null,
+    text: recorded?.text ?? null,
+    resultEn: found?.resultEn ?? null,
+    resultTh: found?.resultTh ?? null,
+  });
   return { ok: true };
 }
 
@@ -193,6 +207,15 @@ export function advanceNightStep(state: GameState): void {
   if (state.night.currentIndex >= state.night.steps.length) {
     finishNight(state);
     return;
+  }
+  const step = currentStep(state.night);
+  if (step?.status === 'waiting' && !step.noteOnly && !step.meta?.identify) {
+    const { actions } = state.night;
+    addLog(state, 'night.skipped', {
+      roleKey: step.roleKey,
+      kind: step.kind,
+      actorIds: step.actorIds.filter((id) => !actions[id]),
+    });
   }
   advanceNight(state);
   if (state.night.currentIndex >= state.night.steps.length) {
@@ -272,15 +295,26 @@ export interface DeathOutcome {
   changes: Array<{ playerId: string; from: string; to: string; reason: string }>;
 }
 
+/** Why a player died and who did it, for the event log. */
+export interface DeathCause {
+  cause: string;
+  byIds: string[];
+}
+
 export function applyDeaths(
   state: GameState,
   initialDeathIds: string[],
-  options: { source: string; byDay?: boolean },
+  options: { source: string; byDay?: boolean; byIds?: string[]; causes?: Map<string, DeathCause> },
 ): DeathOutcome {
   const queue = [...new Set(initialDeathIds)];
   const deaths: string[] = [];
   const changes: Array<{ playerId: string; from: string; to: string; reason: string }> = [];
   const processed = new Set<string>();
+  const causes = new Map(options.causes ?? []);
+  const chain = (id: string, cause: string, byId: string) => {
+    if (!causes.has(id)) causes.set(id, { cause, byIds: [byId] });
+    queue.push(id);
+  };
 
   while (queue.length > 0) {
     const id = queue.shift()!;
@@ -293,7 +327,13 @@ export function applyDeaths(
     player.flags.diedRound = state.round;
     player.flags.diedBy = options.source;
     deaths.push(id);
-    addLog(state, 'player.died', { playerId: id, name: player.name, role: roleAtDeath, source: options.source });
+    addLog(state, 'player.died', {
+      playerId: id,
+      name: player.name,
+      role: roleAtDeath,
+      source: options.source,
+      ...(causes.get(id) ?? { cause: options.source, byIds: options.byIds ?? [] }),
+    });
 
     if (roleAtDeath === 'tanner' && !state.extraWinners.includes('tanner')) {
       state.extraWinners.push('tanner');
@@ -334,14 +374,14 @@ export function applyDeaths(
       const other = playerById(state, otherId);
       if (other?.alive) {
         addLog(state, 'lover.chain', { from: id, to: otherId });
-        queue.push(otherId);
+        chain(otherId, 'lover', id);
       }
     }
     if (roleAtDeath === 'mad_bomber' && !player.flags.madBomberResolved) {
       player.flags.madBomberResolved = true;
       const neighbors = nearestLivingNeighbors(state, id);
       addLog(state, 'bomber.chain', { playerId: id, neighbors });
-      for (const neighborId of neighbors) queue.push(neighborId);
+      for (const neighborId of neighbors) chain(neighborId, 'bomber', id);
     }
     if (roleAtDeath === 'hunter' && !player.flags.hunterUsed && !state.pendingHunterShot) {
       state.pendingHunterShot = { hunterId: id, source: options.byDay ? 'vote' : 'night' };
@@ -491,7 +531,11 @@ function resolveNight(state: GameState): NightResult {
       for (const action of vampireActions) counts.set(action.targetId!, (counts.get(action.targetId!) ?? 0) + 1);
       const [topTarget] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
       if (topTarget) {
-        state.pendingVampireKill = { targetId: topTarget, round: state.round };
+        state.pendingVampireKill = {
+          targetId: topTarget,
+          round: state.round,
+          byIds: vampireActions.filter((action) => action.targetId === topTarget).map((action) => action.actorId),
+        };
         result.notes.push({ en: 'The vampire victim will die at the first seconded nomination tomorrow or at day end.', th: 'เหยื่อแวมไพร์จะตายเมื่อมีการเสนอชื่อที่มีผู้สนับสนุนในวันพรุ่งนี้ หรือเมื่อสิ้นสุดวัน' });
       }
     }
@@ -686,6 +730,29 @@ function resolveNight(state: GameState): NightResult {
   return result;
 }
 
+function attackersOf(night: NightState, attack: { targetId: string; source: string }): string[] {
+  const kind = attack.source === 'werewolf' ? 'pack' : attack.source;
+  return Object.values(night.actions)
+    .filter(
+      (action) =>
+        action.kind === kind &&
+        action.choice !== 'skip' &&
+        (action.targetId === attack.targetId || Boolean(action.targetIds?.includes(attack.targetId))),
+    )
+    .map((action) => action.actorId);
+}
+
+function nightCauses(state: GameState, night: NightState, result: NightResult): Map<string, DeathCause> {
+  const causes = new Map<string, DeathCause>();
+  for (const id of result.deaths) {
+    const attack = result.attacks.find((entry) => entry.targetId === id && !entry.blockedBy);
+    if (attack) causes.set(id, { cause: attack.source, byIds: attackersOf(night, attack) });
+    else if (state.round === 1 && playerById(state, id)?.role === 'ghost') causes.set(id, { cause: 'ghost', byIds: [] });
+    else causes.set(id, { cause: 'night', byIds: [] });
+  }
+  return causes;
+}
+
 export function confirmNight(state: GameState): { ok: boolean; error?: string } {
   if (state.phase !== 'DAWN_REVIEW' || !state.night?.resolved) return { ok: false, error: 'No night review is ready.' };
   const night = state.night;
@@ -699,7 +766,21 @@ export function confirmNight(state: GameState): { ok: boolean; error?: string } 
   state.packBlockedNextNight = false;
   state.packVictimsNextNight = 1;
   state.alphaConvertAvailable = false;
-  const outcome = applyDeaths(state, result.deaths, { source: 'night', byDay: false });
+  for (const attack of result.attacks) {
+    if (!attack.blockedBy || attack.blockedBy === 'already_dead' || result.deaths.includes(attack.targetId)) continue;
+    addLog(state, 'attack.blocked', {
+      targetId: attack.targetId,
+      source: attack.source,
+      byIds: attackersOf(night, attack),
+      blockedBy: attack.blockedBy,
+      convertedTo: attack.convertedTo ?? null,
+    });
+  }
+  const outcome = applyDeaths(state, result.deaths, {
+    source: 'night',
+    byDay: false,
+    causes: nightCauses(state, night, result),
+  });
   result.deaths = outcome.deaths;
   result.changes.push(...outcome.changes);
   const diseasedPackDeath = result.attacks.some((attack) => {

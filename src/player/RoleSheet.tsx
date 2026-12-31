@@ -1,62 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Language, PlayerView } from '../api';
 import { pick, teamLabel } from '../i18n';
-import { Icon, MoonMark } from '../components/ui';
+import { Icon } from '../components/ui';
 import { Modal } from '../components/Modal';
+import { RoleCardFaces } from '../components/RoleCard';
 import { SegmentedTabs, type SegmentedTabItem } from '../components/SegmentedTabs';
 import { prefersReducedMotion } from '../components/motion';
-
-export const ROLE_CARD_KEYS = new Set([
-  'villager',
-  'seer',
-  'apprentice_seer',
-  'aura_seer',
-  'bodyguard',
-  'witch',
-  'hunter',
-  'mayor',
-  'prince',
-  'lycan',
-  'cupid',
-  'mason',
-  'priest',
-  'pi',
-  'tough_guy',
-  'diseased',
-  'spellcaster',
-  'old_hag',
-  'troublemaker',
-  'pacifist',
-  'idiot',
-  'ghost',
-  'drunk',
-  'doppelganger',
-  'werewolf',
-  'wolf_cub',
-  'lone_wolf',
-  'teenage_werewolf',
-  'minion',
-  'sorcerer',
-  'cursed',
-  'tanner',
-  'hoodlum',
-  'cult_leader',
-  'vampire',
-  'alpha_wolf',
-  'huntress',
-  'mad_bomber',
-  'magician',
-  'martyr',
-  'mentalist',
-  'mystic_seer',
-  'old_man',
-  'revealer'
-]);
-
-export function roleArt(key?: string | null): string | null {
-  if (!key || !ROLE_CARD_KEYS.has(key)) return null;
-  return `/cards/role-${key}.jpg`;
-}
 
 export type RoleSheetTab = 'card' | 'guide';
 
@@ -86,7 +35,6 @@ export function RoleSheet({
     (lang === 'th' ? you.roleNameTh ?? you.roleNameEn : you.roleNameEn ?? you.roleNameTh) ??
     pick(lang, 'Unknown role', 'ไม่ทราบบทบาท');
   const description = lang === 'th' ? you.descriptionTh ?? you.descriptionEn : you.descriptionEn ?? you.descriptionTh;
-  const art = roleArt(you.roleKey);
   const rolesInGame = view.gameRoles ?? [];
   const guideSteps = [
     {
@@ -218,43 +166,16 @@ export function RoleSheet({
           >
             <span className="deal-under deal-under-1" aria-hidden="true" />
             <span className="deal-under deal-under-2" aria-hidden="true" />
-            <span className="role-reveal" aria-hidden="true">
-              <span className="role-reveal-ring" />
-              <span className="role-reveal-ring role-reveal-ring-2" />
-              {Array.from({ length: 10 }, (_, i) => (
-                <span key={i} className="role-reveal-spark" style={{ '--i': i } as CSSProperties} />
-              ))}
-            </span>
-            <span className="role-flip-inner">
-              <span className="role-face role-back">
-                <MoonMark size={30} />
-                <span className="role-back-title">{pick(lang, 'Secret role', 'บทบาทลับ')}</span>
-                <span className="role-back-hint">
-                  {pick(
-                    lang,
-                    'Tap the card to see your role. Keep it to yourself.',
-                    'แตะการ์ดเพื่อดูบทบาทของคุณ เก็บเป็นความลับ'
-                  )}
-                </span>
-              </span>
-              <span className="role-face role-front">
-                {art ? (
-                  <img
-                    className="role-front-art"
-                    src={art}
-                    alt={pick(lang, `${roleName} role card`, `การ์ดบทบาท ${roleName}`)}
-                    width={300}
-                    height={406}
-                  />
-                ) : (
-                  <span className="role-front-fallback" aria-hidden="true">
-                    <span className="role-fallback-glyph">{roleName.slice(0, 1)}</span>
-                    <span className="role-fallback-name">{roleName}</span>
-                    <span className="role-fallback-team">{teamLabel(you.team, lang)}</span>
-                  </span>
-                )}
-              </span>
-            </span>
+            <RoleCardFaces
+              lang={lang}
+              roleKey={you.roleKey}
+              roleName={roleName}
+              hint={pick(
+                lang,
+                'Tap the card to see your role. Keep it to yourself.',
+                'แตะการ์ดเพื่อดูบทบาทของคุณ เก็บเป็นความลับ'
+              )}
+            />
           </button>
           {flipped ? (
             <div className="role-meta">

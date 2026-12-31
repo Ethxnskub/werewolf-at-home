@@ -12,7 +12,7 @@ import { EventTimeline } from '../components/EventTimeline';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { roleDefinition } from '../../shared/roles';
-import { roleArt } from './RoleSheet';
+import { roleArt } from '../components/RoleCard';
 
 type ResultTeam = 'village' | 'wolf' | 'vampire' | 'solo';
 const RESULT_TEAMS: ResultTeam[] = ['village', 'wolf', 'vampire', 'solo'];

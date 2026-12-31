@@ -8,6 +8,9 @@ type Tone = 'night' | 'day' | 'vote' | 'danger' | 'calm' | 'neutral';
 const ICON_BY_TYPE: Record<string, { icon: IconName; tone: Tone }> = {
   'night.begin': { icon: 'moon', tone: 'night' },
   'night.action': { icon: 'moon', tone: 'night' },
+  'night.skipped': { icon: 'skip', tone: 'neutral' },
+  'attack.blocked': { icon: 'shield', tone: 'calm' },
+  'nomination.expired': { icon: 'clock', tone: 'neutral' },
   'night.confirm': { icon: 'moon', tone: 'night' },
   'night.review': { icon: 'moon', tone: 'night' },
   'night.review.edit': { icon: 'moon', tone: 'night' },

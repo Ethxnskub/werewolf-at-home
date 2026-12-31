@@ -21,6 +21,7 @@ import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
 
 export default function SpectatorApp() {
   const params = useParams();
@@ -36,6 +37,7 @@ export default function SpectatorApp() {
   const [view, setView] = useState<SpectatorView | null>(null);
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
+  const voteOut = useVoteOut(view?.voteOut);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);
   const [, setError] = useState('');
@@ -123,6 +125,11 @@ export default function SpectatorApp() {
       );
       socket.disconnect();
     });
+    socket.on('spectator.promoted', (payload: { playerId: string }) => {
+      storage.savePlayerSession(code, { playerId: payload.playerId, token: spectatorToken });
+      storage.clearSpectatorSession(code);
+      navigate(`/join/${code}`, { replace: true });
+    });
     socket.on('room.closed', () => {
       setClosed(true);
       setOnline(false);
@@ -133,7 +140,7 @@ export default function SpectatorApp() {
       socketRef.current = null;
       if (bannerTimer.current) window.clearTimeout(bannerTimer.current);
     };
-  }, [code, spectatorToken]);
+  }, [code, spectatorToken, navigate]);
 
   const lang: Language = storage.getLang();
   const setLang = (next: Language) => {
@@ -200,6 +207,7 @@ export default function SpectatorApp() {
   return (
     <div className="pl-shell">
       <PhaseCurtain phase={phase} lang={lang} />
+      <VoteOutReveal voteOut={voteOut.current} lang={lang} onClose={voteOut.dismiss} />
       <header className="pl-header">
         <BrandMark />
         <div className="pl-header-right">
@@ -228,6 +236,13 @@ export default function SpectatorApp() {
             {phaseBanner}
           </div>
         )}
+        <p className="pl-banner">
+          {pick(
+            lang,
+            'You are watching this game. The moderator can add you as a player when the next one starts.',
+            'คุณกำลังรับชมเกมนี้ ผู้ดำเนินเกมสามารถเพิ่มคุณเป็นผู้เล่นเมื่อเริ่มเกมถัดไป'
+          )}
+        </p>
         <section className="pl-statusbar">
           <span className="pl-status-phase">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
           <span className="pl-status-sub">

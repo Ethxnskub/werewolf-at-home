@@ -5,7 +5,9 @@ import { Icon, MoonMark } from '../components/ui';
 import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
 import { DayPanel } from './DayPanel';
+import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
+import { VoteOutSummary } from './VoteOutSummary';
 
 export function ConsolePanel({
   view,
@@ -129,6 +131,8 @@ export function ConsolePanel({
             </div>
           </RoleSeenPanel>
         )}
+
+        {view.voteOut && <VoteOutSummary voteOut={view.voteOut} lang={lang} />}
 
         {inNight && night && (
           <section className="panel">
@@ -421,6 +425,8 @@ export function ConsolePanel({
       </div>
 
       <div className="col">
+        <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
+
         {view.phase !== 'DEALING' && showsRoleSeen(view) && <RoleSeenPanel players={players} lang={lang} />}
 
         <section className="panel">
@@ -463,6 +469,12 @@ export function ConsolePanel({
               </li>
             ))}
           </ul>
+          {view.spectators.some((s) => s.connected) && (
+            <p className="small muted" style={{ marginTop: '12px' }}>
+              {pick(lang, 'Watching until the next game', 'รับชมจนถึงเกมถัดไป')}:{' '}
+              {view.spectators.filter((s) => s.connected).map((s) => s.name).join(', ')}
+            </p>
+          )}
         </section>
 
         <section className="panel">

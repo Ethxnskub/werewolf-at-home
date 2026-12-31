@@ -173,6 +173,18 @@ export interface VoteResult {
   secondEliminationId?: string | null;
 }
 
+/** The latest player removed by a vote, kept after the day ends so everyone can be told. */
+export interface VoteOut {
+  id: string;
+  round: number;
+  playerId: string;
+  /** Set when a Martyr died in place of this nominee. */
+  savedId: string | null;
+  alsoDied: string[];
+  live: number;
+  die: number;
+}
+
 export interface DayState {
   timerEndsAt: number | null;
   remainingMs: number;
@@ -215,7 +227,8 @@ export interface GameState {
   lovers: [string, string] | null;
   cultMembers: string[];
   amulet: AmuletState | null;
-  pendingVampireKill: { targetId: string; round: number } | null;
+  pendingVampireKill: { targetId: string; round: number; byIds?: string[] } | null;
+  lastVoteOut?: VoteOut | null;
   packVictimsNextNight: number;
   packBlockedNextNight: boolean;
   alphaConvertAvailable: boolean;

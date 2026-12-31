@@ -24,7 +24,7 @@ import {
   winningPlayerIds,
 } from '../game/helpers.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
-import { buildDawnSummary, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
+import { buildDawnSummary, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 import { voteWeightFor } from './moderator.js';
 
 function selfDisplayRole(player: GamePlayer, phase: Phase): string | null {
@@ -308,6 +308,7 @@ export function buildLobbyPlayerView(
     nightResult: null,
     day: null,
     pendingHunterShot: null,
+    voteOut: null,
     game: null,
     message: null,
   };
@@ -378,6 +379,7 @@ export function buildPlayerView(
     nightResult: buildNightResult(state, self),
     day: buildPlayerDay(state, self, now),
     pendingHunterShot: buildPendingHunterShot(state, self),
+    voteOut: buildVoteOut(state, 'public'),
     game: buildGameOver(state),
     message: null,
   };

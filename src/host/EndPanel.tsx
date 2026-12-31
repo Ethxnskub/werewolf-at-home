@@ -3,6 +3,8 @@ import { pick, winnerLabel } from '../i18n';
 import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { NextGamePanel } from './NextGamePanel';
+import { ReconnectRequests } from './ReconnectRequests';
 
 export function EndPanel({
   view,
@@ -14,6 +16,8 @@ export function EndPanel({
   send: (event: string, payload?: unknown) => Promise<void>;
 }) {
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
+  const roleTotal = Object.values(view.roleCounts).reduce((sum, n) => sum + n, 0);
+  const needsSetup = view.spectators.length > 0 || roleTotal !== players.length;
   return (
     <div className="host-grid">
       <EmberBurst winner={view.winner} />
@@ -36,13 +40,15 @@ export function EndPanel({
             {pick(lang, 'No players are left alive. Every seat is out.', 'ไม่มีผู้เล่นเหลืออยู่ ทุกที่นั่งออกจากเกมแล้ว')}
           </p>
         )}
-        <div>
+        {!needsSetup && (
           <button type="button" className="btn btn-primary btn-lg" onClick={() => send('game.playAgain')}>
             {pick(lang, 'Play again', 'เล่นอีกครั้ง')}
             <Icon name="arrow-right" size={18} className="arrow" />
           </button>
-        </div>
+        )}
       </section>
+      <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
+      {needsSetup && <NextGamePanel view={view} lang={lang} send={send} />}
       <section className="panel">
         <div className="panel-head">
           <h2>{pick(lang, 'Roles', 'บทบาททั้งหมด')}</h2>

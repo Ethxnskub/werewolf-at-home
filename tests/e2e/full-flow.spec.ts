@@ -53,9 +53,7 @@ test('host creates a room, players join, spectator watches and refreshes keep st
   await watcher.fill('#join-code', room.code);
   await watcher.fill('#join-name', 'Watcher');
   await watcher.getByRole('button', { name: 'Enter the village' }).click();
-  await expect(watcher.getByText(/already started/i)).toBeVisible({ timeout: 15_000 });
-  await watcher.getByRole('button', { name: /Watch as spectator/ }).click();
-  await expect(watcher).toHaveURL(new RegExp(`/watch/${room.code}$`));
+  await expect(watcher).toHaveURL(new RegExp(`/watch/${room.code}$`), { timeout: 15_000 });
   await expect(watcher.getByText('Spectating')).toBeVisible({ timeout: 15_000 });
 
   await watcher.reload();
