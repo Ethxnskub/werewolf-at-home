@@ -76,7 +76,7 @@ test('moderator kicks a player, runs a night and a day vote in the browser', asy
   const eli = (await rejoined.json()) as { playerId: string; token: string };
   players[4] = { id: eli.playerId, name: 'Eli', token: eli.token };
   await host.reload();
-  await expect(host.getByText('5 players')).toBeVisible({ timeout: 15_000 });
+  await expect(host.getByText('5 players', { exact: true })).toBeVisible({ timeout: 15_000 });
 
   await host.getByRole('button', { name: 'Add Werewolf' }).first().click();
   await host.getByRole('button', { name: 'Fill remaining with Villagers' }).click();
