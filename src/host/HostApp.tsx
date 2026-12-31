@@ -13,6 +13,7 @@ import { LobbyPanel } from './LobbyPanel';
 import { ConsolePanel } from './ConsolePanel';
 import { EndPanel } from './EndPanel';
 import { EventLog } from './EventLog';
+import { PhaseTrack } from './PhaseTrack';
 import { VoicePanel } from './VoicePanel';
 
 export default function HostApp() {
@@ -159,6 +160,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   }, []);
   const socketRef = useRef<RoomSocket | null>(null);
   const [deathIds, setDeathIds] = useState<string[]>([]);
+  const serverDeathsRef = useRef('');
   const [overrideId, setOverrideId] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -220,7 +222,12 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
         }
         prevPhaseRef.current = nextPhase;
         setView(payload.view);
-        setDeathIds(payload.view.night?.resolved?.deaths ?? []);
+        // Any sync used to reset the list, dropping deaths the moderator was still editing.
+        const deaths = payload.view.night?.resolved?.deaths ?? [];
+        if (deaths.join() !== serverDeathsRef.current) {
+          serverDeathsRef.current = deaths.join();
+          setDeathIds(deaths);
+        }
       }
     });
     socket.on('auth.error', (payload: { error?: string }) => {
@@ -289,16 +296,12 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
             <span className="room-code-label">{pick(lang, 'Room code', 'รหัสห้อง')}</span>
             <span className="room-code-value">{view.roomCode ?? code}</span>
           </div>
-          <div className="room-meta-row">
-            <span className="pill">
-              {pick(lang, 'Round', 'รอบที่')} {view.round}
-            </span>
-          </div>
         </div>
+        <PhaseTrack phase={view.phase} round={view.round} lang={lang} />
         <div className="room-bar-actions">
           <button type="button" className="btn btn-ghost" onClick={() => navigate('/host')}>
             <Icon name="arrow-left" size={14} />
-            {pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
+            <span className="room-bar-back">{pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}</span>
           </button>
           <button
             type="button"
@@ -349,7 +352,10 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           setOverrideId={setOverrideId}
         />
       )}
-      <EventLog view={view} lang={lang} send={send} />
+      {/* During play the log sits beside the players, in ConsolePanel. */}
+      {(view.phase === 'ENDED' || (view.phase === 'LOBBY' && view.log.length > 0)) && (
+        <EventLog view={view} lang={lang} send={send} />
+      )}
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
     </main>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ApiError,
@@ -14,6 +14,7 @@ import {
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
+import { CodeInput } from '../components/CodeInput';
 import { ModeratorAccessCard } from '../components/ModeratorAccess';
 
 export function JoinScreen({
@@ -33,6 +34,10 @@ export function JoinScreen({
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState<{ field: 'code' | 'name'; text: string } | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  // A join link already carries the code, so only the name is left to type.
+  const hasLinkCode = initialCode.length === ROOM_CODE_LENGTH;
   const [notice, setNotice] = useState('');
   const [reconnect, setReconnect] = useState<{ code: string; name: string; requestId: string } | null>(null);
   const savedCodes = storage.listPlayerCodes();
@@ -90,17 +95,21 @@ export function JoinScreen({
     const roomCode = normalizeCode(code);
     const playerName = name.trim();
     if (roomCode.length !== ROOM_CODE_LENGTH) {
-      setError(
-        pick(lang, `Enter the ${ROOM_CODE_LENGTH}-digit room code.`, `กรอกรหัสห้อง ${ROOM_CODE_LENGTH} หลัก`)
-      );
+      setFieldError({
+        field: 'code',
+        text: pick(lang, `Enter the ${ROOM_CODE_LENGTH}-digit room code.`, `กรอกรหัสห้อง ${ROOM_CODE_LENGTH} หลัก`)
+      });
+      document.getElementById('room-code')?.focus();
       return;
     }
     if (!playerName) {
-      setError(pick(lang, 'Enter your name.', 'กรอกชื่อของคุณ'));
+      setFieldError({ field: 'name', text: pick(lang, 'Enter your name.', 'กรอกชื่อของคุณ') });
+      nameRef.current?.focus();
       return;
     }
     setBusy(true);
     setError('');
+    setFieldError(null);
     setNotice('');
     try {
       const res = await joinRoom(roomCode, playerName, lang);
@@ -165,45 +174,56 @@ export function JoinScreen({
         <div className="join-wrap">
           <section className="pl-card join-card">
             <h2 className="join-heading">{pick(lang, 'Join a game', 'เข้าร่วมเกม')}</h2>
-            <p className="muted">{pick(lang, 'Enter the room code from the moderator and your name.', 'กรอกรหัสห้องจากผู้ดำเนินเกมและชื่อของคุณ')}</p>
+            <p className="muted">
+              {hasLinkCode
+                ? pick(lang, 'Your room code is filled in. Add your name to take a seat.', 'กรอกรหัสห้องให้แล้ว ใส่ชื่อของคุณเพื่อเข้าร่วม')
+                : pick(lang, 'Ask the moderator for the 6-digit room code.', 'ขอรหัสห้อง 6 หลักจากผู้ดำเนินเกม')}
+            </p>
             <form onSubmit={submit} noValidate>
               <div className="field">
                 <label htmlFor="room-code">{pick(lang, 'Room code', 'รหัสห้อง')}</label>
-                <input
+                <CodeInput
                   id="room-code"
-                  className="input input-code"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  enterKeyHint="next"
-                  autoComplete="off"
-                  placeholder="000000"
-                  maxLength={ROOM_CODE_LENGTH}
+                  length={ROOM_CODE_LENGTH}
                   value={code}
-                  onChange={(e) => setCode(normalizeCode(e.target.value))}
+                  invalid={fieldError?.field === 'code'}
+                  describedBy={fieldError?.field === 'code' ? 'room-code-error' : undefined}
+                  onChange={(next) => {
+                    setCode(next);
+                    setFieldError(null);
+                  }}
+                  onComplete={() => nameRef.current?.focus()}
                 />
-                <input
-                  id="join-code"
-                  className="join-code-alias"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  value={code}
-                  onChange={(e) => setCode(normalizeCode(e.target.value))}
-                />
+                {fieldError?.field === 'code' && (
+                  <p className="field-error" id="room-code-error" role="alert">
+                    {fieldError.text}
+                  </p>
+                )}
               </div>
               <div className="field">
                 <label htmlFor="join-name">{pick(lang, 'Your name', 'ชื่อของคุณ')}</label>
                 <input
                   id="join-name"
+                  ref={nameRef}
                   className="input"
+                  autoFocus={hasLinkCode}
+                  aria-invalid={fieldError?.field === 'name' || undefined}
+                  aria-describedby={fieldError?.field === 'name' ? 'join-name-error' : undefined}
                   autoComplete="nickname"
                   enterKeyHint="go"
                   maxLength={24}
                   placeholder={pick(lang, 'The name the village knows you by', 'ชื่อที่ชาวบ้านเรียกคุณ')}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setFieldError(null);
+                  }}
                 />
+                {fieldError?.field === 'name' && (
+                  <p className="field-error" id="join-name-error" role="alert">
+                    {fieldError.text}
+                  </p>
+                )}
               </div>
               <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || Boolean(reconnect)}>
                 {busy ? pick(lang, 'Joining…', 'กำลังเข้าห้อง…') : pick(lang, 'Enter the village', 'เข้าร่วม')}

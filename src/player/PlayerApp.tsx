@@ -13,6 +13,8 @@ import { useVoice } from '../voice/useVoice';
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
 import { Lobby } from './Lobby';
+import { LeaveDialog } from './LeaveDialog';
+import { VillageRoster } from './VillageRoster';
 import { NightPanel, HunterPanel, OutPanel } from './NightPanel';
 import { DawnPanel } from './DawnPanel';
 import { DayPanel } from './DayPanel';
@@ -112,6 +114,7 @@ function PlayerRoom({
   const [phaseBanner, setPhaseBanner] = useState('');
   const [roleOpen, setRoleOpen] = useState(false);
   const [roleTab, setRoleTab] = useState<'card' | 'guide'>('card');
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [beat, setBeat] = useState<{ phase: PlayerView['phase']; key: number } | null>(null);
   const prevPhase = useRef<PlayerView['phase'] | null>(null);
   const aliveRef = useRef<boolean | null>(null);
@@ -320,19 +323,32 @@ function PlayerRoom({
         />
       )}
       <VoteOutReveal voteOut={voteOut.current} lang={lang} youId={view?.you.id} onClose={voteOut.dismiss} />
-      <header className="pl-header">
+      <header className="pl-header pl-header-room">
         <BrandMark />
+        <span className="room-chip">
+          <span className="room-chip-label">{pick(lang, 'Room', 'ห้อง')}</span> {code}
+        </span>
         <div className="pl-header-right">
-          <span className="room-chip">
-            <span className="room-chip-label">{pick(lang, 'Room', 'ห้อง')} </span>
-            {code}
-          </span>
           <LangToggle lang={lang} onChange={setLang} />
-          <button type="button" className="btn btn-sm btn-ghost" onClick={onLeave}>
-            {pick(lang, 'Leave', 'ออก')}
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost btn-icon"
+            aria-haspopup="dialog"
+            aria-label={pick(lang, 'Leave the room', 'ออกจากห้อง')}
+            title={pick(lang, 'Leave the room', 'ออกจากห้อง')}
+            onClick={() => setLeaveOpen(true)}
+          >
+            <Icon name="leave" size={18} />
           </button>
         </div>
       </header>
+      <LeaveDialog
+        open={leaveOpen}
+        code={code}
+        lang={lang}
+        onStay={() => setLeaveOpen(false)}
+        onLeave={onLeave}
+      />
       {phaseBanner && (
         <div className="phase-banner" key={phaseBanner} role="status" aria-live="polite">
           {phaseBanner}
@@ -395,12 +411,14 @@ function PlayerRoom({
                 <button
                   type="button"
                   className="pl-guide-button"
+                  aria-label={pick(lang, 'How to play', 'วิธีเล่น')}
+                  title={pick(lang, 'How to play', 'วิธีเล่น')}
                   onClick={() => {
                     setRoleTab('guide');
                     setRoleOpen(true);
                   }}
                 >
-                  <span>{pick(lang, 'How to play', 'วิธีเล่น')}</span>
+                  <Icon name="help" size={20} />
                 </button>
               </div>
             </div>
@@ -464,6 +482,10 @@ function PlayerRoom({
               {view.phase === 'DAWN_REVIEW' && <DawnPanel key={`dawn-${view.round}`} view={view} lang={lang} />}
               {(view.phase === 'DAY' || view.phase === 'VOTING') && (
                 <DayPanel key={`day-${view.phase}-${view.round}`} view={view} lang={lang} send={send} />
+              )}
+              {/* Players who are out get their own list in OutPanel. */}
+              {view.you.alive && ['DAWN_REVIEW', 'DAY', 'VOTING'].includes(view.phase) && (
+                <VillageRoster view={view} lang={lang} />
               )}
             </>
           )}

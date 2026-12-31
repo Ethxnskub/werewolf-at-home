@@ -130,6 +130,12 @@ const ICONS = {
       <path d="M12 8v4M12 16h.01" />
     </>
   ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.4-2.9 4M12 17h.01" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -182,7 +188,7 @@ export function BrandMark({ sub }: { sub?: string }) {
         <span className="brand-seal">
           <MoonMark size={18} />
         </span>
-        <span>Moonlit Village</span>
+        <span className="brand-name">Moonlit Village</span>
       </span>
       {sub ? <span className="brand-sub">{sub}</span> : null}
     </div>

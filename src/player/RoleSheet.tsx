@@ -65,11 +65,8 @@ export function RoleSheet({
 
   useEffect(() => {
     if (!open) setFlipped(false);
-    if (open) {
-      setTab(initialTab);
-      document.documentElement.lang = lang;
-    }
-  }, [open, lang, initialTab]);
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
 
   useEffect(() => {
     sendRef.current = send;
@@ -136,6 +133,7 @@ export function RoleSheet({
       closeLabel={pick(lang, 'Close', 'ปิด')}
       closeOnEscape={flipped || tab === 'guide'}
       closeOnBackdrop={false}
+      initialFocusRef={cardRef}
       className={`role-sheet ${view.phase === 'DEALING' ? 'is-dealing' : ''}`}
       maxWidth={420}
       maxHeight="calc(100dvh - 32px)"

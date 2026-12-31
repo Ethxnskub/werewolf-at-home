@@ -9,7 +9,7 @@ async function unlockModerator(request: import('@playwright/test').APIRequestCon
 
 async function joinAs(page: Page, code: string, name: string) {
   await page.goto('/join');
-  await page.fill('#join-code', code);
+  await page.fill('#room-code', code);
   await page.fill('#join-name', name);
   await page.getByRole('button', { name: 'Enter the village' }).click();
   await expect(page.getByText(/Lobby|Waiting|room/i).first()).toBeVisible();
@@ -50,7 +50,7 @@ test('host creates a room, players join, spectator watches and refreshes keep st
   const watcherContext = await browser.newContext();
   const watcher = await watcherContext.newPage();
   await watcher.goto('/join');
-  await watcher.fill('#join-code', room.code);
+  await watcher.fill('#room-code', room.code);
   await watcher.fill('#join-name', 'Watcher');
   await watcher.getByRole('button', { name: 'Enter the village' }).click();
   await expect(watcher).toHaveURL(new RegExp(`/watch/${room.code}$`), { timeout: 15_000 });

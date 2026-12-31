@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
 import { groupLogByRound, pick } from '../i18n';
 import { MoonMark } from '../components/ui';
@@ -7,16 +7,24 @@ import { EventTimeline } from '../components/EventTimeline';
 export function EventLog({
   view,
   lang,
-  send
+  send,
+  defaultOpen = false
 }: {
   view: ModeratorView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null);
   const log = view.log ?? [];
   const history = useMemo(() => view.history ?? [], [view.history]);
+  const logRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
+  useEffect(() => {
+    const el = logRef.current;
+    if (el && followRef.current) el.scrollTop = el.scrollHeight;
+  }, [open, log.length]);
   const nameOf = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
   const groups = groupLogByRound(log);
   const roundStarts = useMemo(() => {
@@ -75,7 +83,16 @@ export function EventLog({
           <p>{pick(lang, 'No events yet. Room actions will appear here as the game unfolds.', 'ยังไม่มีเหตุการณ์ การกระทำในห้องจะแสดงที่นี่ระหว่างเกม')}</p>
         </div>
       ) : (
-        <div className="game-log" tabIndex={0} aria-label={pick(lang, 'Scrollable event history by round', 'ประวัติเหตุการณ์เลื่อนได้ แบ่งตามรอบ')}>
+        <div
+          ref={logRef}
+          className="game-log"
+          tabIndex={0}
+          onScroll={(event) => {
+            const el = event.currentTarget;
+            followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          }}
+          aria-label={pick(lang, 'Scrollable event history by round', 'ประวัติเหตุการณ์เลื่อนได้ แบ่งตามรอบ')}
+        >
           <EventTimeline
             groups={groups}
             lang={lang}

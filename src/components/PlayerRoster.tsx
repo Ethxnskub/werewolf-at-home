@@ -76,7 +76,7 @@ export function PlayerRoster({
     <section className="nw-roster" aria-labelledby={`${uid}-title`}>
       <div className="nw-roster-head-row">
         <h3 id={`${uid}-title`} className="nw-roster-title">
-          {pick(lang, 'Players', 'ผู้เล่น')}
+          {pick(lang, 'Seating order', 'ลำดับที่นั่ง')}
         </h3>
         <div
           role="group"

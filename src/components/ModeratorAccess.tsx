@@ -155,7 +155,7 @@ export function ModeratorAccessCard({ lang, onUnlocked }: { lang: Language; onUn
             {pick(lang, 'Open the moderator console to set up the room.', 'เปิดคอนโซลผู้ดำเนินเกมเพื่อตั้งค่าห้อง')}
           </p>
         </div>
-        <button type="button" className="btn btn-primary btn-sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <button type="button" className="btn btn-sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           {pick(lang, 'Moderator access', 'สำหรับผู้ดำเนินเกม')}
         </button>
       </div>

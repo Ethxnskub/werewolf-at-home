@@ -4,7 +4,10 @@ import { pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
 import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
+import { roleDefinition } from '../../shared/roles';
+import { nightActionText } from './nightText';
 import { DayPanel } from './DayPanel';
+import { EventLog } from './EventLog';
 import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
 import { SpectatorsPanel, spectatorsWaiting } from './SpectatorsPanel';
@@ -48,6 +51,8 @@ export function ConsolePanel({
   const resolved = night?.resolved;
   const currentStep = night?.steps.find((step) => step.id === night.currentStepId) ?? null;
   const currentSubmitted = new Set((currentStep?.actions ?? []).map((a) => a.actorId));
+  const savedDeaths = resolved?.deaths ?? [];
+  const deathsChanged = deathIds.length !== savedDeaths.length || deathIds.some((id) => !savedDeaths.includes(id));
   const statusLabel = (status: string) =>
     status === 'done'
       ? pick(lang, 'Done', 'เสร็จแล้ว')
@@ -133,6 +138,111 @@ export function ConsolePanel({
               </button>
             </div>
           </RoleSeenPanel>
+        )}
+
+        {inNight && resolved && (
+          <section className="panel">
+            <div className="panel-head">
+              <h3>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h3>
+              <span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>
+            </div>
+            <div className="dawn-ready" role="status" aria-live="polite">
+              <span className="dawn-icon" aria-hidden="true">
+                <Icon name="sun" size={18} />
+              </span>
+              <div className="grow">
+                <strong>{pick(lang, 'Night complete. Dawn review', 'จบกลางคืนแล้ว ตรวจสอบรุ่งอรุณ')}</strong>
+                <p className="small muted">
+                  {night?.confirmed
+                    ? pick(lang, 'Dawn confirmed. Day phase is open.', 'ยืนยันรุ่งอรุณแล้ว เข้าสู่ช่วงกลางวัน')
+                    : pick(lang, 'Check the deaths, adjust if needed, then confirm to open the day.', 'ตรวจรายชื่อผู้เสียชีวิต ปรับแก้หากจำเป็น แล้วกดยืนยันเพื่อเริ่มกลางวัน')}
+                </p>
+              </div>
+            </div>
+            <div className="stack">
+              {dawn && (
+                <dl className="kv">
+                  <dt>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</dt>
+                  <dd>
+                    {dawn.deaths.length
+                      ? dawn.deaths
+                          .map((player) => {
+                            const role = lang === 'th' ? player.roleNameTh : player.roleNameEn;
+                            return role ? `${player.name} (${role})` : player.name;
+                          })
+                          .join(', ')
+                      : pick(lang, 'None', 'ไม่มี')}
+                  </dd>
+                  {dawn.silenced.length > 0 && (
+                    <>
+                      <dt>{pick(lang, 'Silenced today', 'ถูกปิดปากวันนี้')}</dt>
+                      <dd>{dawn.silenced.map((player) => player.name).join(', ')}</dd>
+                    </>
+                  )}
+                  {dawn.sentAway.length > 0 && (
+                    <>
+                      <dt>{pick(lang, 'Sent away today', 'ถูกส่งตัวออกไปวันนี้')}</dt>
+                      <dd>{dawn.sentAway.map((player) => player.name).join(', ')}</dd>
+                    </>
+                  )}
+                  {dawn.doubleElimination && (
+                    <>
+                      <dt>{pick(lang, 'Today', 'วันนี้')}</dt>
+                      <dd>{pick(lang, 'Two players can be eliminated today.', 'วันนี้สามารถคัดออกได้สองคน')}</dd>
+                    </>
+                  )}
+                </dl>
+              )}
+              {!night?.confirmed && (
+                <>
+                  <div>
+                    <p className="small muted" style={{ marginBottom: '4px' }}>
+                      {pick(lang, 'Adjust deaths (tap players):', 'ปรับรายชื่อผู้เสียชีวิต (แตะผู้เล่น):')}
+                    </p>
+                    <div className="row">
+                      {players
+                        .filter((p) => p.alive)
+                        .map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            className={`btn btn-sm ${deathIds.includes(p.id) ? 'btn-danger' : ''}`}
+                            aria-pressed={deathIds.includes(p.id)}
+                            onClick={() => toggleDeath(p.id)}
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                  {deathsChanged && (
+                    <p className="small" role="status">
+                      {pick(lang, 'Save your changes to the deaths before you open the day.', 'บันทึกรายชื่อที่แก้ไขก่อนเริ่มกลางวัน')}
+                    </p>
+                  )}
+                  <div className="row">
+                    {deathsChanged && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-lg"
+                        onClick={() => send('night.setDeaths', { deathIds })}
+                      >
+                        {pick(lang, 'Save deaths', 'บันทึกผู้เสียชีวิต')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={deathsChanged ? 'btn btn-lg' : 'btn btn-primary btn-lg'}
+                      disabled={deathsChanged}
+                      onClick={() => send('night.confirm')}
+                    >
+                      {pick(lang, 'Confirm and open day', 'ยืนยันและเริ่มกลางวัน')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
         )}
 
         {view.voteOut && <VoteOutSummary voteOut={view.voteOut} lang={lang} />}
@@ -244,7 +354,6 @@ export function ConsolePanel({
                         {statusLabel(step.status)}
                       </span>
                     </div>
-                    <div className="small muted">{lang === 'th' ? step.scriptTh : step.scriptEn}</div>
                     <div className="small">
                       {step.actorNames.length > 0
                         ? `${pick(lang, 'Actors', 'ผู้ทำแอ็กชัน')}: ${step.actorNames.join(', ')}`
@@ -253,28 +362,24 @@ export function ConsolePanel({
                         ? ` · ${step.submittedCount ?? 0}/${step.actorCount} ${pick(lang, 'submitted', 'ส่งแล้ว')}`
                         : ''}
                     </div>
-                    {step.legalTargetNames.length > 0 && (
-                      <div className="small muted">
-                        {pick(lang, 'Targets', 'เป้าหมาย')}: {step.legalTargetNames.join(', ')}
-                      </div>
-                    )}
                     {step.actions && step.actions.length > 0 && (
                       <ul className="stack" style={{ gap: '4px', marginTop: '4px' }}>
                         {step.actions.map((a, i) => (
                           <li key={i} className="small">
-                            {a.actorName ?? nameOf(a.actorId)} →{' '}
-                            {a.targetName ??
-                              (a.targetIds && a.targetIds.length > 0
-                                ? a.targetIds.map(nameOf).join(', ')
-                                : a.targetId
-                                  ? nameOf(a.targetId)
-                                  : '?')}
-                            {a.choice ? ` · ${a.choice}` : ''}
-                            {a.text ? ` · ${a.text}` : ''}
+                            {nightActionText(a, nameOf, lang)}
                           </li>
                         ))}
                       </ul>
                     )}
+                    <details className="step-details">
+                      <summary>{pick(lang, 'Script and targets', 'บทพูดและเป้าหมาย')}</summary>
+                      <p>{lang === 'th' ? step.scriptTh : step.scriptEn}</p>
+                      {step.legalTargetNames.length > 0 && (
+                        <p>
+                          {pick(lang, 'Targets', 'เป้าหมาย')}: {step.legalTargetNames.join(', ')}
+                        </p>
+                      )}
+                    </details>
                   </div>
                 </div>
               ))}
@@ -292,104 +397,6 @@ export function ConsolePanel({
                   {pick(lang, 'Open Dawn review', 'เปิดสรุปรุ่งอรุณ')}
                   <Icon name="arrow-right" size={16} className="arrow" />
                 </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {inNight && (
-          <section className="panel">
-            <div className="panel-head">
-              <h3>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h3>
-              {resolved && <span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>}
-            </div>
-            {resolved && (
-              <div className="dawn-ready" role="status" aria-live="polite">
-                <span className="dawn-icon" aria-hidden="true">
-                  <Icon name="sun" size={18} />
-                </span>
-                <div className="grow">
-                  <strong>{pick(lang, 'Night complete. Dawn review', 'จบกลางคืนแล้ว ตรวจสอบรุ่งอรุณ')}</strong>
-                  <p className="small muted">
-                    {night?.confirmed
-                      ? pick(lang, 'Dawn confirmed. Day phase is open.', 'ยืนยันรุ่งอรุณแล้ว เข้าสู่ช่วงกลางวัน')
-                      : pick(lang, 'Check the deaths, adjust if needed, then confirm to open the day.', 'ตรวจรายชื่อผู้เสียชีวิต ปรับแก้หากจำเป็น แล้วกดยืนยันเพื่อเริ่มกลางวัน')}
-                  </p>
-                </div>
-              </div>
-            )}
-            {!resolved ? (
-              <div className="empty">
-                <MoonMark size={20} />
-                <p>{pick(lang, 'Results appear after the last night step.', 'ผลจะแสดงหลังจบขั้นตอนกลางคืน')}</p>
-              </div>
-            ) : (
-              <div className="stack">
-                {dawn && (
-                  <dl className="kv">
-                    <dt>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</dt>
-                    <dd>
-                      {dawn.deaths.length
-                        ? dawn.deaths
-                            .map((player) => {
-                              const role = lang === 'th' ? player.roleNameTh : player.roleNameEn;
-                              return role ? `${player.name} (${role})` : player.name;
-                            })
-                            .join(', ')
-                        : pick(lang, 'None', 'ไม่มี')}
-                    </dd>
-                    {dawn.silenced.length > 0 && (
-                      <>
-                        <dt>{pick(lang, 'Silenced today', 'ถูกปิดปากวันนี้')}</dt>
-                        <dd>{dawn.silenced.map((player) => player.name).join(', ')}</dd>
-                      </>
-                    )}
-                    {dawn.sentAway.length > 0 && (
-                      <>
-                        <dt>{pick(lang, 'Sent away today', 'ถูกส่งตัวออกไปวันนี้')}</dt>
-                        <dd>{dawn.sentAway.map((player) => player.name).join(', ')}</dd>
-                      </>
-                    )}
-                    {dawn.doubleElimination && (
-                      <>
-                        <dt>{pick(lang, 'Today', 'วันนี้')}</dt>
-                        <dd>{pick(lang, 'Two players can be eliminated today.', 'วันนี้สามารถคัดออกได้สองคน')}</dd>
-                      </>
-                    )}
-                  </dl>
-                )}
-                {!night?.confirmed && (
-                  <>
-                    <div>
-                      <p className="small muted" style={{ marginBottom: '4px' }}>
-                        {pick(lang, 'Adjust deaths (tap players):', 'ปรับรายชื่อผู้เสียชีวิต (แตะผู้เล่น):')}
-                      </p>
-                      <div className="row">
-                        {players
-                          .filter((p) => p.alive)
-                          .map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={`btn btn-sm ${deathIds.includes(p.id) ? 'btn-danger' : ''}`}
-                              aria-pressed={deathIds.includes(p.id)}
-                              onClick={() => toggleDeath(p.id)}
-                            >
-                              {p.name}
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                    <div className="row">
-                      <button type="button" className="btn" onClick={() => send('night.setDeaths', { deathIds })}>
-                        {pick(lang, 'Save deaths', 'บันทึกผู้เสียชีวิต')}
-                      </button>
-                      <button type="button" className="btn btn-primary" onClick={() => send('night.confirm')}>
-                        {pick(lang, 'Confirm and open day', 'ยืนยันและเริ่มกลางวัน')}
-                      </button>
-                    </div>
-                  </>
-                )}
               </div>
             )}
           </section>
@@ -432,6 +439,8 @@ export function ConsolePanel({
             <p>{view.pendingVampireKill.targetName ?? nameOf(view.pendingVampireKill.targetId)}</p>
           </section>
         )}
+
+        <EventLog view={view} lang={lang} send={send} defaultOpen={window.matchMedia('(min-width: 961px)').matches} />
       </div>
 
       <div className="col">
@@ -447,12 +456,12 @@ export function ConsolePanel({
               {players.filter((p) => p.alive).length}/{players.length} {pick(lang, 'alive', 'มีชีวิต')}
             </span>
           </div>
-          <ul className="list">
+          <ul className="list player-list">
             {players.map((p) => (
-              <li key={p.id} className={`list-item ${p.alive ? '' : 'dead'}`}>
+              <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
                 <span className="seat">{p.seatNo}</span>
                 <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
-                <span className="grow name">
+                <span className="grow name" title={p.name}>
                   {p.name}
                   {!p.connected && (
                     <span className="small muted block">
@@ -465,11 +474,13 @@ export function ConsolePanel({
                   {!p.alive && <span className="pill pill-danger">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
                   {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
                   {p.roleNameEn && (
-                    <span className="pill">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}</span>
+                    <span className={`pill role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>
+                      {lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}
+                    </span>
                   )}
                   <button
                     type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
+                    className={`btn btn-sm btn-icon kick-btn ${confirmKick === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
                     aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
                     title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
                     onClick={() => askKick(p.id)}

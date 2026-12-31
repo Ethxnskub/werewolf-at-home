@@ -448,6 +448,7 @@ export const storage = {
   },
   setLang(lang: Language): void {
     safeSet(LANG_KEY, lang);
+    document.documentElement.lang = lang;
   },
   getModeratorToken(): string | null {
     const token = safeGet(MODERATOR_ACCESS_KEY);

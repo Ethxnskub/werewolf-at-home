@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { timerRemaining, type Language, type PlayerView } from '../api';
 import { pick } from '../i18n';
-import { MoonMark } from '../components/ui';
+import { Icon } from '../components/ui';
 import { RadioCards } from '../components/RadioCards';
 import { TimerRing } from '../components/TimerRing';
 
 export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Language; send: (event: string, payload?: unknown) => Promise<boolean> }) {
   const day = view.day;
   const [now, setNow] = useState(() => Date.now());
-  const [nominee, setNominee] = useState('');
+  const [selected, setSelected] = useState('');
   const [pending, setPending] = useState<'second' | 'live' | 'die' | 'nominate' | null>(null);
   const [actionError, setActionError] = useState('');
   useEffect(() => {
@@ -52,14 +52,37 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
   const targets = view.players.filter((p) => p.alive && p.id !== view.you.id && p.id !== nom?.nominee?.id);
   const nameOf = (id: string | undefined | null) => view.players.find((p) => p.id === id)?.name ?? id ?? '?';
 
+  const nominee = nom?.nominee?.name ?? '?';
+  const voting = Boolean(nom) && nom?.status !== 'nominated';
+  const title = !nom
+    ? pick(lang, 'Talk it over', 'พูดคุยกัน')
+    : voting
+      ? pick(lang, `Vote on ${nominee}`, `โหวต ${nominee}`)
+      : pick(lang, `${nominee} is nominated`, `${nominee} ถูกเสนอชื่อ`);
+  const subtitle = nom
+    ? [
+        nom.nominator && `${pick(lang, 'Nominated by', 'เสนอโดย')} ${nom.nominator.name}`,
+        nom.seconder && `${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconder.name}`
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : day.canNominate
+      ? pick(lang, 'When you suspect someone, put their name forward.', 'หากสงสัยใคร ให้เสนอชื่อผู้เล่นคนนั้น')
+      : pick(lang, 'Discuss with the village and wait for a nomination.', 'พูดคุยกับทุกคนในหมู่บ้านและรอการเสนอชื่อ');
+  const votesCast = nom?.votesCast ?? 0;
+  const eligible = Math.max(1, nom?.eligibleCount ?? 1);
+  const secondsToSecond = day.nominationDeadline ? Math.max(0, Math.ceil((day.nominationDeadline - now) / 1000)) : null;
+
+  const secondsLeft = secondsToSecond !== null && (
+    <span className="tabular"> {pick(lang, `${secondsToSecond}s left.`, `เหลือ ${secondsToSecond} วินาที`)}</span>
+  );
+
   return (
-    <section className="pl-card">
+    <section className="pl-card pl-day">
       <div className="pl-day-head">
         <div>
-          <p className="section-label">{pick(lang, 'Day phase', 'ช่วงกลางวัน')}</p>
-          <h2 className="pl-title">
-            {pick(lang, 'Day', 'กลางวัน')} {view.round}
-          </h2>
+          <h2 className="pl-title">{title}</h2>
+          {subtitle && <p className="muted small">{subtitle}</p>}
         </div>
         <TimerRing
           remainingMs={remaining ?? 0}
@@ -74,115 +97,114 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
       {view.you.isBanished && <p className="pl-banner warn">{pick(lang, 'You are banished and cannot vote.', 'คุณถูกเนรเทศและไม่สามารถโหวตได้')}</p>}
 
       {nom ? (
-        <div className="nom-card" style={{ marginTop: '16px' }}>
-          <div className="nom-head">
-            <div>
-              <p className="section-label">{pick(lang, 'Nomination', 'การเสนอชื่อ')}</p>
-              <p className="nom-name">{nom.nominee?.name ?? '?'}</p>
-              {(nom.nominator || nom.seconder) && (
-                <p className="muted small">
-                  {nom.nominator ? `${pick(lang, 'by', 'โดย')} ${nom.nominator.name}` : ''}
-                  {nom.seconder ? ` · ${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconder.name}` : ''}
-                </p>
-              )}
-            </div>
-            <div className="nom-meta-pills">
-              {nom.eligibleCount !== undefined && (
-                <span
-                  className={`pill vote-progress ${
-                    nom.myVote && (nom.votesCast ?? 0) < nom.eligibleCount ? 'vote-progress-waiting' : ''
-                  }`}
-                >
-                  {nom.votesCast ?? 0}/{nom.eligibleCount} {pick(lang, 'votes cast', 'โหวตแล้ว')}
-                </span>
-              )}
-              {nom.myVote && (
-                <span className="pill pill-ok">
-                  {pick(lang, 'You voted', 'คุณโหวต')}: {nom.myVote === 'live' ? pick(lang, 'live', 'ให้อยู่') : pick(lang, 'die', 'ให้ตาย')}
-                </span>
-              )}
-            </div>
-          </div>
-          {nom.status === 'nominated' && day.canSecond && (
-            <button
-              type="button"
-              className="btn btn-primary btn-lg btn-block"
-              disabled={pending !== null}
-              onClick={() => void act('second', 'nomination.second')}
-            >
-              {pending === 'second'
-                ? pick(lang, 'Seconding…', 'กำลังรับรอง…')
-                : pick(lang, 'Second the nomination', 'รับรองการเสนอชื่อ')}
-            </button>
-          )}
-          {nom.status === 'nominated' && !day.canSecond && (
-            <p className="muted small">{pick(lang, 'Waiting for someone to second this nomination.', 'รอผู้รับรองการเสนอชื่อ')}</p>
-          )}
-          {(day.canVoteLive || day.canVoteDie) && !nom.myVote && (
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <>
+          {!voting && day.canSecond && (
+            <>
+              <p className="small">
+                {pick(lang, 'A second opens the vote for everyone.', 'เมื่อมีผู้รับรอง ทุกคนจะเริ่มโหวตได้')}
+                {secondsLeft}
+              </p>
               <button
                 type="button"
-                className="btn btn-primary btn-lg grow"
+                className="btn btn-primary btn-lg btn-block"
+                disabled={pending !== null}
+                onClick={() => void act('second', 'nomination.second')}
+              >
+                {pending === 'second'
+                  ? pick(lang, 'Seconding…', 'กำลังรับรอง…')
+                  : pick(lang, 'Second the nomination', 'รับรองการเสนอชื่อ')}
+              </button>
+            </>
+          )}
+          {!voting && !day.canSecond && (
+            <p className="pl-wait-line">
+              <span className="wait-dot" aria-hidden="true" />
+              <span>
+                {pick(lang, 'Waiting for someone to second this nomination.', 'รอผู้รับรองการเสนอชื่อ')}
+                {secondsLeft}
+              </span>
+            </p>
+          )}
+          {(day.canVoteLive || day.canVoteDie) && !nom.myVote && (
+            <div className="ballot" role="group" aria-label={title}>
+              <button
+                type="button"
+                className="ballot-choice"
+                data-choice="live"
                 disabled={pending !== null || !day.canVoteLive}
                 onClick={() => void act('live', 'vote.cast', { choice: 'live' })}
               >
-                {pending === 'live' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote live', 'โหวตให้อยู่')}
+                <Icon name="shield" size={24} />
+                <strong>{pending === 'live' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote live', 'โหวตให้อยู่')}</strong>
+                <span>{pick(lang, `${nominee} stays`, `${nominee} อยู่ต่อ`)}</span>
               </button>
               <button
                 type="button"
-                className="btn btn-danger btn-lg grow"
+                className="ballot-choice"
+                data-choice="die"
                 disabled={pending !== null || !day.canVoteDie}
                 onClick={() => void act('die', 'vote.cast', { choice: 'die' })}
               >
-                {pending === 'die' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote die', 'โหวตให้ตาย')}
+                <Icon name="leave" size={24} />
+                <strong>{pending === 'die' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote die', 'โหวตให้ตาย')}</strong>
+                <span>{pick(lang, `${nominee} is out`, `${nominee} ต้องออก`)}</span>
               </button>
             </div>
           )}
           {nom.myVote && (
-            <p className="pl-banner" role="status">
-              {pick(lang, 'You voted', 'คุณโหวต')}: {nom.myVote === 'live' ? pick(lang, 'live', 'ให้อยู่') : pick(lang, 'die', 'ให้ตาย')}
+            <p className="ballot-cast" data-choice={nom.myVote} role="status">
+              <Icon name="check" size={18} />
+              {nom.myVote === 'live'
+                ? pick(lang, 'You voted live', 'คุณโหวตให้อยู่')
+                : pick(lang, 'You voted die', 'คุณโหวตให้ตาย')}
             </p>
           )}
-        </div>
+          {voting && (
+            <div className="ballot-progress">
+              <span className="ballot-progress-track" aria-hidden="true">
+                <span style={{ transform: `scaleX(${Math.min(1, votesCast / eligible)})` }} />
+              </span>
+              <span className="small tabular">
+                {pick(lang, `${votesCast} of ${eligible} votes in`, `โหวตแล้ว ${votesCast} จาก ${eligible}`)}
+              </span>
+              <span className="muted small">
+                {pick(
+                  lang,
+                  'More than half must vote die. Not voting counts as live.',
+                  'ต้องมีเสียงโหวตให้ตายเกินครึ่ง หากไม่โหวตจะนับเป็นให้อยู่'
+                )}
+              </span>
+            </div>
+          )}
+        </>
       ) : day.canNominate ? (
-        <div className="stack" style={{ marginTop: '16px' }}>
-          <h3 className="pl-title" style={{ fontSize: 'var(--fs-lg)' }}>
-            {pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
-          </h3>
+        <>
           <RadioCards
             label={pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
             options={targets.map((p) => ({ id: p.id, label: p.name, icon: p.seatNo }))}
-            value={nominee ? [nominee] : []}
+            value={selected ? [selected] : []}
             disabled={pending === 'nominate'}
-            onChange={(id) => setNominee(nominee === id ? '' : id)}
+            onChange={(id) => setSelected(selected === id ? '' : id)}
           />
-          <p className="small muted">
-            {nominee
-              ? pick(lang, 'Tap the player again to undo your pick.', 'แตะผู้เล่นอีกครั้งเพื่อยกเลิกที่เลือก')
-              : pick(lang, 'Tap a player above, then confirm.', 'แตะผู้เล่นด้านบน แล้วกดยืนยัน')}
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary btn-lg btn-block"
-            disabled={!nominee || pending === 'nominate'}
-            onClick={async () => {
-              const ok = await act('nominate', 'nomination.make', { nomineeId: nominee });
-              if (ok) setNominee('');
-            }}
-          >
-            {pending === 'nominate'
-              ? pick(lang, 'Nominating…', 'กำลังเสนอชื่อ…')
-              : nominee
-                ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${targets.find((p) => p.id === nominee)?.name ?? ''}`.trim()
-                : pick(lang, 'Nominate', 'เสนอชื่อ')}
-          </button>
-        </div>
-      ) : (
-        <div className="empty" style={{ marginTop: '16px' }}>
-          <MoonMark size={20} />
-          <p>{pick(lang, 'Discuss with the village and wait for a nomination.', 'พูดคุยกับทุกคนในหมู่บ้านและรอการเสนอชื่อ')}</p>
-        </div>
-      )}
+          <div className="pl-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-lg grow"
+              disabled={!selected || pending === 'nominate'}
+              onClick={async () => {
+                const ok = await act('nominate', 'nomination.make', { nomineeId: selected });
+                if (ok) setSelected('');
+              }}
+            >
+              {pending === 'nominate'
+                ? pick(lang, 'Nominating…', 'กำลังเสนอชื่อ…')
+                : selected
+                  ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${targets.find((p) => p.id === selected)?.name ?? ''}`.trim()
+                  : pick(lang, 'Pick a player to nominate', 'เลือกผู้เล่นที่จะเสนอชื่อ')}
+            </button>
+          </div>
+        </>
+      ) : null}
 
       {actionError && (
         <p className="pl-banner warn nw-inline-error" role="alert">

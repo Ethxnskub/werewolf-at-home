@@ -233,7 +233,7 @@ export function LobbyPanel({
             <div className="empty">
               <MoonMark size={20} />
               <p>
-                {pick(lang, 'Waiting for players to join…', 'รอผู้เล่นเข้าห้อง…')}{' '}
+                {pick(lang, 'Waiting for players to join', 'รอผู้เล่นเข้าห้อง')}
                 <span className="wait-dots" aria-hidden="true">
                   <span />
                   <span />
@@ -283,7 +283,7 @@ export function LobbyPanel({
                   </button>
                   <button
                     type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
+                    className={`btn btn-sm btn-icon kick-btn ${confirmKick === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
                     aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
                     title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
                     onClick={() => askKick(p.id)}
@@ -389,7 +389,7 @@ export function LobbyPanel({
             {pick(lang, 'Fill remaining with Villagers', 'เติมชาวบ้านให้ครบ')}
           </button>
         </div>
-        {warnings.length > 0 && (
+        {warnings.length > 0 && playerCount >= 5 && total > 0 && (
           <div className="lineup-warning" role="status">
             <span className="lineup-warning-mark" aria-hidden="true">!</span>
             <span>{warnings.join(' ')}</span>

@@ -2566,19 +2566,6 @@ h2 {
   word-break: break-all;
 }
 
-.join-code-alias {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  border: 0;
-  opacity: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .timer-ring-progress {
     transition: none;
