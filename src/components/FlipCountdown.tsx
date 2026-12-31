@@ -31,8 +31,9 @@ function FlipUnit({ digit, paused }: { digit: string; paused: boolean }) {
 
   return (
     <span className="flip-unit">
-      <span className="flip-card flip-card__bottom">{displayDigit}</span>
-      <span className="flip-card flip-card__top">{isFlipping ? previousDigit : displayDigit}</span>
+      {/* The falling flap uncovers the new top half and lands on the old bottom half */}
+      <span className="flip-card flip-card__top">{displayDigit}</span>
+      <span className="flip-card flip-card__bottom">{isFlipping ? previousDigit : displayDigit}</span>
       <span
         className={isFlipping ? 'flipper is-flipping' : 'flipper'}
         onAnimationEnd={handleAnimationEnd}

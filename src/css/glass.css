@@ -209,6 +209,8 @@
 .flip-countdown {
   --flip-h: 48px;
   --flip-w: calc(var(--flip-h) * 0.72);
+  /* The font draws digits a little below the middle of their line. Whole pixels keep the halves joined */
+  --flip-lift: 2px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -264,7 +266,9 @@
 .flip-card__top,
 .flipper__top {
   top: 0;
-  align-items: flex-end;
+  align-items: flex-start;
+  /* Both halves hold the same full-height digit, so they meet at the hinge */
+  line-height: calc(var(--flip-h) - 2px - 2 * var(--flip-lift));
   border-bottom: 0;
   border-radius: var(--nw-radius-sm) var(--nw-radius-sm) 0 0;
   box-shadow: inset 0 1px 0 rgba(244, 239, 228, 0.08);
@@ -273,7 +277,8 @@
 .flip-card__bottom,
 .flipper__bottom {
   bottom: 0;
-  align-items: flex-start;
+  align-items: flex-end;
+  line-height: calc(var(--flip-h) - 2px + 2 * var(--flip-lift));
   border-top: 0;
   border-radius: 0 0 var(--nw-radius-sm) var(--nw-radius-sm);
 }
@@ -330,7 +335,7 @@
 
 .flip-sep {
   color: var(--nw-accent);
-  transform: translateY(-0.04em);
+  transform: translateY(-0.13em);
 }
 
 .flip-extra,
@@ -416,6 +421,7 @@
 @media (max-width: 640px) {
   .flip-countdown {
     --flip-h: 40px;
+    --flip-lift: 1px;
   }
 }
 
