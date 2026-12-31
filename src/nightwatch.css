@@ -2014,10 +2014,10 @@ h2 {
   font-size: 13px;
 }
 
-/* Restore the Watch House type: Palatino/Iowan serif headlines, IBM Plex Sans body */
+/* Alegreya is bundled so every phone at the table shows the same serif headlines */
 :root {
-  --font-body: 'IBM Plex Sans', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif Thai',
+  --font-body: 'IBM Plex Sans Variable', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Alegreya Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif Thai',
     'Noto Sans Thai', serif;
 }
 
