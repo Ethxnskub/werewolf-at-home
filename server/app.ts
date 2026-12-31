@@ -22,6 +22,7 @@ import {
   listSpectators,
   loadGameForRoom,
   markStalePlayersOffline,
+  pruneExpiredRooms,
   touchModerator,
   touchPlayerPresence,
   type RoomRecord,
@@ -35,7 +36,8 @@ import {
 import { buildSpectatorView } from './views/spectator.js';
 import { broadcastRoom, viewForAuth, type AuthCredentials, type SocketAuth } from './realtime.js';
 import { createActionDispatcher, tickRoom } from './socketHandlers.js';
-import { closeRoomForLeave } from './socketSupport.js';
+import { hasModeratorSocket } from './socketSupport.js';
+import { db, StorageNotConfiguredError } from './db.js';
 import { createPollCapture, createRequestSocket } from './httpTransport.js';
 import {
   createModeratorSession,
@@ -93,7 +95,7 @@ type ResolvedAuth =
 async function resolveTransportAuth(req: Request, code: string): Promise<ResolvedAuth> {
   if (!code) return { ok: false, status: 400, error: 'room_code_required' };
   const room = await getRoomByCode(code);
-  if (!room) return { ok: false, status: 404, error: 'not_found' };
+  if (!room || room.expiresAt <= Date.now()) return { ok: false, status: 404, error: 'not_found' };
   const credentials = readTransportCredentials(req);
 
   const moderatorSession =
@@ -131,20 +133,21 @@ async function resolveTransportAuth(req: Request, code: string): Promise<Resolve
   return { ok: false, status: 401, error: 'unauthorized' };
 }
 
-async function settlePresence(io: Server, auth: SocketAuth, room: RoomRecord): Promise<boolean> {
+async function touchPresence(auth: SocketAuth): Promise<void> {
   if (auth.role === 'moderator') {
-    await touchModerator(room.id);
-    return true;
-  }
-  const seenAt = await getModeratorSeenAt(room.id);
-  if (seenAt > 0 && Date.now() - seenAt > MODERATOR_GRACE_MS) {
-    await closeRoomForLeave(io, room.id, 'moderator_left');
-    return false;
-  }
-  if (auth.role === 'player' && auth.playerId) {
+    await touchModerator(auth.roomId);
+  } else if (auth.role === 'player' && auth.playerId) {
     await touchPlayerPresence(auth.playerId);
   }
-  return true;
+}
+
+/**
+ * An absent moderator never closes the room: a locked phone or a background tab
+ * also stops polling. Rooms end only on `room.leave` or when they expire.
+ */
+async function isModeratorAway(io: Server, auth: SocketAuth): Promise<boolean> {
+  if (auth.role === 'moderator' || hasModeratorSocket(io, auth.roomId)) return false;
+  return Date.now() - (await getModeratorSeenAt(auth.roomId)) > MODERATOR_GRACE_MS;
 }
 
 export function installApp(app: express.Express, io: Server): void {
@@ -172,9 +175,13 @@ export function installApp(app: express.Express, io: Server): void {
     })();
   };
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
-  });
+  app.get(
+    '/api/health',
+    route(async (_req, res) => {
+      await db.execute('SELECT 1');
+      res.json({ ok: true });
+    }),
+  );
 
   app.get(
     '/api/rooms/:code',
@@ -206,6 +213,8 @@ export function installApp(app: express.Express, io: Server): void {
     requireModerator,
     route(async (req, res) => {
       const body = (req.body ?? {}) as { revealOnDeath?: unknown; amuletOn?: unknown };
+      // Serverless instances have no background timer, so expired rooms are cleared here.
+      await pruneExpiredRooms().catch((error: unknown) => console.error(error));
       const { room } = await createRoom({
         revealOnDeath: body.revealOnDeath === undefined ? undefined : Boolean(body.revealOnDeath),
         amuletOn: body.amuletOn === undefined ? undefined : Boolean(body.amuletOn),
@@ -375,11 +384,7 @@ export function installApp(app: express.Express, io: Server): void {
         return;
       }
       const { auth } = resolved;
-      const alive = await settlePresence(io, auth, resolved.room);
-      if (!alive) {
-        res.status(404).json({ error: 'not_found', reason: 'room_closed' });
-        return;
-      }
+      await touchPresence(auth);
       const capture = createPollCapture();
       await tickRoom(capture.io, resolved.room.id);
       if (auth.role === 'moderator') {
@@ -395,7 +400,12 @@ export function installApp(app: express.Express, io: Server): void {
         res.status(404).json({ error: 'not_found', reason: 'room_closed' });
         return;
       }
-      res.json({ role: auth.role, view, events: capture.takeEvents() });
+      res.json({
+        role: auth.role,
+        view,
+        events: capture.takeEvents(),
+        moderatorAway: await isModeratorAway(io, auth),
+      });
     }),
   );
 
@@ -417,11 +427,7 @@ export function installApp(app: express.Express, io: Server): void {
       }
       const { auth } = resolved;
       const capture = createPollCapture();
-      const alive = await settlePresence(capture.io, auth, resolved.room);
-      if (!alive) {
-        res.status(404).json({ error: 'not_found', reason: 'room_closed', events: capture.takeEvents() });
-        return;
-      }
+      await touchPresence(auth);
       await tickRoom(capture.io, resolved.room.id);
       const socket = createRequestSocket(auth, `http:${randomUUID()}`, capture);
       const dispatch = createActionDispatcher(capture.io, socket);
@@ -436,23 +442,19 @@ export function installApp(app: express.Express, io: Server): void {
         res.json({ ack, events, closed: true, role: auth.role, view: null });
         return;
       }
-      const stillAlive = await settlePresence(capture.io, auth, roomAfter);
-      if (!stillAlive) {
-        res.json({
-          ack,
-          events: [...events, ...capture.takeEvents()],
-          closed: true,
-          role: auth.role,
-          view: null,
-        });
-        return;
-      }
       const view = await viewForAuth(auth, roomAfter, Date.now());
       if (!view && auth.role === 'player') {
         res.status(403).json({ error: 'player_removed', ack, events });
         return;
       }
-      res.json({ ack, events: [...events, ...capture.takeEvents()], closed: false, role: auth.role, view });
+      res.json({
+        ack,
+        events,
+        closed: false,
+        role: auth.role,
+        view,
+        moderatorAway: await isModeratorAway(io, auth),
+      });
     }),
   );
 
@@ -539,6 +541,10 @@ export function installApp(app: express.Express, io: Server): void {
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error(error);
     if (res.headersSent) return;
+    if (error instanceof StorageNotConfiguredError) {
+      res.status(503).json({ error: 'storage_not_configured' });
+      return;
+    }
     res.status(500).json({ error: 'internal_error' });
   });
 }

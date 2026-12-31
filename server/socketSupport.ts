@@ -136,10 +136,7 @@ export function emitPlayerDied(io: Server, state: GameState, playerIds: string[]
   emitSafe(io, state.roomId, 'player.died', { playerIds });
 }
 
-const MODERATOR_GRACE_MS = Number(process.env.MODERATOR_GRACE_MS ?? 15 * 1000);
-const moderatorGraceTimers = new Map<string, NodeJS.Timeout>();
-
-function hasModeratorSocket(io: Server, roomId: string): boolean {
+export function hasModeratorSocket(io: Server, roomId: string): boolean {
   for (const other of io.sockets.sockets.values()) {
     if (!other.connected) continue;
     const auth = readSocketAuth(other);
@@ -148,20 +145,11 @@ function hasModeratorSocket(io: Server, roomId: string): boolean {
   return false;
 }
 
-export function cancelModeratorGrace(roomId: string): void {
-  const timer = moderatorGraceTimers.get(roomId);
-  if (timer) {
-    clearTimeout(timer);
-    moderatorGraceTimers.delete(roomId);
-  }
-}
-
 export async function closeRoomForLeave(
   io: Server,
   roomId: string,
   reason = 'moderator_left',
 ): Promise<void> {
-  cancelModeratorGrace(roomId);
   const room = await getRoomById(roomId);
   emitSafe(io, roomId, 'room.closed', { reason, code: room?.code ?? null });
   if (room) await deleteRoom(roomId);
@@ -169,26 +157,6 @@ export async function closeRoomForLeave(
     const auth = readSocketAuth(other);
     if (auth && auth.roomId === roomId) other.leave(roomChannel(roomId));
   }
-}
-
-export async function scheduleModeratorGrace(io: Server, roomId: string): Promise<void> {
-  if (hasModeratorSocket(io, roomId)) return;
-  cancelModeratorGrace(roomId);
-  if (!(await getRoomById(roomId))) return;
-  const timer = setTimeout(() => {
-    moderatorGraceTimers.delete(roomId);
-    void (async () => {
-      try {
-        if (hasModeratorSocket(io, roomId)) return;
-        if (!(await getRoomById(roomId))) return;
-        await closeRoomForLeave(io, roomId);
-      } catch {
-        // Ignore grace cleanup failures.
-      }
-    })();
-  }, MODERATOR_GRACE_MS);
-  timer.unref?.();
-  moderatorGraceTimers.set(roomId, timer);
 }
 
 export async function markPlayerOnline(auth: SocketAuth): Promise<boolean> {

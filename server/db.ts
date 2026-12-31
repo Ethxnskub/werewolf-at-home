@@ -2,12 +2,26 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Client, InStatement, InValue, ResultSet } from '@libsql/client';
 
-const dataDir =
-  process.env.DATA_DIR ||
-  (process.env.VERCEL ? '/tmp/moonlit-village' : path.join(process.cwd(), 'data'));
+const dataDir = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+
+export class StorageNotConfiguredError extends Error {
+  constructor() {
+    super(
+      'No shared database is configured. Vercel instances do not share a disk, so rooms and ' +
+        'moderator sessions would vanish between requests. Set TURSO_DATABASE_URL and ' +
+        'TURSO_AUTH_TOKEN in the Vercel project settings, then redeploy.',
+    );
+    this.name = 'StorageNotConfiguredError';
+  }
+}
+
+function isVercelDeployment(): boolean {
+  return Boolean(process.env.VERCEL) && process.env.VERCEL_ENV !== 'development';
+}
 
 async function connect(): Promise<Client> {
   const remoteUrl = process.env.TURSO_DATABASE_URL;
+  if (!remoteUrl && isVercelDeployment()) throw new StorageNotConfiguredError();
   if (remoteUrl) {
     const { createClient } = await import('@libsql/client/web');
     return createClient({ url: remoteUrl, authToken: process.env.TURSO_AUTH_TOKEN });
@@ -26,7 +40,12 @@ let clientPromise: Promise<Client> | null = null;
 let schemaPromise: Promise<void> | null = null;
 
 function client(): Promise<Client> {
-  if (!clientPromise) clientPromise = connect();
+  if (!clientPromise) {
+    clientPromise = connect().catch((error: unknown) => {
+      clientPromise = null;
+      throw error;
+    });
+  }
   return clientPromise;
 }
 

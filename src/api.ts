@@ -124,6 +124,7 @@ interface StateResponse {
   role?: 'moderator' | 'player' | 'spectator';
   view?: unknown;
   events?: TransportEvent[];
+  moderatorAway?: boolean;
   error?: string;
   reason?: string;
 }
@@ -151,6 +152,7 @@ export class RoomSocket {
   private stopped = false;
   private firstResolved = false;
   private lastView = '';
+  private moderatorAway: boolean | null = null;
 
   constructor(private auth: SocketAuth) {
     // Defer the first poll by one tick: React StrictMode mounts, unmounts and
@@ -234,6 +236,7 @@ export class RoomSocket {
       this.emit('room.closed', { reason: 'closed' });
     } else {
       this.applyEvents(data.events);
+      this.applyPresence(data.moderatorAway);
       if (data.view && data.role) this.deliverView(data.role, data.view);
     }
     return data.ack && typeof data.ack === 'object' ? data.ack : { ok: true };
@@ -247,6 +250,12 @@ export class RoomSocket {
 
   private applyEvents(events: TransportEvent[] | undefined): void {
     for (const entry of events ?? []) this.emit(entry.event, entry.payload);
+  }
+
+  private applyPresence(away = false): void {
+    if (away === this.moderatorAway) return;
+    this.moderatorAway = away;
+    this.emit('moderator.presence', { away });
   }
 
   private deliverView(role: string, view: unknown): void {
@@ -328,6 +337,7 @@ export class RoomSocket {
       this.emit('connect');
     }
     this.applyEvents(data.events);
+    this.applyPresence(data.moderatorAway);
     if (data.view && data.role) this.deliverView(data.role, data.view);
     this.schedule();
   }
@@ -527,7 +537,7 @@ export function playerName(
 
 export function errorText(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
-    if (err.message === 'network') return fallback;
+    if (err.message === 'network' || err.message === 'storage_not_configured') return fallback;
     return err.message;
   }
   if (err instanceof Error) {

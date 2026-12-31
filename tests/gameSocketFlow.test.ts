@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { io as connectClient, type Socket } from 'socket.io-client';
+import { get, run } from '../server/db';
 import { httpServer } from '../server/index';
 
 interface JoinedPlayer {
@@ -254,6 +255,30 @@ describe('socket permissions and game flow', () => {
 
     player.close();
     moderator.close();
+  });
+
+  it('keeps the room when the moderator socket drops', async () => {
+    const { code, players } = await createRoomWithPlayers(1);
+    const awayFlag = async (): Promise<unknown> => {
+      const response = await fetch(`${baseUrl}/api/rooms/${code}/state`, {
+        headers: { 'x-player-token': players[0].token },
+      });
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { moderatorAway?: unknown }).moderatorAway;
+    };
+    const longAgo = Date.now() - 60 * 60 * 1000;
+    const moderator = await connect({ code, moderatorSession: moderatorToken });
+    await ack(moderator, 'client.sync');
+    await run('UPDATE rooms SET moderator_seen_at = ? WHERE code = ?', longAgo, code);
+    expect(await awayFlag()).toBe(false);
+
+    moderator.close();
+    await vi.waitFor(async () => {
+      const row = await get<{ seen: number }>('SELECT moderator_seen_at AS seen FROM rooms WHERE code = ?', code);
+      expect(Number(row?.seen)).toBeGreaterThan(longAgo);
+    });
+    await run('UPDATE rooms SET moderator_seen_at = ? WHERE code = ?', longAgo, code);
+    expect(await awayFlag()).toBe(true);
   });
 
   it('rejects a socket that presents a bad moderator session', async () => {

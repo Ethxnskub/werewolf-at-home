@@ -7,7 +7,6 @@ import { installApp } from './app.js';
 import { registerSocketHandlers } from './socketHandlers.js';
 import { pruneExpiredRooms } from './store.js';
 import { emitSafe } from './realtime.js';
-import { cancelModeratorGrace } from './socketSupport.js';
 
 const app = express();
 const httpServer = createHttpServer(app);
@@ -52,7 +51,6 @@ export async function startServer(): Promise<void> {
     void (async () => {
       try {
         for (const roomId of await pruneExpiredRooms()) {
-          cancelModeratorGrace(roomId);
           emitSafe(io, roomId, 'room.closed', { reason: 'expired' });
         }
       } catch {

@@ -6,13 +6,8 @@ import {
   type AuthCredentials,
   type SocketAuth,
 } from '../realtime.js';
-import {
-  cancelModeratorGrace,
-  markPlayerOnline,
-  reply,
-  scheduleModeratorGrace,
-} from '../socketSupport.js';
-import { setPlayerConnected } from '../store.js';
+import { markPlayerOnline, reply } from '../socketSupport.js';
+import { setPlayerConnected, touchModerator } from '../store.js';
 import type { HandlerContext } from './context.js';
 
 export function registerSessionHandlers({ io, socket, handle }: HandlerContext): void {
@@ -34,7 +29,6 @@ export function registerSessionHandlers({ io, socket, handle }: HandlerContext):
         return;
       }
     }
-    if (auth.role === 'moderator') cancelModeratorGrace(auth.roomId);
     const changed = await markPlayerOnline(auth);
     const sent = await sendStateSync(socket);
     if (!sent) {
@@ -50,7 +44,7 @@ export function registerSessionHandlers({ io, socket, handle }: HandlerContext):
       try {
         const auth = readSocketAuth(socket);
         if (auth && auth.role === 'moderator') {
-          await scheduleModeratorGrace(io, auth.roomId);
+          await touchModerator(auth.roomId);
           return;
         }
         if (!auth || auth.role !== 'player' || !auth.playerId) return;

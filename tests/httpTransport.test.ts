@@ -140,4 +140,47 @@ describe('HTTP polling transport', () => {
     const missing = await api('GET', `/api/rooms/${missingCode}/state`, { headers: moderatorHeaders });
     expect(missing.status).toBe(404);
   });
+
+  async function openRoom(): Promise<{ code: string; host: Record<string, string>; player: Record<string, string> }> {
+    const auth = await api('POST', '/api/moderator/auth', { body: { password: 'ModeratorNut' } });
+    const host = { 'x-moderator-session': String(auth.data?.token) };
+    const created = await api('POST', '/api/rooms', { headers: host, body: {} });
+    const code = String(created.data?.code);
+    const joined = await api('POST', `/api/rooms/${code}/join`, { body: { name: 'P1' } });
+    return { code, host, player: { 'x-player-token': String(joined.data?.token) } };
+  }
+
+  it('keeps the room open and flags the moderator as away when they stop checking in', async () => {
+    const { run } = await import('../server/db.js');
+    const { code, host, player } = await openRoom();
+    const state = (headers: Record<string, string>) => api('GET', `/api/rooms/${code}/state`, { headers });
+
+    expect((await state(player)).data?.moderatorAway).toBe(false);
+
+    await run('UPDATE rooms SET moderator_seen_at = ? WHERE code = ?', Date.now() - 60 * 60 * 1000, code);
+    const away = await state(player);
+    expect(away.status).toBe(200);
+    expect(away.data?.moderatorAway).toBe(true);
+    const action = await api('POST', `/api/rooms/${code}/action`, {
+      headers: player,
+      body: { event: 'client.sync' },
+    });
+    expect(action.data?.closed).toBe(false);
+    expect(action.data?.moderatorAway).toBe(true);
+
+    expect((await state(host)).status).toBe(200);
+    expect((await state(player)).data?.moderatorAway).toBe(false);
+  });
+
+  it('closes a room once it expires and clears it when the next room is created', async () => {
+    const { get, run } = await import('../server/db.js');
+    const { code, host, player } = await openRoom();
+    await run('UPDATE rooms SET expires_at = ? WHERE code = ?', Date.now() - 1, code);
+
+    expect((await api('GET', `/api/rooms/${code}/state`, { headers: player })).status).toBe(404);
+    expect((await api('GET', `/api/rooms/${code}/state`, { headers: host })).status).toBe(404);
+
+    expect((await api('POST', '/api/rooms', { headers: host, body: {} })).status).toBe(201);
+    expect(await get('SELECT id FROM rooms WHERE code = ?', code)).toBeUndefined();
+  });
 });

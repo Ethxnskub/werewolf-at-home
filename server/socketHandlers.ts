@@ -14,7 +14,6 @@ import {
   type AuthCredentials,
 } from './realtime.js';
 import {
-  cancelModeratorGrace,
   emitGameEndedIfNeeded,
   emitNightPromptIfNeeded,
   emitVoteResult,
@@ -108,7 +107,6 @@ export function registerSocketHandlers(io: Server): void {
     void (async () => {
       try {
         for (const roomId of await pruneExpiredRooms()) {
-          cancelModeratorGrace(roomId);
           emitSafe(io, roomId, 'room.closed', { reason: 'expired' });
         }
       } catch {
@@ -123,7 +121,6 @@ export function registerSocketHandlers(io: Server): void {
       const handshakeAuth = (socket.handshake.auth ?? {}) as AuthCredentials;
       const result = await authenticateSocket(socket, handshakeAuth);
       if (result.ok) {
-        if (result.auth.role === 'moderator') cancelModeratorGrace(result.auth.roomId);
         const changed = await markPlayerOnline(result.auth);
         await sendStateSync(socket);
         if (changed) await broadcastRoom(io, result.auth.roomId, socket.id);

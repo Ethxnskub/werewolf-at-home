@@ -34,6 +34,14 @@ export function ModeratorPasswordForm({
     } catch (err) {
       if (err instanceof ApiError && err.message === 'invalid_password') {
         setError(pick(lang, 'Incorrect password. Try again.', 'รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง'));
+      } else if (err instanceof ApiError && err.message === 'storage_not_configured') {
+        setError(
+          pick(
+            lang,
+            'This server has no database yet. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel, then redeploy.',
+            'เซิร์ฟเวอร์นี้ยังไม่มีฐานข้อมูล ตั้งค่า TURSO_DATABASE_URL และ TURSO_AUTH_TOKEN ใน Vercel แล้ว deploy ใหม่'
+          )
+        );
       } else {
         setError(errorText(err, pick(lang, 'Could not verify the password.', 'ตรวจสอบรหัสผ่านไม่สำเร็จ')));
       }

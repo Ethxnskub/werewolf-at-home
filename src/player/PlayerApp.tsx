@@ -101,6 +101,7 @@ function PlayerRoom({
 }) {
   const [view, setView] = useState<PlayerView | null>(null);
   const [online, setOnline] = useState(false);
+  const [hostAway, setHostAway] = useState(false);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -181,6 +182,7 @@ function PlayerRoom({
       toast.dismissKey('player');
     });
     socket.on('disconnect', () => setOnline(false));
+    socket.on('moderator.presence', (payload: { away: boolean }) => setHostAway(payload.away));
     socket.on('state.sync', (payload: { view?: PlayerView }) => {
       if (!payload?.view) return;
       const nextPhase = payload.view.phase;
@@ -324,6 +326,15 @@ function PlayerRoom({
       {!online && (
         <div className="pl-banner warn" role="status">
           {pick(lang, 'Connection lost. Reconnecting…', 'การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…')}
+        </div>
+      )}
+      {online && hostAway && (
+        <div className="pl-banner" role="status">
+          {pick(
+            lang,
+            'The host is away. The room stays open until they return.',
+            'ผู้ดำเนินเกมไม่อยู่ชั่วคราว ห้องยังเปิดอยู่จนกว่าจะกลับมา'
+          )}
         </div>
       )}
       {!view ? (

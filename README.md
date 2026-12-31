@@ -64,9 +64,23 @@ npm start
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP and Socket.IO port |
-| `DATA_DIR` | `./data` | Folder for the SQLite database |
+| `DATA_DIR` | `./data` | Folder for the local SQLite database, used when `TURSO_DATABASE_URL` is unset |
+| `TURSO_DATABASE_URL` | unset | URL of a shared Turso (libSQL) database. **Required on Vercel** |
+| `TURSO_AUTH_TOKEN` | unset | Auth token for that database |
 | `CORS_ORIGIN` | unset | Comma-separated origins allowed to connect from another host |
-| `MODERATOR_GRACE_MS` | `15000` | How long a disconnected moderator seat is held before release |
+| `MODERATOR_GRACE_MS` | `15000` | How long after the moderator's last check-in players see "The host is away". The room stays open |
+
+### Deploying to Vercel
+
+Vercel runs the API on several short-lived instances that do not share a disk, so the app needs a shared database there:
+
+1. Create a [Turso](https://turso.tech) database and an auth token for it.
+2. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` under **Settings > Environment Variables** in the Vercel project, for every environment you deploy (Production, and Preview if you use it).
+3. Redeploy, then open `/api/health`. `{"ok":true}` means the database is reachable.
+
+Without `TURSO_DATABASE_URL`, API calls that need the database return `503 storage_not_configured`.
+
+A room ends when the moderator chooses **Leave room** or deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
 
 ## Roles
 

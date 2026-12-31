@@ -35,6 +35,7 @@ export default function SpectatorApp() {
   const [missingCode, setMissingCode] = useState(code.length === ROOM_CODE_LENGTH ? '' : rawCode.slice(0, 12));
   const [view, setView] = useState<SpectatorView | null>(null);
   const [online, setOnline] = useState(false);
+  const [hostAway, setHostAway] = useState(false);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);
   const [, setError] = useState('');
@@ -98,6 +99,7 @@ export default function SpectatorApp() {
       setError('');
     });
     socket.on('disconnect', () => setOnline(false));
+    socket.on('moderator.presence', (payload: { away: boolean }) => setHostAway(payload.away));
     socket.on('state.sync', (payload: StateSyncPayload) => {
       if (payload.role !== 'spectator' || !payload.view) return;
       const next = payload.view as SpectatorView;
@@ -210,6 +212,15 @@ export default function SpectatorApp() {
         {!online && view && (
           <div className="pl-banner warn" role="status">
             {pick(lang, 'Connection lost. Reconnecting…', 'การเชื่อมต่อขาดหาย กำลังเชื่อมต่อใหม่…')}
+          </div>
+        )}
+        {online && hostAway && (
+          <div className="pl-banner" role="status">
+            {pick(
+              lang,
+              'The host is away. The room stays open until they return.',
+              'ผู้ดำเนินเกมไม่อยู่ชั่วคราว ห้องยังเปิดอยู่จนกว่าจะกลับมา'
+            )}
           </div>
         )}
         {phaseBanner && (
