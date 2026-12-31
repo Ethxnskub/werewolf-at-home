@@ -10,6 +10,7 @@ import {
   mapSpectator,
   normalizeLanguage,
 } from './common.js';
+import { clearAvatars } from './avatars.js';
 import type {
   PlayerRecord,
   PlayerRow,
@@ -322,6 +323,7 @@ export async function reorderPlayers(roomId: string, orderedIds: string[]): Prom
 export async function removePlayer(playerId: string, roomId: string): Promise<boolean> {
   const deleted = await run('DELETE FROM players WHERE id = ? AND room_id = ?', playerId, roomId);
   if (deleted === 0) return false;
+  await batch([clearAvatars(roomId, playerId)]);
   await run('DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', roomId, playerId);
   const remaining = await listPlayers(roomId);
   await batch(

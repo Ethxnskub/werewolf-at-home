@@ -1375,3 +1375,116 @@ h4,
     transition: none;
   }
 }
+
+/* ---------- Player pictures ---------- */
+.seat:has(> .photo),
+.nw-radio-icon:has(> .photo),
+.nw-roster-avatar:has(> .photo) {
+  position: relative;
+  padding: 0;
+  border-color: var(--nw-line-strong);
+  background: var(--nw-surface-3);
+}
+
+.seat:has(> .photo) {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  /* Takes no more room than a number circle, so names stay in line. */
+  margin: -3px;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.photo-seat {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--nw-surface-2);
+  border-radius: 999px;
+  background: var(--nw-heading);
+  color: var(--nw-accent-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.nw-radio-card[aria-checked='true'] .nw-radio-icon:has(> .photo) {
+  border-color: var(--nw-accent);
+  box-shadow: 0 0 0 2px var(--nw-accent);
+}
+
+.avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.join-card .avatar-picker {
+  margin-bottom: var(--sp-4);
+}
+
+.avatar-face {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--nw-line-strong);
+  border-radius: 50%;
+  background: var(--nw-surface-3);
+  color: var(--nw-heading);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avatar-face[data-busy] {
+  opacity: 0.6;
+}
+
+.avatar-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--nw-surface);
+  border-radius: 50%;
+  background: var(--nw-accent);
+  color: var(--nw-accent-ink);
+}
+
+.avatar-picker:has(.avatar-input:focus-visible) .avatar-face {
+  outline: 2px solid var(--nw-accent);
+  outline-offset: 3px;
+}
+
+.avatar-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -309,6 +309,7 @@ export function buildLobbyPlayerView(
       name: entry.name,
       seatNo: entry.seatNo,
       connected: entry.connected,
+      avatar: entry.avatar,
       alive: true,
     })),
     allies: [],
@@ -344,6 +345,7 @@ export function buildPlayerView(
       name: player.name,
       seatNo: player.seatNo,
       connected: record?.connected ?? player.connected,
+      avatar: record?.avatar ?? null,
       alive: player.alive,
     };
     const publicReveal =

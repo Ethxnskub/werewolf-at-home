@@ -119,6 +119,15 @@ export function fetchStats(auth: SocketAuth | null): Promise<StatsView> {
     : request<StatsView>('/api/stats', { headers: { 'x-moderator-session': storage.getModeratorToken() ?? '' } });
 }
 
+/** Null goes back to the initials. */
+export function saveAvatar(auth: SocketAuth, picture: string | null): Promise<{ avatar: string | null }> {
+  return request<{ avatar: string | null }>(`/api/rooms/${encodeURIComponent(auth.code)}/avatar`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...transportHeaders(auth) },
+    body: JSON.stringify({ picture })
+  });
+}
+
 export function deletePastGame(id: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/stats/games/${encodeURIComponent(id)}`, {
     method: 'DELETE',
@@ -416,6 +425,7 @@ export function emitAck<T extends AckResult = AckResult>(socket: RoomSocket | nu
 
 const LANG_KEY = 'moonlit.lang';
 const SOUND_KEY = 'moonlit.sound';
+const PICTURE_KEY = 'moonlit.picture';
 const HOST_PREFIX = 'moonlit.host.';
 const PLAYER_PREFIX = 'moonlit.player.';
 const SPECTATOR_PREFIX = 'moonlit.spectator.';
@@ -465,6 +475,14 @@ export const storage = {
   setLang(lang: Language): void {
     safeSet(LANG_KEY, lang);
     document.documentElement.lang = lang;
+  },
+  /** The player's picture, kept on this device for the next room. */
+  getPicture(): string | null {
+    return safeGet(PICTURE_KEY);
+  },
+  setPicture(picture: string | null): void {
+    if (picture) safeSet(PICTURE_KEY, picture);
+    else safeRemove(PICTURE_KEY);
   },
   getSound(): boolean {
     return safeGet(SOUND_KEY) !== 'off';

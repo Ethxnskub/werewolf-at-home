@@ -114,6 +114,8 @@ export interface ModeratorPlayerView {
   name: string;
   seatNo: number;
   connected: boolean;
+  /** Where the player's own picture is, for `/api/avatars/:id`. */
+  avatar?: string | null;
   voiceMuted: boolean;
   lastSeenAt?: number;
   language: Language;
@@ -272,6 +274,7 @@ export interface PlayerListEntryView {
   name: string;
   seatNo: number;
   connected: boolean;
+  avatar?: string | null;
   lastSeenAt?: number;
   alive: boolean;
   roleKey?: string | null;

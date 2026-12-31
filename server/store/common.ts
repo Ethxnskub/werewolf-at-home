@@ -29,6 +29,7 @@ export interface PlayerRecord {
   tokenHash: string;
   connected: boolean;
   voiceMuted: boolean;
+  avatar: string | null;
   language: Language;
   createdAt: number;
   lastSeenAt: number;
@@ -90,6 +91,7 @@ export interface PlayerRow {
   token_hash: string;
   connected: number;
   voice_muted: number;
+  avatar_id: string | null;
   language: string;
   created_at: number;
   last_seen_at: number;
@@ -159,6 +161,7 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     tokenHash: row.token_hash,
     connected: Boolean(row.connected),
     voiceMuted: Boolean(row.voice_muted),
+    avatar: row.avatar_id ?? null,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,

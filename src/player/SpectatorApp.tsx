@@ -14,6 +14,7 @@ import {
   type StateSyncPayload
 } from '../api';
 import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
+import { Seat } from '../components/Avatar';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { TimerRing } from '../components/TimerRing';
 import { VoteBars } from '../components/VoteBars';
@@ -408,7 +409,7 @@ export default function SpectatorApp() {
             <ul className="seat-grid">
               {view.players.map((player) => (
                 <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
-                  <span className="seat">{player.seatNo}</span>
+                  <Seat player={player} />
                   <span className="seat-tile-copy">
                     <span className="seat-tile-name">{player.name}</span>
                     {(player.roleNameEn || !player.alive) && (

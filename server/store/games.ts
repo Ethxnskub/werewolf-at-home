@@ -1,6 +1,7 @@
 import { all, batch, get, run } from '../db.js';
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from '../game/types.js';
+import { clearAvatars } from './avatars.js';
 import { clearGhostMessages } from './ghostChat.js';
 import { resultStatement } from './results.js';
 import type { GameRow, SnapshotRow, SnapshotSummary, Statement } from './common.js';
@@ -298,7 +299,7 @@ export async function deleteLatestSnapshot(gameId: string): Promise<void> {
 }
 
 export async function deleteRoom(roomId: string): Promise<void> {
-  await batch([clearGhostMessages(roomId), { sql: 'DELETE FROM rooms WHERE id = ?', args: [roomId] }]);
+  await batch([clearGhostMessages(roomId), clearAvatars(roomId), { sql: 'DELETE FROM rooms WHERE id = ?', args: [roomId] }]);
 }
 
 export async function hasSnapshot(gameId: string): Promise<boolean> {

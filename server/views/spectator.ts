@@ -35,6 +35,7 @@ export function buildSpectatorView(
       name: player.name,
       seatNo: player.seatNo,
       connected: record?.connected ?? player.connected,
+      avatar: record?.avatar ?? null,
       alive: player.alive,
     };
     if (seesAllRoles) {

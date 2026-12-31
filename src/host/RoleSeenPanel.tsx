@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Language, ModeratorView } from '../api';
+import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
 
@@ -32,7 +33,7 @@ export function RoleSeenPanel({
           const status = p.ready ? 'seen' : p.connected ? 'sent' : 'offline';
           return (
             <li key={p.id} className="role-seen-item" data-status={status}>
-              <span className="seat">{p.seatNo}</span>
+              <Seat player={p} />
               <span className="role-seen-name">{p.name}</span>
               <span className="role-seen-status">
                 <Icon name={status === 'seen' ? 'check' : 'clock'} size={14} />

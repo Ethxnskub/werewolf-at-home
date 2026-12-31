@@ -1,5 +1,6 @@
 import { roleDefinition } from '../../shared/roles';
 import type { Language, ModeratorView, SocketAuth } from '../api';
+import { Seat } from '../components/Avatar';
 import { pick, winnerLabel } from '../i18n';
 import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
@@ -79,7 +80,7 @@ export function EndPanel({
         <ul className="list player-list">
           {players.map((p) => (
             <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
-              <span className="seat">{p.seatNo}</span>
+              <Seat player={p} />
               <span className="grow name" title={p.name}>{p.name}</span>
               <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
               {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}

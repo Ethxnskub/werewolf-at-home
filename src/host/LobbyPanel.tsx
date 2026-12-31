@@ -169,6 +169,7 @@ export function LobbyPanel({
                 id: p.id,
                 name: p.name,
                 seatNo: p.seatNo,
+                avatar: p.avatar,
                 status: p.ready ? 'ready' : p.connected ? 'online' : 'offline',
                 detail: p.ready
                   ? pick(lang, 'Card revealed and ready to start', 'เปิดการ์ดแล้ว พร้อมเริ่ม')

@@ -14,6 +14,7 @@ function recordsFor(state: GameState): PlayerRecord[] {
     tokenHash: 'hash',
     connected: true,
     voiceMuted: false,
+    avatar: null,
     language: 'en',
     createdAt: 0,
     lastSeenAt: 0,

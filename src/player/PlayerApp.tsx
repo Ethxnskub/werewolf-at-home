@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView, type RoomSocket } from '../api';
+import { createRoomSocket, emitAck, errorText, normalizeCode, saveAvatar, storage, type Language, type PlayerView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, phaseWord, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { NotFoundPage } from '../components/StatusPage';
@@ -114,6 +114,15 @@ function PlayerRoom({
   const voteOut = useVoteOut(view?.voteOut);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   const voice = useVoice({ code, playerToken: token }, view?.voice);
+  // The picture chosen on this device follows its owner into every room.
+  const pictureTries = useRef(0);
+  const needsPicture = Boolean(view && !view.players.find((player) => player.id === view.you.id)?.avatar);
+  useEffect(() => {
+    const picture = needsPicture && pictureTries.current < 3 ? storage.getPicture() : null;
+    if (!picture) return;
+    pictureTries.current += 1;
+    saveAvatar({ code, playerToken: token }, picture).catch(() => undefined);
+  }, [needsPicture, code, token]);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -451,7 +460,12 @@ function PlayerRoom({
             <>
               {!view.you.alive && !view.nightPrompt && <OutPanel view={view} lang={lang} />}
               {view.pendingHunterShot?.canShoot && (
-                <HunterPanel targets={view.pendingHunterShot.legalTargets} lang={lang} send={send} />
+                <HunterPanel
+                  targets={view.pendingHunterShot.legalTargets.map((target) => ({
+                    ...target,
+                    avatar: view.players.find((player) => player.id === target.id)?.avatar
+                  }))}
+                  lang={lang} send={send} />
               )}
               <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
               {view.phase === 'DEALING' && (

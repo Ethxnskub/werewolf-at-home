@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { timerRemaining, type Language, type PlayerView } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { SeatContent } from '../components/Avatar';
 import { RadioCards } from '../components/RadioCards';
 import { TimerRing } from '../components/TimerRing';
 
@@ -181,7 +182,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         <>
           <RadioCards
             label={pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
-            options={targets.map((p) => ({ id: p.id, label: p.name, icon: p.seatNo }))}
+            options={targets.map((p) => ({ id: p.id, label: p.name, icon: <SeatContent seatNo={p.seatNo} avatar={p.avatar} /> }))}
             value={selected ? [selected] : []}
             disabled={pending === 'nominate'}
             onChange={(id) => setSelected(selected === id ? '' : id)}

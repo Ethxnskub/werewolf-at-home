@@ -90,6 +90,7 @@ const SCHEMA: InStatement[] = [
     token_hash TEXT NOT NULL,
     connected INTEGER NOT NULL DEFAULT 0,
     voice_muted INTEGER NOT NULL DEFAULT 0,
+    avatar_id TEXT,
     language TEXT NOT NULL DEFAULT 'en',
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
@@ -187,6 +188,12 @@ const SCHEMA: InStatement[] = [
     text TEXT NOT NULL,
     created_at INTEGER NOT NULL
   )`, args: [] },
+  { sql: `CREATE TABLE IF NOT EXISTS avatars (
+    id TEXT PRIMARY KEY,
+    room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    player_id TEXT NOT NULL,
+    data TEXT NOT NULL
+  )`, args: [] },
   // Outlives its room on purpose: this is the history across game nights.
   { sql: `CREATE TABLE IF NOT EXISTS game_results (
     id TEXT PRIMARY KEY,
@@ -199,6 +206,7 @@ const SCHEMA: InStatement[] = [
   )`, args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_rooms_expires ON rooms(expires_at)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_spectators_room ON spectators(room_id)', args: [] },
+  { sql: 'CREATE INDEX IF NOT EXISTS idx_avatars_room ON avatars(room_id, player_id)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_ghost_game ON ghost_messages(game_id, created_at)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_players_room ON players(room_id)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_games_room ON games(room_id)', args: [] },
@@ -213,6 +221,7 @@ const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
   { table: 'rooms', column: 'vote_seconds', definition: 'vote_seconds INTEGER NOT NULL DEFAULT 60' },
   { table: 'rooms', column: 'voice_on', definition: 'voice_on INTEGER NOT NULL DEFAULT 0' },
   { table: 'rooms', column: 'voice_applied', definition: "voice_applied TEXT NOT NULL DEFAULT ''" },
+  { table: 'players', column: 'avatar_id', definition: 'avatar_id TEXT' },
   { table: 'players', column: 'voice_muted', definition: 'voice_muted INTEGER NOT NULL DEFAULT 0' },
   { table: 'spectators', column: 'role_access', definition: "role_access TEXT NOT NULL DEFAULT 'pending'" },
   { table: 'games', column: 'version', definition: 'version INTEGER NOT NULL DEFAULT 0' },
@@ -301,6 +310,7 @@ export async function pruneExpiredRooms(maxAgeMs = ROOM_IDLE_TTL_MS): Promise<st
   await batch(
     rows.flatMap((row) => [
       { sql: 'DELETE FROM ghost_messages WHERE room_id = ?', args: [row.id] },
+      { sql: 'DELETE FROM avatars WHERE room_id = ?', args: [row.id] },
       { sql: 'DELETE FROM rooms WHERE id = ?', args: [row.id] },
     ]),
   );
