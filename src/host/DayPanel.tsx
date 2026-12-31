@@ -3,6 +3,7 @@ import { timerRemaining, type DayView, type Language, type ModeratorView } from 
 import { nominationStatusLabel, pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
 import { FlipCountdown } from '../components/FlipCountdown';
+import { Kbd, useShortcut } from '../components/Kbd';
 import { VoteBars } from '../components/VoteBars';
 
 export function DayPanel({
@@ -27,6 +28,8 @@ export function DayPanel({
   const eligible = Math.max(1, (nom?.eligibleVoters ?? []).length);
   const waiting = (nom?.eligibleVoters ?? []).filter((v) => !v.hasVoted).length;
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const togglePause = () => void send('day.pause', { paused: !day.paused });
+  useShortcut('P', togglePause);
   const askingToEnd = confirmEnd && Boolean(nom);
   const endDay = () => {
     // Ending the day closes an open nomination, so that one case asks first.
@@ -60,8 +63,9 @@ export function DayPanel({
         />
       </div>
       <div className="day-controls">
-        <button type="button" className="btn btn-sm" onClick={() => send('day.pause', { paused: !day.paused })}>
+        <button type="button" className="btn btn-sm" aria-keyshortcuts="P" onClick={togglePause}>
           {day.paused ? pick(lang, 'Resume', 'เล่นต่อ') : pick(lang, 'Pause', 'หยุดชั่วคราว')}
+          <Kbd>P</Kbd>
         </button>
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 60000 })}>
           +1 {pick(lang, 'min', 'นาที')}

@@ -32,6 +32,8 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | Voting | Nominated players are voted out; ties and special roles resolve in the engine |
 | Ended | Winners, full role reveal and stats; start a fresh room for another game |
 
+On a laptop, the moderator can press **N** to move the night on and **P** to pause or resume the day. On a phone, the console splits into tabs for the running phase, the players and the log. Tap the room code at any time to show a QR code the table can scan.
+
 A game seats 5 to 20 players. Room options include **Reveal role on death** and the **Amulet of Protection**, a one-time night-kill shield that a villager can pass on at night.
 
 ## Three screens, one story

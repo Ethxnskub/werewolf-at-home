@@ -15,12 +15,15 @@ export function GhostChat({
   chat,
   lang,
   youId,
-  send
+  send,
+  shown = true
 }: {
   chat: GhostChatView | null | undefined;
   lang: Language;
   youId?: string;
   send?: (event: string, payload?: unknown) => Promise<boolean>;
+  /** False while a phone tab hides the chat; it scrolls to the newest message when it returns. */
+  shown?: boolean;
 }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,7 +34,7 @@ export function GhostChat({
   useEffect(() => {
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [lastId]);
+  }, [lastId, shown]);
 
   if (!chat || (chat.access === 'read' && messages.length === 0)) return null;
 

@@ -246,6 +246,7 @@ h4,
 }
 
 @media (max-width: 370px) {
+  .pl-header-room .brand,
   .pl-header-room .room-chip-label {
     display: none;
   }
@@ -829,9 +830,17 @@ h4,
 
 /* The role list gives up height first, so Deal stays on screen. */
 
-/* The progress rail slides past its track; keep that out of the page width. */
-.night-control {
+/* These markers ride on a rail that slides past its track. Unclipped, that
+   widens the page, and a phone then lays the tab bar out below the screen. */
+.night-control,
+.balance {
   overflow-x: clip;
+}
+
+/* Room for the marker at both ends of the scale. */
+.balance {
+  margin-inline: -4px;
+  padding-inline: 4px;
 }
 
 /* A seat is one row: who, whether they are here, and what you can do. */
@@ -1294,7 +1303,269 @@ h4,
   color: var(--live);
 }
 
+/* ---------- Phone tabs for the moderator ---------- */
+
+.tab-bar {
+  display: none;
+}
+
+.kbd {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 961px) {
+  .kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: 5px;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    opacity: 0.75;
+  }
+}
+
+/* ---------- Invite ---------- */
+
+.room-code-button {
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--nw-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-code-button:hover {
+  background: var(--nw-surface-2);
+}
+
+.room-code-button:focus-visible,
+.nw-join-qr:focus-visible {
+  outline: 2px solid var(--nw-accent);
+  outline-offset: 2px;
+}
+
+.room-code-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-code-value .icon {
+  color: var(--nw-accent);
+}
+
+button.nw-join-qr {
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: zoom-in;
+}
+
+.invite-qr {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  border-radius: var(--nw-radius);
+  background: #f4f1e8;
+}
+
+.invite-qr .qr-code {
+  width: min(100%, 48dvh, 320px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+}
+
+.invite-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 16px 0;
+  text-align: center;
+}
+
+.invite-code strong {
+  color: var(--nw-heading);
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-actions .btn {
+  flex: 1 1 130px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.invite-url {
+  overflow-wrap: anywhere;
+  color: var(--nw-text);
+  user-select: all;
+}
+
+.result-details [role='tabpanel'] {
+  margin-top: 4px;
+}
+
+.result-details .game-log {
+  max-height: 60dvh;
+}
+
 @media (max-width: 960px) {
+  .tab-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--nw-line-strong);
+    background: rgba(14, 18, 22, 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  .tab-bar-pill {
+    position: absolute;
+    top: 6px;
+    left: 12px;
+    width: calc((100% - 24px) / var(--tabs));
+    height: 54px;
+    border-radius: var(--nw-radius);
+    background: var(--nw-accent-soft);
+    transform: translateX(calc(var(--tab) * 100%));
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  .tab-bar button {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    height: 54px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nw-radius);
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab-bar button[aria-current] {
+    color: var(--brass-light);
+  }
+
+  .tab-bar button:focus-visible {
+    outline: 2px solid var(--nw-accent);
+    outline-offset: -2px;
+  }
+
+  .tab-bar-icon {
+    position: relative;
+    display: grid;
+  }
+
+  .tab-bar-badge {
+    position: absolute;
+    top: -6px;
+    left: 13px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--nw-accent);
+    color: var(--nw-accent-ink);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .host-main:has(> .tab-bar) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  .host-main:has(> .tab-bar) .nw-toast-viewport {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  /* One section at a time. Every section stays mounted, so nothing typed is lost. */
+  .host-grid[data-tab='game'] > .col:last-child,
+  .host-grid[data-tab='game'] > .col > :is(.event-log, .ghost-chat),
+  .host-grid[data-tab='players']:not(.host-grid-lobby) > .col:first-child,
+  .host-grid[data-tab='log'] > .col:last-child,
+  .host-grid[data-tab='log'] > .col:first-child > :not(.event-log, .ghost-chat),
+  .host-grid-lobby[data-tab='players'] > .role-setup,
+  .host-grid-lobby[data-tab='players'] > .col > .room-settings,
+  .host-grid-lobby[data-tab='roles'] > .col,
+  .host-grid-lobby[data-tab='settings'] > .role-setup,
+  .host-grid-lobby[data-tab='settings'] > .col > :not(.room-settings) {
+    display: none !important;
+  }
+
+  /* The log has its own tab here, so there is nothing to fold away. */
+  .host-grid .event-log .panel-head .btn {
+    display: none;
+  }
+
+  .host-grid .event-log .game-log {
+    max-height: none;
+  }
+
+  /* The action that ends the vote stays above the tabs. */
+  .vote-resolve {
+    position: sticky;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    z-index: 3;
+    margin: 0 -16px -16px;
+    padding: 12px 16px 14px;
+    border-radius: 0 0 var(--nw-radius) var(--nw-radius);
+    background: linear-gradient(180deg, transparent, var(--nw-surface-2) 14px);
+  }
+
+  .host-grid .night-control-buttons {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  .host-grid-lobby .role-picks {
+    max-height: none;
+  }
+
+  .host-grid-lobby .lobby-actions {
+    position: sticky;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    z-index: 3;
+  }
+
   .host-grid-lobby {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1353,6 +1624,10 @@ h4,
     padding: 7px 9px;
   }
 
+  .nw-join-link {
+    display: none;
+  }
+
   .phase-track li:not([aria-current]) span {
     position: absolute;
     width: 1px;
@@ -1371,6 +1646,7 @@ h4,
 
   .code-cell,
   .ballot-choice,
+  .tab-bar-pill,
   .ballot-progress-track > span {
     transition: none;
   }
