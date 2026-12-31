@@ -265,10 +265,13 @@ export default function SpectatorApp() {
         )}
         <VoiceDock voice={voice} rules={view?.voice} lang={lang} hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')} />
         <section className="pl-statusbar">
-          <span className="pl-status-phase">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
-          <span className="pl-status-sub">
-            {pick(lang, `Round ${view?.round ?? 1}`, `รอบที่ ${view?.round ?? 1}`)} · {phaseWord(phase, lang)}
-          </span>
+          <div className="pl-status-text">
+            <span className="pl-status-phase">
+              {phaseWord(phase, lang)}
+              {view?.round && phase !== 'LOBBY' && !ended ? ` ${view.round}` : ''}
+            </span>
+            <span className="pl-status-sub">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
+          </div>
           {remaining !== null && (
             <TimerRing
               remainingMs={remaining}
@@ -314,23 +317,23 @@ export default function SpectatorApp() {
         )}
 
         {view && (phase === 'DAY' || phase === 'VOTING') && view.day && (
-          <section className="pl-card pl-night-turn">
-            <div className="pl-day-head">
-              <span className="eyebrow">{pick(lang, `Day ${view.round}`, `วันที่ ${view.round}`)}</span>
-            </div>
+          <section className="pl-card">
             {view.day.nomination ? (
-              <div className="nom-card">
-                <div className="nom-head">
-                  <strong className="nom-name">{view.day.nomination.nomineeName}</strong>
-                  <span className="muted">
-                    {pick(lang, 'nominated by', 'เสนอชื่อโดย')} {view.day.nomination.nominatorName}
-                  </span>
+              <>
+                <div>
+                  <h2 className="pl-title">
+                    {view.day.nomination.seconderName
+                      ? pick(lang, `Vote on ${view.day.nomination.nomineeName}`, `โหวต ${view.day.nomination.nomineeName}`)
+                      : pick(lang, `${view.day.nomination.nomineeName} is nominated`, `${view.day.nomination.nomineeName} ถูกเสนอชื่อ`)}
+                  </h2>
+                  <p className="small muted">
+                    {pick(lang, 'Nominated by', 'เสนอชื่อโดย')} {view.day.nomination.nominatorName}
+                    {' · '}
+                    {view.day.nomination.seconderName
+                      ? `${pick(lang, 'seconded by', 'รับรองโดย')} ${view.day.nomination.seconderName}`
+                      : pick(lang, 'waiting for a second', 'รอการรับรอง')}
+                  </p>
                 </div>
-                <p className="small muted">
-                  {view.day.nomination.seconderName
-                    ? `${pick(lang, 'Seconded by', 'รับรองโดย')} ${view.day.nomination.seconderName}`
-                    : pick(lang, 'Waiting for a second', 'รอการรับรอง')}
-                </p>
                 <VoteBars
                   live={view.day.nomination.live}
                   die={view.day.nomination.die}
@@ -338,9 +341,12 @@ export default function SpectatorApp() {
                   lang={lang}
                   voted={view.day.nomination.totalVotes}
                 />
-              </div>
+              </>
             ) : (
-              <p className="muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
+              <div>
+                <h2 className="pl-title">{pick(lang, 'The village is talking', 'หมู่บ้านกำลังพูดคุยกัน')}</h2>
+                <p className="small muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
+              </div>
             )}
             {view.day.endVote.votes > 0 && (
               <p className="small muted">
@@ -357,45 +363,6 @@ export default function SpectatorApp() {
                     : pick(lang, 'No one was removed', 'ไม่มีใครถูกขับออก')}
               </p>
             )}
-          </section>
-        )}
-
-        {view && (
-          <section className="pl-card">
-            <div className="pl-day-head">
-              <span className="eyebrow">{pick(lang, 'Players', 'ผู้เล่น')}</span>
-            </div>
-            {!ended && view.roleAccess !== 'approved' && (
-              <p className="small muted spectator-access" role="status">
-                {view.roleAccess === 'pending'
-                  ? pick(lang, 'Roles appear once the moderator approves you.', 'บทบาทจะแสดงเมื่อผู้ดำเนินเกมอนุมัติคุณ')
-                  : pick(lang, 'The moderator is keeping roles hidden from you.', 'ผู้ดำเนินเกมไม่เปิดเผยบทบาทให้คุณเห็น')}
-              </p>
-            )}
-            <ul className="pl-targets">
-              {view.players.map((player) => (
-                <li
-                  key={player.id}
-                  className={
-                    player.alive
-                      ? 'pl-target pl-target-readonly'
-                      : 'pl-target pl-target-readonly pl-target-dead'
-                  }
-                >
-                  <span className="pl-target-name">{player.name}</span>
-                  <span className="player-meta">
-                    <span className={`pill ${player.alive ? 'pill-ok' : 'pill-danger'}`}>
-                      {player.alive ? pick(lang, 'Alive', 'มีชีวิต') : pick(lang, 'Dead', 'เสียชีวิต')}
-                    </span>
-                    {player.roleNameEn && (
-                      <span className="pill">
-                        {lang === 'th' ? player.roleNameTh : player.roleNameEn}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
           </section>
         )}
 
@@ -417,6 +384,48 @@ export default function SpectatorApp() {
         )}
         {view?.game && (
           <Awards awards={view.game.awards} lang={lang} nameOf={(id) => view.players.find((p) => p.id === id)?.name ?? id} />
+        )}
+
+        {view && (
+          <section className="pl-card">
+            <div className="village-roster-head">
+              <h3>{pick(lang, 'The village', 'หมู่บ้าน')}</h3>
+              <span className="muted small tabular">
+                {pick(
+                  lang,
+                  `${view.players.filter((p) => p.alive).length} of ${view.players.length} alive`,
+                  `มีชีวิต ${view.players.filter((p) => p.alive).length} จาก ${view.players.length}`
+                )}
+              </span>
+            </div>
+            {!ended && view.roleAccess !== 'approved' && (
+              <p className="small muted spectator-access" role="status">
+                {view.roleAccess === 'pending'
+                  ? pick(lang, 'Roles appear once the moderator approves you.', 'บทบาทจะแสดงเมื่อผู้ดำเนินเกมอนุมัติคุณ')
+                  : pick(lang, 'The moderator is keeping roles hidden from you.', 'ผู้ดำเนินเกมไม่เปิดเผยบทบาทให้คุณเห็น')}
+              </p>
+            )}
+            <ul className="seat-grid">
+              {view.players.map((player) => (
+                <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
+                  <span className="seat">{player.seatNo}</span>
+                  <span className="seat-tile-copy">
+                    <span className="seat-tile-name">{player.name}</span>
+                    {(player.roleNameEn || !player.alive) && (
+                      <span className="seat-tile-note">
+                        {[
+                          lang === 'th' ? player.roleNameTh : player.roleNameEn,
+                          !player.alive && pick(lang, 'Dead', 'เสียชีวิต')
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />

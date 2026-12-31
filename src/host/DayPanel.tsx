@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { timerRemaining, type DayView, type Language, type ModeratorView } from '../api';
 import { nominationStatusLabel, pick } from '../i18n';
-import { MoonMark } from '../components/ui';
+import { Icon, MoonMark } from '../components/ui';
 import { FlipCountdown } from '../components/FlipCountdown';
 import { VoteBars } from '../components/VoteBars';
 
@@ -24,6 +25,19 @@ export function DayPanel({
   const live = Object.values(votes).filter((v) => v === 'live').length;
   const die = Object.values(votes).filter((v) => v === 'die').length;
   const eligible = Math.max(1, (nom?.eligibleVoters ?? []).length);
+  const waiting = (nom?.eligibleVoters ?? []).filter((v) => !v.hasVoted).length;
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const askingToEnd = confirmEnd && Boolean(nom);
+  const endDay = () => {
+    // Ending the day closes an open nomination, so that one case asks first.
+    if (nom && !askingToEnd) {
+      setConfirmEnd(true);
+      window.setTimeout(() => setConfirmEnd(false), 3500);
+      return;
+    }
+    setConfirmEnd(false);
+    void send('day.end');
+  };
 
   return (
     <section className="panel panel-day">
@@ -55,8 +69,8 @@ export function DayPanel({
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 300000 })}>
           +5 {pick(lang, 'min', 'นาที')}
         </button>
-        <button type="button" className="btn btn-sm btn-danger" onClick={() => send('day.end')}>
-          {pick(lang, 'End day', 'จบกลางวัน')}
+        <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} onClick={endDay}>
+          {askingToEnd ? pick(lang, 'End day during a nomination?', 'จบกลางวันทั้งที่มีการเสนอชื่อ?') : pick(lang, 'End day', 'จบกลางวัน')}
         </button>
       </div>
       {day.endVote.votes > 0 && (
@@ -83,15 +97,19 @@ export function DayPanel({
             <span className="pill pill-accent">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
           <VoteBars live={live} die={die} eligible={eligible} lang={lang} voted={live + die} />
-          {nom.eligibleVoters && (
-            <ul className="list">
+          {nom.status === 'voting' && nom.eligibleVoters && (
+            <ul className="voter-grid" aria-label={pick(lang, 'Who has voted', 'ใครโหวตแล้ว')}>
               {nom.eligibleVoters.map((v) => (
-                <li key={v.id} className="list-item">
-                  <span className="grow name">{v.name}</span>
-                  <span className="pill">
-                    {pick(lang, 'weight', 'น้ำหนัก')} {v.voteWeight}
-                  </span>
-                  <span className={`pill ${v.hasVoted ? 'pill-ok' : ''}`}>
+                <li key={v.id} className="voter" data-voted={v.hasVoted || undefined}>
+                  <Icon name={v.hasVoted ? 'check' : 'clock'} size={14} />
+                  <span className="voter-name">{v.name}</span>
+                  {v.voteWeight > 1 && (
+                    <span className="voter-weight">
+                      ×{v.voteWeight}
+                      <span className="sr-only"> {pick(lang, 'votes', 'เสียง')}</span>
+                    </span>
+                  )}
+                  <span className="sr-only">
                     {v.hasVoted ? pick(lang, 'Voted', 'โหวตแล้ว') : pick(lang, 'Waiting', 'รอ')}
                   </span>
                 </li>
@@ -99,7 +117,7 @@ export function DayPanel({
             </ul>
           )}
           {view.phase === 'VOTING' && nom.status === 'voting' && (
-            <div style={{ marginTop: '12px' }}>
+            <div className="vote-resolve">
               <button
                 type="button"
                 className="btn btn-primary btn-lg btn-block"
@@ -107,6 +125,15 @@ export function DayPanel({
               >
                 {pick(lang, 'Resolve vote', 'สรุปผลโหวต')}
               </button>
+              {waiting > 0 && (
+                <p className="small muted">
+                  {pick(
+                    lang,
+                    `${waiting} still to vote. A missing vote counts as live.`,
+                    `ยังไม่โหวต ${waiting} คน คนที่ไม่โหวตจะนับเป็นให้อยู่`
+                  )}
+                </p>
+              )}
             </div>
           )}
         </div>

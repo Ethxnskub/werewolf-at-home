@@ -464,6 +464,7 @@ export const storage = {
   },
   setLang(lang: Language): void {
     safeSet(LANG_KEY, lang);
+    document.documentElement.lang = lang;
   },
   getSound(): boolean {
     return safeGet(SOUND_KEY) !== 'off';

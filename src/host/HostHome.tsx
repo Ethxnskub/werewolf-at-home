@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, checkRoom, createRoom, createRoomSocket, emitAck, errorText, storage, type Language } from '../api';
 import { phaseWord, pick } from '../i18n';
-import { Icon, MoonMark } from '../components/ui';
+import { Icon } from '../components/ui';
 import { StatsButton } from '../components/StatsDialog';
 
 type SavedRoomStatus =
@@ -128,13 +128,6 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
     }
   };
 
-  const focusSetup = () => {
-    const setup = document.getElementById('session-setup');
-    setup?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const firstControl = setup?.querySelector<HTMLElement>('input, button');
-    firstControl?.focus({ preventScroll: true });
-  };
-
   return (
     <main className="home-grid nightwatch-home">
       <section className="nw-hero" aria-labelledby="nw-hero-title">
@@ -156,77 +149,18 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               'กำหนดบทบาท เรียกช่วงกลางคืน และนับคะแนนโหวตโดยไม่เสียเนื้อเรื่อง'
             )}
           </p>
-          <div className="nw-hero-actions">
-            <button type="button" className="btn btn-primary btn-lg nw-start-cta" onClick={focusSetup}>
-              {pick(lang, 'Start a session', 'เริ่มเซสชัน')}
-              <Icon name="arrow-right" size={18} className="arrow" />
-            </button>
-            <StatsButton auth={null} lang={lang} canDelete className="btn btn-lg" />
-            <span className="nw-hero-note">
-              {pick(lang, 'One screen for the whole night.', 'จอเดียวคุมได้ทั้งคืน')}
-            </span>
+          <div className="nw-hero-stats">
+            <StatsButton auth={null} lang={lang} canDelete />
           </div>
         </div>
 
-        <section className="nw-deck" aria-label={pick(lang, 'Tonight’s console modules', 'โมดูลคอนโซลของคืนนี้')}>
-          <div className="nw-deck-head">
-            <span className="nw-deck-title">{pick(lang, 'Tonight’s watch', 'กะคืนนี้')}</span>
-          </div>
-          <ol className="nw-modules">
-            <li className="nw-module">
-              <span className="nw-module-icon" aria-hidden="true">
-                <Icon name="clock" size={18} />
-              </span>
-              <span className="nw-module-copy">
-                <strong>{pick(lang, 'Night phase timer', 'ตัวจับเวลากลางคืน')}</strong>
-                <span>
-                  {pick(lang, '45-second wake windows keep every role moving.', 'ช่วงตื่น 45 วินาที ทำให้ทุกบทบาทเดินต่อได้')}
-                </span>
-              </span>
-              <span className="nw-module-key">01</span>
-            </li>
-            <li className="nw-module">
-              <span className="nw-module-icon" aria-hidden="true">
-                <Icon name="eye" size={18} />
-              </span>
-              <span className="nw-module-copy">
-                <strong>{pick(lang, 'Secret role handoff', 'ส่งบทบาทลับถึงมือ')}</strong>
-                <span>
-                  {pick(
-                    lang,
-                    'Cards stay face down until the owner taps the card.',
-                    'การ์ดคว่ำไว้จนกว่าเจ้าของจะแตะการ์ด'
-                  )}
-                </span>
-              </span>
-              <span className="nw-module-key">02</span>
-            </li>
-            <li className="nw-module">
-              <span className="nw-module-icon" aria-hidden="true">
-                <Icon name="vote" size={18} />
-              </span>
-              <span className="nw-module-copy">
-                <strong>{pick(lang, 'Vote ledger', 'สมุดโหวต')}</strong>
-                <span>
-                  {pick(
-                    lang,
-                    'Every nomination lands in one live count.',
-                    'ทุกการเสนอชื่อรวมอยู่ในคะแนนสดชุดเดียว'
-                  )}
-                </span>
-              </span>
-              <span className="nw-module-key">03</span>
-            </li>
-          </ol>
-        </section>
-      </section>
-
-      <div className="nw-workspace">
-        <section id="session-setup" className="panel setup-card nw-setup" aria-label={pick(lang, 'Room setup', 'ตั้งค่าห้อง')}>
+        <section className="panel setup-card nw-setup" aria-label={pick(lang, 'Room setup', 'ตั้งค่าห้อง')}>
           <div className="nw-card-head">
             <div>
-              <p className="section-label">{pick(lang, 'Room options', 'ตัวเลือกห้อง')}</p>
-              <h2>{pick(lang, 'Set up the next session', 'ตั้งค่าเซสชันถัดไป')}</h2>
+              <h2>{pick(lang, 'New room', 'ห้องใหม่')}</h2>
+              <p className="muted small">
+                {pick(lang, 'You can change both options in the lobby.', 'เปลี่ยนทั้งสองตัวเลือกได้ในห้องรอ')}
+              </p>
             </div>
           </div>
           <label className="switch-row">
@@ -280,90 +214,74 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
             </p>
           )}
         </section>
+      </section>
 
-        <aside className="home-aside nw-aside">
-          <section className="panel rooms-panel nw-rooms">
-            <div className="panel-head nw-card-head">
-              <div>
-                <p className="section-label">{pick(lang, 'Return to the table', 'กลับสู่โต๊ะ')}</p>
-                <h2>{pick(lang, 'Your rooms', 'ห้องของคุณ')}</h2>
-              </div>
-              {saved.length > 0 && <span className="pill">{saved.length}</span>}
-            </div>
-            {saved.length === 0 ? (
-              <div className="empty nw-empty">
-                <MoonMark size={20} />
-                <p>
-                  {pick(
-                    lang,
-                    'No saved rooms on this device yet. Create a room and you can jump back in from here.',
-                    'ยังไม่มีห้องที่บันทึกไว้ในเครื่องนี้ สร้างห้องแล้วกลับเข้าห้องจากที่นี่ได้เลย'
-                  )}
-                </p>
-              </div>
-            ) : (
-              <ul className="room-list">
-                {saved.map((roomCode) => {
-                  const status =
-                    roomStatus[roomCode] ??
-                    (storage.isHostRoomEnded(roomCode)
-                      ? { state: 'ended' as const }
-                      : { state: 'checking' as const });
-                  const meta =
-                    status.state === 'live'
-                      ? pick(
-                          lang,
-                          `${phaseWord(status.phase, lang)} · ${status.playerCount} ${status.playerCount === 1 ? 'player' : 'players'}`,
-                          `${phaseWord(status.phase, lang)} · ${status.playerCount} ผู้เล่น`
-                        )
-                      : status.state === 'ended'
-                        ? pick(lang, 'Room ended', 'ห้องสิ้นสุดแล้ว')
-                        : status.state === 'error'
-                          ? pick(lang, 'Could not check room', 'ตรวจสอบห้องไม่สำเร็จ')
-                          : pick(lang, 'Checking room…', 'กำลังตรวจสอบห้อง…');
-                  return (
-                    <li key={roomCode} className="room-item">
-                      <button type="button" className="room-row" onClick={() => navigate(`/host/${roomCode}`)}>
-                        <span className="room-code">{roomCode}</span>
-                        <span className={`room-meta room-status room-status-${status.state}`}>{meta}</span>
-                        <Icon name="chevron-right" className="room-arrow" />
-                      </button>
-                      <button
-                        type="button"
-                        className={
-                          confirmDelete === roomCode
-                            ? 'btn btn-sm btn-danger room-delete'
-                            : 'btn btn-sm btn-ghost btn-icon room-delete'
-                        }
-                        aria-label={
-                          confirmDelete === roomCode
-                            ? pick(lang, `Confirm delete room ${roomCode}`, `ยืนยันลบห้อง ${roomCode}`)
-                            : pick(lang, `Delete room ${roomCode}`, `ลบห้อง ${roomCode}`)
-                        }
-                        disabled={deleting === roomCode}
-                        onClick={() => {
-                          if (confirmDelete === roomCode) void removeRoom(roomCode);
-                          else setConfirmDelete(roomCode);
-                        }}
-                      >
-                        {confirmDelete === roomCode ? (
-                          pick(lang, 'Delete?', 'ลบ?')
-                        ) : (
-                          <Icon name="trash" />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <p className="small muted join-hint">
-              {pick(lang, 'Players join at', 'ผู้เล่นเข้าที่')}
-              <span className="url-chip">{window.location.origin}</span>
-            </p>
-          </section>
-        </aside>
-      </div>
+      {saved.length > 0 && (
+        <section className="panel rooms-panel nw-rooms">
+          <div className="panel-head nw-card-head">
+            <h2>{pick(lang, 'Your rooms', 'ห้องของคุณ')}</h2>
+            <span className="pill">{saved.length}</span>
+          </div>
+          <ul className="room-list">
+            {saved.map((roomCode) => {
+              const status =
+                roomStatus[roomCode] ??
+                (storage.isHostRoomEnded(roomCode)
+                  ? { state: 'ended' as const }
+                  : { state: 'checking' as const });
+              const meta =
+                status.state === 'live'
+                  ? pick(
+                      lang,
+                      `${phaseWord(status.phase, lang)} · ${status.playerCount} ${status.playerCount === 1 ? 'player' : 'players'}`,
+                      `${phaseWord(status.phase, lang)} · ${status.playerCount} ผู้เล่น`
+                    )
+                  : status.state === 'ended'
+                    ? pick(lang, 'Room ended', 'ห้องสิ้นสุดแล้ว')
+                    : status.state === 'error'
+                      ? pick(lang, 'Could not check room', 'ตรวจสอบห้องไม่สำเร็จ')
+                      : pick(lang, 'Checking room…', 'กำลังตรวจสอบห้อง…');
+              return (
+                <li key={roomCode} className="room-item">
+                  <button type="button" className="room-row" onClick={() => navigate(`/host/${roomCode}`)}>
+                    <span className="room-code">{roomCode}</span>
+                    <span className={`room-meta room-status room-status-${status.state}`}>{meta}</span>
+                    <Icon name="chevron-right" className="room-arrow" />
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      confirmDelete === roomCode
+                        ? 'btn btn-sm btn-danger room-delete'
+                        : 'btn btn-sm btn-ghost btn-icon room-delete'
+                    }
+                    aria-label={
+                      confirmDelete === roomCode
+                        ? pick(lang, `Confirm delete room ${roomCode}`, `ยืนยันลบห้อง ${roomCode}`)
+                        : pick(lang, `Delete room ${roomCode}`, `ลบห้อง ${roomCode}`)
+                    }
+                    disabled={deleting === roomCode}
+                    onClick={() => {
+                      if (confirmDelete === roomCode) void removeRoom(roomCode);
+                      else setConfirmDelete(roomCode);
+                    }}
+                  >
+                    {confirmDelete === roomCode ? (
+                      pick(lang, 'Delete?', 'ลบ?')
+                    ) : (
+                      <Icon name="trash" />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="small muted join-hint">
+            {pick(lang, 'Players join at', 'ผู้เล่นเข้าที่')}
+            <span className="url-chip">{window.location.origin}</span>
+          </p>
+        </section>
+      )}
     </main>
   );
 }

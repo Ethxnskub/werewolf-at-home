@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ROLE_DEFINITIONS } from '../../shared/roles';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
+import { LineupBar } from '../components/LineupBar';
 import { Icon } from '../components/ui';
 import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
@@ -151,6 +152,7 @@ export function NextGamePanel({
         <span className="section-label">{pick(lang, 'Roles in the next game', 'บทบาทในเกมถัดไป')}</span>
         {summarizeLineup(counts, lang).join(' / ')}
       </p>
+      <LineupBar counts={counts} seats={playerCount} lang={lang} />
       <BalanceMeter counts={counts} lang={lang} />
       {warnings.map((warning) => (
         <p key={warning} className="small muted">

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = path.join(__dirname, '..');
-const sheets = ['src/styles.css', 'src/town.css', 'src/overhaul.css', 'src/nightwatch.css', 'src/motion.css', 'src/css/glass.css', 'index.html'];
+const sheets = ['src/styles.css', 'src/town.css', 'src/overhaul.css', 'src/nightwatch.css', 'src/motion.css', 'src/css/glass.css', 'src/css/table.css', 'index.html'];
 const css = sheets.map((file) => fs.readFileSync(path.join(root, file), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Changing any of these moves other content, so the browser lays the page out again on every frame. */

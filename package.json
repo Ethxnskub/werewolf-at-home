@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters && tsc -p tsconfig.server.json --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "dependencies": {
+    "@fontsource-variable/alegreya": "^6.0.2",
     "@fontsource-variable/ibm-plex-sans": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/noto-sans-thai": "^5.3.1",
