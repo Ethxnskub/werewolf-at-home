@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError, checkRoom, createRoom, createRoomSocket, emitAck, errorText, storage, type Language } from '../api';
 import { phaseWord, pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
+import { StatsButton } from '../components/StatsDialog';
 
 type SavedRoomStatus =
   | { state: 'checking' }
@@ -160,6 +161,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               {pick(lang, 'Start a session', 'เริ่มเซสชัน')}
               <Icon name="arrow-right" size={18} className="arrow" />
             </button>
+            <StatsButton auth={null} lang={lang} canDelete className="btn btn-lg" />
             <span className="nw-hero-note">
               {pick(lang, 'One screen for the whole night.', 'จอเดียวคุมได้ทั้งคืน')}
             </span>

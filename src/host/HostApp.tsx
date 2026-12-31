@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, createRoomSocket, emitAck, errorText, fetchModeratorSession, storage, type Language, type ModeratorView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, pick } from '../i18n';
@@ -9,7 +9,9 @@ import { PhaseCurtain } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
 
 import { useRoleArt } from '../preload';
-import { useNominationSound } from '../sound';
+import { momentOf, useGameSounds } from '../sound';
+import { SoundToggle } from '../components/SoundToggle';
+import { GhostChat } from '../components/GhostChat';
 import { HostHome } from './HostHome';
 import { LobbyPanel } from './LobbyPanel';
 import { ConsolePanel } from './ConsolePanel';
@@ -127,7 +129,10 @@ export default function HostApp() {
       <header className="topbar">
         <h1 className="sr-only">{pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}</h1>
         <BrandMark sub={pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')} />
-        <LangToggle lang={lang} onChange={setLang} />
+        <div className="topbar-actions">
+          <SoundToggle lang={lang} />
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
       </header>
       {access === 'checking' ? (
         <main className="kicked-screen status-screen">
@@ -161,7 +166,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   }, []);
   const socketRef = useRef<RoomSocket | null>(null);
   useRoleArt(Object.keys(view?.roleCounts ?? {}));
-  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
+  useGameSounds(useMemo(() => momentOf(view), [view]));
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const [overrideId, setOverrideId] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -341,7 +346,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
       {view.phase === 'LOBBY' ? (
         <LobbyPanel view={view} lang={lang} send={send} />
       ) : view.phase === 'ENDED' ? (
-        <EndPanel view={view} lang={lang} send={send} />
+        <EndPanel view={view} lang={lang} send={send} auth={{ code, moderatorSession }} />
       ) : (
         <ConsolePanel
           view={view}
@@ -353,6 +358,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           setOverrideId={setOverrideId}
         />
       )}
+      <GhostChat chat={view.ghostChat} lang={lang} />
       <EventLog view={view} lang={lang} send={send} />
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
     </main>

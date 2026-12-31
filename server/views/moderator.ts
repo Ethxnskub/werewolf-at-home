@@ -1,3 +1,4 @@
+import { gameAwards } from '../game/awards.js';
 import type {
   ModeratorDayView,
   ModeratorNightActionView,
@@ -196,7 +197,8 @@ export function buildLobbyModeratorView(
     phase: 'LOBBY',
     round: 0,
     status: room.status,
-    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn },
+    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn, timers: room.timers },
+    awards: [],
     players: ordered.map((player) => ({
       id: player.id,
       name: player.name,
@@ -280,7 +282,9 @@ export function buildModeratorView(
     phase: state.phase,
     round: state.round,
     status: room.status,
-    settings: { ...state.settings },
+    // After a game the room's timers are the ones the next game will use.
+    settings: { ...state.settings, timers: state.phase === 'ENDED' ? room.timers : state.settings.timers },
+    awards: gameAwards(state),
     players: ordered.map((player) => {
       const record = recordMap.get(player.id);
       const names = roleDisplay(player.role);

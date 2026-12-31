@@ -136,3 +136,9 @@ export function loadLineup(playerCount: number): RoleCounts | null {
     return null;
   }
 }
+
+/** The strength of all chosen roles together: above zero helps the village. Null without any roles. */
+export function lineupBalance(counts: RoleCounts): number | null {
+  if (totalCount(counts) === 0) return null;
+  return Object.entries(counts).reduce((sum, [key, count]) => sum + (roleDefinition(key)?.value ?? 0) * count, 0);
+}

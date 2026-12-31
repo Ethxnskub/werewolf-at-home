@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { DEFAULT_TIMERS, type GameTimers } from '../../shared/timers.js';
 import { all, batch, get, run } from '../db.js';
 import { generateRoomCode, generateSecret, hashSecret, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
@@ -46,6 +47,7 @@ export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?:
     status: 'LOBBY',
     revealOnDeath: settings.revealOnDeath ?? true,
     amuletOn: settings.amuletOn ?? false,
+    timers: { ...DEFAULT_TIMERS },
     voiceOn: false,
     voiceApplied: '',
     createdAt: now,
@@ -66,18 +68,30 @@ export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?:
   return { room };
 }
 
+export interface RoomSettingsPatch {
+  revealOnDeath?: boolean;
+  amuletOn?: boolean;
+  timers?: Partial<GameTimers>;
+}
+
 export async function updateRoomSettings(
   roomId: string,
-  settings: { revealOnDeath?: boolean; amuletOn?: boolean },
+  settings: RoomSettingsPatch,
 ): Promise<RoomRecord | undefined> {
-  const current = await getRoomById(roomId);
-  if (!current) return undefined;
-  const revealOnDeath = settings.revealOnDeath ?? current.revealOnDeath;
-  const amuletOn = settings.amuletOn ?? current.amuletOn;
+  const flag = (value: boolean | undefined) => (value === undefined ? null : Number(value));
   await run(
-    'UPDATE rooms SET reveal_on_death = ?, amulet_on = ? WHERE id = ?',
-    revealOnDeath ? 1 : 0,
-    amuletOn ? 1 : 0,
+    `UPDATE rooms SET
+       reveal_on_death = COALESCE(?, reveal_on_death),
+       amulet_on = COALESCE(?, amulet_on),
+       day_seconds = COALESCE(?, day_seconds),
+       nomination_seconds = COALESCE(?, nomination_seconds),
+       vote_seconds = COALESCE(?, vote_seconds)
+     WHERE id = ?`,
+    flag(settings.revealOnDeath),
+    flag(settings.amuletOn),
+    settings.timers?.day ?? null,
+    settings.timers?.nomination ?? null,
+    settings.timers?.vote ?? null,
     roomId,
   );
   return getRoomById(roomId);

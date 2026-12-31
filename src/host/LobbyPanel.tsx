@@ -7,7 +7,10 @@ import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { toast } from '../components/Toast';
 import { kickNotice, lastSeenText } from './helpers';
+import { KickConfirm } from './KickConfirm';
 import { ReconnectRequests } from './ReconnectRequests';
+import { BalanceMeter, signed } from './BalanceMeter';
+import { TimerSettings } from './TimerSettings';
 import {
   lineupWarnings,
   lineupsForCount,
@@ -152,7 +155,7 @@ export function LobbyPanel({
       return;
     }
     setConfirmKick(playerId);
-    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
+    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 6000);
   };
 
   const changeCount = (roleKey: string, delta: number, maxCount: number) => {
@@ -261,37 +264,41 @@ export function LobbyPanel({
               onDragStart={setDragId}
               onDragEnd={() => setDragId(null)}
               onDropOn={dropOn}
-              renderActions={(p, index) => (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost btn-icon"
-                    aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                  >
-                    <Icon name="chevron-up" size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost btn-icon"
-                    aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
-                    disabled={index === players.length - 1}
-                    onClick={() => move(index, 1)}
-                  >
-                    <Icon name="chevron-down" size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
-                    aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
-                    title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                    onClick={() => askKick(p.id)}
-                  >
-                    {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
-                  </button>
-                </>
-              )}
+              renderActions={(p, index) =>
+                confirmKick === p.id ? (
+                  <KickConfirm name={p.name} lang={lang} onCancel={() => setConfirmKick(null)} onKick={() => askKick(p.id)} />
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost btn-icon"
+                      aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                    >
+                      <Icon name="chevron-up" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost btn-icon"
+                      aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
+                      disabled={index === players.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
+                      <Icon name="chevron-down" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger btn-icon kick-btn"
+                      aria-label={kickNotice(lang, false, p.name)}
+                      title={pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                      onClick={() => askKick(p.id)}
+                    >
+                      <Icon name="kick" size={14} />
+                    </button>
+                  </>
+                )
+              }
             />
           )}
         </section>
@@ -343,6 +350,7 @@ export function LobbyPanel({
                 <span className="switch-ui" aria-hidden="true" />
               </span>
             </label>
+            <TimerSettings settings={view.settings} lang={lang} send={send} />
           </div>
         </section>
       </div>
@@ -389,6 +397,7 @@ export function LobbyPanel({
             {pick(lang, 'Fill remaining with Villagers', 'เติมชาวบ้านให้ครบ')}
           </button>
         </div>
+        <BalanceMeter counts={counts} lang={lang} />
         {warnings.length > 0 && (
           <div className="lineup-warning" role="status">
             <span className="lineup-warning-mark" aria-hidden="true">!</span>
@@ -414,7 +423,12 @@ export function LobbyPanel({
                 <div key={role.key} className={`role-row ${count > 0 ? 'active' : ''}`}>
                   <div className="role-row-head">
                     <strong>{lang === 'th' ? role.th : role.en}</strong>
-                    <span className={`pill team-${role.team}`}>{teamLabel(role.team, lang)}</span>
+                    <span className="role-row-tags">
+                      <span className="small muted tabular" title={pick(lang, 'Strength for the village', 'น้ำหนักต่อฝ่ายชาวบ้าน')}>
+                        {signed(role.value)}
+                      </span>
+                      <span className={`pill team-${role.team}`}>{teamLabel(role.team, lang)}</span>
+                    </span>
                   </div>
                   <span className="muted small">{lang === 'th' ? role.descriptionTh : role.descriptionEn}</span>
                   <div className="stepper">

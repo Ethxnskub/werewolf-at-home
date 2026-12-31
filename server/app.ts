@@ -22,8 +22,10 @@ import {
   listSnapshots,
   listSpectators,
   loadGameForRoom,
+  loadStats,
   markStalePlayersOffline,
   pruneExpiredRooms,
+  removeResult,
   touchModerator,
   touchPlayerPresence,
   type RoomRecord,
@@ -213,6 +215,35 @@ export function installApp(app: express.Express, io: Server): void {
         started: Boolean(game),
         playerCount: players.length,
       });
+    }),
+  );
+
+  const sendStats = async (res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await loadStats());
+  };
+
+  app.get('/api/stats', requireModerator, route((_req, res) => sendStats(res)));
+
+  // Anyone seated in a room, or watching it, may see the group's leaderboard.
+  app.get(
+    '/api/rooms/:code/stats',
+    route(async (req, res) => {
+      const resolved = await resolveTransportAuth(req, normalizeCode(req.params.code));
+      if (!resolved.ok) {
+        res.status(resolved.status).json({ error: resolved.error });
+        return;
+      }
+      await sendStats(res);
+    }),
+  );
+
+  app.delete(
+    '/api/stats/games/:id',
+    requireModerator,
+    route(async (req, res) => {
+      if (await removeResult(req.params.id)) res.json({ ok: true });
+      else res.status(404).json({ error: 'not_found' });
     }),
   );
 

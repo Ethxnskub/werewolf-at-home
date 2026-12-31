@@ -3,6 +3,7 @@ import { ROLE_DEFINITIONS } from '../../shared/roles';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
 
 const MIN_PLAYERS = 5;
@@ -150,6 +151,7 @@ export function NextGamePanel({
         <span className="section-label">{pick(lang, 'Roles in the next game', 'บทบาทในเกมถัดไป')}</span>
         {summarizeLineup(counts, lang).join(' / ')}
       </p>
+      <BalanceMeter counts={counts} lang={lang} />
       {warnings.map((warning) => (
         <p key={warning} className="small muted">
           {warning}

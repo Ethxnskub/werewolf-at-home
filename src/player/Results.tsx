@@ -1,4 +1,5 @@
-import type { Language, PlayerView } from '../api';
+import type { ReactNode } from 'react';
+import type { Language, PlayerView, SocketAuth } from '../api';
 import {
   groupLogByRound,
   keyVotesFromLog,
@@ -11,6 +12,8 @@ import { MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { Awards } from '../components/Awards';
+import { StatsButton } from '../components/StatsDialog';
 import { roleDefinition } from '../../shared/roles';
 import { roleArt } from '../components/RoleCard';
 
@@ -23,7 +26,19 @@ function resultTeam(roleKey?: string | null): ResultTeam {
 }
 
 /** `hold` keeps the celebration back until the final vote has been announced. */
-export function Results({ view, lang, hold = false }: { view: PlayerView; lang: Language; hold?: boolean }) {
+export function Results({
+  view,
+  lang,
+  hold = false,
+  auth,
+  children
+}: {
+  view: PlayerView;
+  lang: Language;
+  hold?: boolean;
+  auth: SocketAuth;
+  children?: ReactNode;
+}) {
   const game = view.game;
   if (!game) return null;
   const winnerIds = new Set(game.winnerPlayerIds ?? []);
@@ -92,7 +107,10 @@ export function Results({ view, lang, hold = false }: { view: PlayerView; lang: 
             {won && <span className="pill pill-ok result-my-win">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
           </div>
         )}
+        <StatsButton auth={auth} lang={lang} />
       </section>
+      <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
+      {children}
       {keyVotes.length > 0 && (
         <section className="pl-card" aria-label={pick(lang, 'Key votes', 'ผลโหวตสำคัญ')}>
           <h3 className="section-label" style={{ marginBottom: '12px' }}>

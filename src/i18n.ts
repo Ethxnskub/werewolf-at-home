@@ -93,6 +93,7 @@ export function phaseBannerText(phase: string | undefined, lang: Language): stri
 }
 
 const ACTION_LABELS: Record<string, [string, string]> = {
+  'ghost.send': ['Send your message', 'ส่งข้อความ'],
   'night.action': ['Submit your night choice', 'ส่งตัวเลือกกลางคืน'],
   'player.ready': ['Mark your role as seen', 'ยืนยันว่าดูบทบาทแล้ว'],
   'nomination.make': ['Nominate a player', 'เสนอชื่อผู้เล่น'],

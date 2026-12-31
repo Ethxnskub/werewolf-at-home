@@ -2640,9 +2640,31 @@ h2 {
   min-height: 40px;
 }
 
-.kick-btn.kick-confirm {
-  width: auto;
-  padding: 0 12px;
+.kick-choice {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  gap: var(--sp-2);
+}
+
+.kick-choice .btn {
+  min-width: 92px;
+  min-height: 40px;
+}
+
+/* In the lobby cards the two buttons share the whole row */
+.nw-roster-actions:has(.kick-choice),
+.nw-roster-actions .kick-choice {
+  flex: 1;
+}
+
+.nw-roster-actions .kick-choice .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.nw-roster-actions:has(.kick-choice) + .nw-roster-drag {
+  display: none;
 }
 
 .toast-close {
@@ -2760,6 +2782,10 @@ h2 {
   .pl-guide-button,
   .pl-role-button,
   .nw-seg-item {
+    min-height: 44px;
+  }
+
+  .kick-choice .btn {
     min-height: 44px;
   }
 
@@ -4181,4 +4207,327 @@ h2 {
 .end-day-tally {
   margin: var(--sp-3) 0;
   color: var(--accent);
+}
+
+/* ---------- Game sounds switch ---------- */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.sound-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: var(--nw-radius-sm);
+  background: transparent;
+  color: var(--nw-muted);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease);
+}
+
+.sound-toggle[data-on] {
+  color: var(--nw-accent);
+}
+
+.sound-toggle:hover {
+  color: var(--nw-heading);
+}
+
+.sound-toggle:focus-visible {
+  outline: 2px solid var(--nw-accent);
+  outline-offset: -4px;
+}
+
+/* In a room, narrow phones need the space for the room code and the switches */
+@media (max-width: 480px) {
+  .pl-shell:not(:has(.join-gate)) .pl-header .brand-mark > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- Role setup balance ---------- */
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+}
+
+.balance-head,
+.balance-ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--sp-3);
+}
+
+.balance-head {
+  align-items: baseline;
+}
+
+.balance[data-fair] [role='status'] {
+  color: var(--nw-ok);
+}
+
+.balance-track {
+  position: relative;
+  height: 8px;
+  margin-inline: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(196, 87, 63, 0.75), var(--nw-surface-3) 42% 58%, rgba(127, 211, 161, 0.65));
+}
+
+.balance-track::before {
+  content: '';
+  position: absolute;
+  inset: -3px auto -3px 50%;
+  width: 1px;
+  background: var(--nw-muted);
+}
+
+.balance-rail {
+  position: absolute;
+  inset: 0;
+  transform: translateX(var(--at));
+  transition: transform 360ms var(--ease);
+}
+
+.balance-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--nw-surface);
+  border-radius: 50%;
+  background: var(--brass-light);
+  transform: translate(-50%, -50%);
+}
+
+.role-row-tags {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ---------- Timers ---------- */
+.timer-select {
+  flex: none;
+  width: 132px;
+}
+
+/* ---------- Awards ---------- */
+.awards-title {
+  margin: 0 0 var(--sp-3);
+}
+
+.awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.award {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius-sm);
+  background: var(--nw-surface-2);
+}
+
+.award-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--nw-accent-soft);
+  color: var(--nw-accent);
+}
+
+.award-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.award-copy strong {
+  color: var(--nw-heading);
+  font-size: 16px;
+}
+
+/* ---------- Ghost chat ---------- */
+.ghost-chat .panel-head .icon {
+  color: var(--nw-info);
+}
+
+.ghost-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 280px;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.ghost-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  max-width: 85%;
+}
+
+.ghost-message[data-mine] {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.ghost-text {
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--nw-surface-3);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ghost-message[data-mine] .ghost-text {
+  border-radius: 14px 14px 4px;
+  background: var(--nw-accent-soft);
+  color: var(--nw-heading);
+}
+
+.ghost-empty {
+  margin: var(--sp-3) 0 0;
+}
+
+.ghost-form {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.ghost-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Leaderboard and past games ---------- */
+.stats-dialog .nw-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* Switching tabs or loading must not make the dialog jump */
+.stats-body {
+  min-height: 300px;
+}
+
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-row,
+.past-game > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius-sm);
+  background: var(--nw-surface-2);
+}
+
+.stats-row[data-top] {
+  border-color: var(--nw-accent-line);
+}
+
+.stats-row[data-top] .seat {
+  color: var(--nw-accent);
+}
+
+.stats-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stats-wins {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.past-game > summary {
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.past-game > summary::-webkit-details-marker {
+  display: none;
+}
+
+.past-game > summary .icon {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.past-game[open] > summary .icon {
+  transform: rotate(180deg);
+}
+
+.past-game-players {
+  margin: var(--sp-2) 0;
+  padding: 0 var(--sp-3);
+  list-style: none;
+}
+
+.past-game-players li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 34px;
+  border-bottom: 1px solid var(--nw-line);
+}
+
+.past-game-players li > :nth-child(2) {
+  flex: 1;
+  text-align: right;
+}
+
+.past-game > p,
+.past-game > .btn {
+  margin: 0 var(--sp-3) var(--sp-2);
 }

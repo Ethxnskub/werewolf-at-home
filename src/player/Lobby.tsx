@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import type { Language, PlayerView } from '../api';
+import type { Language, PlayerView, SocketAuth } from '../api';
+import { StatsButton } from '../components/StatsDialog';
 import { pick } from '../i18n';
 
-export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
+export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; auth: SocketAuth }) {
   const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
   return (
     <section className="pl-card">
@@ -32,6 +33,7 @@ export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
       <p className="muted small" style={{ marginTop: '16px' }}>
         {pick(lang, 'The game starts when the moderator deals roles.', 'เกมจะเริ่มเมื่อผู้ดำเนินเกมแจกบทบาท')}
       </p>
+      <StatsButton auth={auth} lang={lang} className="btn btn-block" />
     </section>
   );
 }

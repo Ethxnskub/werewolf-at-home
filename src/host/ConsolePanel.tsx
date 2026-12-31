@@ -5,6 +5,7 @@ import { Icon, MoonMark } from '../components/ui';
 import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
 import { DayPanel } from './DayPanel';
+import { KickConfirm } from './KickConfirm';
 import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
 import { SpectatorsPanel, spectatorsWaiting } from './SpectatorsPanel';
@@ -81,7 +82,7 @@ export function ConsolePanel({
       return;
     }
     setConfirmKick(playerId);
-    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
+    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 6000);
   };
 
   const advanceNight = () => {
@@ -462,22 +463,26 @@ export function ConsolePanel({
                     </span>
                   )}
                 </span>
-                <span className="player-meta">
-                  {!p.alive && <span className="pill pill-danger">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
-                  {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
-                  {p.roleNameEn && (
-                    <span className="pill">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}</span>
-                  )}
-                  <button
-                    type="button"
-                    className={`btn btn-sm btn-danger btn-icon kick-btn ${confirmKick === p.id ? 'kick-confirm' : ''}`}
-                    aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
-                    title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                    onClick={() => askKick(p.id)}
-                  >
-                    {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
-                  </button>
-                </span>
+                {confirmKick === p.id ? (
+                  <KickConfirm name={p.name} lang={lang} onCancel={() => setConfirmKick(null)} onKick={() => askKick(p.id)} />
+                ) : (
+                  <span className="player-meta">
+                    {!p.alive && <span className="pill pill-danger">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
+                    {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
+                    {p.roleNameEn && (
+                      <span className="pill">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn : p.roleNameEn}</span>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-danger btn-icon kick-btn"
+                      aria-label={kickNotice(lang, false, p.name)}
+                      title={pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                      onClick={() => askKick(p.id)}
+                    >
+                      <Icon name="kick" size={14} />
+                    </button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

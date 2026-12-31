@@ -24,6 +24,7 @@ import {
   winningPlayerIds,
 } from '../game/helpers.js';
 import { endDayTally } from '../game/engine.js';
+import { gameAwards } from '../game/awards.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { buildDawnSummary, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 import { voteWeightFor } from './moderator.js';
@@ -252,6 +253,7 @@ export function buildGameOver(state: GameState): PlayerGameOverView | null {
     winnerPlayerIds: winningPlayerIds(state),
     endedReasonEn: state.endedReason,
     endedReasonTh: state.endedReasonTh,
+    awards: gameAwards(state),
     allRoles: seatOrder(state).map((player) => {
       const names = roleDisplay(player.role);
       return {

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { timerMs } from '../../shared/timers.js';
 import type { GamePlayer, GameState, VoteResult } from './types.js';
 import {
   addLog,
@@ -8,9 +9,6 @@ import {
   playerById,
 } from './helpers.js';
 import {
-  DAY_DURATION_MS,
-  NOMINATION_DURATION_MS,
-  VOTE_DURATION_MS,
   applyDeaths,
   beginNight,
   checkWinAndEnd,
@@ -45,7 +43,7 @@ export function nominate(state: GameState, actorId: string, nomineeId: string): 
     voteWeights: {},
     result: null,
   };
-  state.day.nominationDeadline = Date.now() + NOMINATION_DURATION_MS;
+  state.day.nominationDeadline = Date.now() + timerMs(state.settings, 'nomination');
   addLog(state, 'nomination.make', { actorId, nomineeId });
   return { ok: true };
 }
@@ -57,8 +55,8 @@ function resetDayForSecondElimination(state: GameState): void {
   state.day.nomination = null;
   state.day.nominationDeadline = null;
   state.day.voteDeadline = null;
-  state.day.timerEndsAt = Date.now() + DAY_DURATION_MS;
-  state.day.remainingMs = DAY_DURATION_MS;
+  state.day.timerEndsAt = Date.now() + timerMs(state.settings, 'day');
+  state.day.remainingMs = timerMs(state.settings, 'day');
   state.day.paused = false;
   state.day.endVotes = [];
   addLog(state, 'day.second', { round: state.round });
@@ -87,7 +85,7 @@ export function secondNomination(state: GameState, actorId: string): { ok: boole
   nomination.seconderId = actorId;
   nomination.status = 'voting';
   state.day.nominationDeadline = null;
-  state.day.voteDeadline = Date.now() + VOTE_DURATION_MS;
+  state.day.voteDeadline = Date.now() + timerMs(state.settings, 'vote');
   addLog(state, 'nomination.second', { actorId, nomineeId: nomination.nomineeId });
 
   if (state.pendingVampireKill && !state.day.vampireKillTriggered) {

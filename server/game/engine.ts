@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { roleDefinition } from '../../shared/roles.js';
+import { timerMs } from '../../shared/timers.js';
 import type {
   DayState,
   GamePlayer,
@@ -33,10 +34,6 @@ import {
   ensurePackTargets,
   submitAction,
 } from './night.js';
-
-export const DAY_DURATION_MS = 10 * 60 * 1000;
-export const VOTE_DURATION_MS = 60 * 1000;
-export const NOMINATION_DURATION_MS = 45 * 1000;
 
 export interface DealtPlayerInput {
   id: string;
@@ -248,8 +245,8 @@ export function makeDayState(doubleElimination: boolean, state: GameState): DayS
   const banished = state.players.find((player) => player.flags.banishedRound === state.round && player.alive);
   const silenced = state.players.find((player) => player.flags.silencedRound === state.round && player.alive);
   return {
-    timerEndsAt: Date.now() + DAY_DURATION_MS,
-    remainingMs: DAY_DURATION_MS,
+    timerEndsAt: Date.now() + timerMs(state.settings, 'day'),
+    remainingMs: timerMs(state.settings, 'day'),
     paused: false,
     nomination: null,
     nominationDeadline: null,

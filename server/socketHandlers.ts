@@ -23,6 +23,7 @@ import {
   reply,
   type AckFn,
 } from './socketSupport.js';
+import { registerChatHandlers } from './handlers/chatHandlers.js';
 import { registerDayHandlers } from './handlers/dayHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerLobbyHandlers } from './handlers/lobbyHandlers.js';
@@ -45,6 +46,7 @@ function collectHandlers(io: Server, socket: Socket): Map<string, HandlerFn> {
   registerNightHandlers(context);
   registerDayHandlers(context);
   registerVoiceHandlers(context);
+  registerChatHandlers(context);
   return handlers;
 }
 
