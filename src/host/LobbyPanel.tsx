@@ -6,7 +6,6 @@ import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { toast } from '../components/Toast';
 import { kickNotice, lastSeenText } from './helpers';
-import { KickConfirm } from './KickConfirm';
 import { ReconnectRequests } from './ReconnectRequests';
 import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
@@ -91,7 +90,7 @@ export function LobbyPanel({
       return;
     }
     setConfirmKick(playerId);
-    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 6000);
+    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
   };
 
   return (
@@ -181,41 +180,37 @@ export function LobbyPanel({
               onDragStart={setDragId}
               onDragEnd={() => setDragId(null)}
               onDropOn={dropOn}
-              renderActions={(p, index) =>
-                confirmKick === p.id ? (
-                  <KickConfirm name={p.name} lang={lang} onCancel={() => setConfirmKick(null)} onKick={() => askKick(p.id)} />
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
-                      aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
-                      disabled={index === 0}
-                      onClick={() => move(index, -1)}
-                    >
-                      <Icon name="chevron-up" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
-                      aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
-                      disabled={index === players.length - 1}
-                      onClick={() => move(index, 1)}
-                    >
-                      <Icon name="chevron-down" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-icon btn-ghost kick-btn"
-                      aria-label={kickNotice(lang, false, p.name)}
-                      title={pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                      onClick={() => askKick(p.id)}
-                    >
-                      <Icon name="kick" size={14} />
-                    </button>
-                  </>
-                )
-              }
+              renderActions={(p, index) => (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost btn-icon"
+                    aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                  >
+                    <Icon name="chevron-up" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost btn-icon"
+                    aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
+                    disabled={index === players.length - 1}
+                    onClick={() => move(index, 1)}
+                  >
+                    <Icon name="chevron-down" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm btn-icon kick-btn ${confirmKick === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
+                    aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
+                    title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                    onClick={() => askKick(p.id)}
+                  >
+                    {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
+                  </button>
+                </>
+              )}
             />
           )}
         </section>
