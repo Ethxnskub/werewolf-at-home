@@ -190,7 +190,7 @@ export function LobbyPanel({
             <div className="panel-head">
               <h3>{pick(lang, 'Room settings', 'ตั้งค่าห้อง')}</h3>
             </div>
-            <div>
+            <div className="settings-group">
               <label className="switch-row">
                 <span className="switch-copy">
                   <span id="lobby-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
@@ -231,6 +231,11 @@ export function LobbyPanel({
                   <span className="switch-ui" aria-hidden="true" />
                 </span>
               </label>
+            </div>
+            <div className="settings-section">
+              <span className="settings-label" aria-hidden="true">
+                {pick(lang, 'Timers', 'ตัวจับเวลา')}
+              </span>
               <TimerSettings settings={view.settings} lang={lang} send={send} />
             </div>
           </section>

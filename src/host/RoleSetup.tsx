@@ -122,7 +122,7 @@ export function RoleSetup({
           ? pick(lang, `Take out ${-missing} ${missing === -1 ? 'role' : 'roles'}`, `เอาออก ${-missing} บทบาท`)
           : warnings.length > 0
             ? warnings.join(' ')
-            : pick(lang, 'Every seat has a role', 'ทุกที่นั่งมีบทบาทแล้ว');
+            : '';
 
   return (
     <section className="panel role-setup">
@@ -145,9 +145,21 @@ export function RoleSetup({
         )}
       </div>
 
-      <div className="role-setup-status" data-state={canStart && warnings.length === 0 ? 'ready' : missing < 0 ? 'over' : undefined}>
+      <div
+        className="role-setup-status"
+        data-state={
+          playerCount === 0 && total === 0
+            ? 'empty'
+            : canStart && warnings.length === 0
+              ? 'ready'
+              : missing < 0
+                ? 'over'
+                : undefined
+        }
+      >
         <LineupBar counts={counts} seats={playerCount} lang={lang} />
-        <div className="role-setup-line">
+        {/* A full bar already says that every seat has a role, so the line goes when there is nothing to do. */}
+        <div className="role-setup-line" hidden={!status}>
           <span role="status">{status}</span>
           {canFill && (
             <button type="button" className="btn btn-sm" onClick={fillVillagers}>

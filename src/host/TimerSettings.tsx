@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DEFAULT_TIMERS, TIMER_CHOICES, type GameTimers } from '../../shared/timers';
 import type { GameSettings, Language } from '../api';
 import { pick } from '../i18n';
+import { Icon } from '../components/ui';
 
 export function durationText(seconds: number, lang: Language): string {
   const minutes = Math.floor(seconds / 60);
@@ -51,20 +52,27 @@ export function TimerSettings({
   };
 
   return (
-    <div className="timer-settings" role="group" aria-label={pick(lang, 'Timers', 'ตัวจับเวลา')}>
+    <div className="settings-group" role="group" aria-label={pick(lang, 'Timers', 'ตัวจับเวลา')}>
       {rows.map(({ key, label, hint }) => (
         <label key={key} className="switch-row">
           <span className="switch-copy">
             <span>{label}</span>
             <small>{hint}</small>
           </span>
-          <select className="input timer-select" value={picked[key] ?? saved[key]} onChange={(e) => void change(key, Number(e.target.value))}>
-            {TIMER_CHOICES[key].map((seconds) => (
-              <option key={seconds} value={seconds}>
-                {durationText(seconds, lang)}
-              </option>
-            ))}
-          </select>
+          <span className="timer-select">
+            {/* A select is as wide as its longest choice. This text sizes the box instead. */}
+            <span className="timer-value" aria-hidden="true">
+              {durationText(picked[key] ?? saved[key], lang)}
+            </span>
+            <select value={picked[key] ?? saved[key]} onChange={(e) => void change(key, Number(e.target.value))}>
+              {TIMER_CHOICES[key].map((seconds) => (
+                <option key={seconds} value={seconds}>
+                  {durationText(seconds, lang)}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-down" size={16} />
+          </span>
         </label>
       ))}
     </div>

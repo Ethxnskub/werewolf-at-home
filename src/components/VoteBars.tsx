@@ -137,14 +137,11 @@ export function VoteBars({
           reduced={reduced}
         />
       </ul>
-      <p className="vote-bars-meta" role="status" aria-live="polite">
-        <span>
-          {pick(lang, `Live ${live}, die ${die} of ${eligible} voters`, `อยู่ ${live} ตาย ${die} จากผู้โหวต ${eligible}`)}
-        </span>
-        {typeof voted === 'number' && (
-          <span>{pick(lang, `${voted} voted`, `โหวตแล้ว ${voted}`)}</span>
-        )}
-      </p>
+      {typeof voted === 'number' && (
+        <p className="vote-bars-meta" role="status" aria-live="polite">
+          {pick(lang, `${voted} of ${eligible} voted`, `โหวตแล้ว ${voted} จาก ${eligible}`)}
+        </p>
+      )}
     </div>
   );
 }

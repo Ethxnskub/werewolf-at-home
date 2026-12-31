@@ -27,7 +27,7 @@ test('moderator sets up and starts a game from a phone', async ({ browser, reque
 
   await tabs.getByRole('button', { name: /Roles/ }).click();
   await host.getByRole('button', { name: 'Classic 5' }).click();
-  await expect(host.getByText('Every seat has a role')).toBeVisible();
+  await expect(host.getByRole('button', { name: /Deal roles and start/ })).toBeEnabled();
   await expectPageFits(host);
 
   await tabs.getByRole('button', { name: 'Settings' }).click();

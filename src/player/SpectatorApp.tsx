@@ -38,6 +38,7 @@ export default function SpectatorApp() {
   const code = normalizeCode(rawCode);
   const session = code ? storage.getSpectatorSession(code) : null;
   const spectatorToken = session?.token ?? null;
+  const [lang, setLangState] = useState<Language>(() => storage.getLang());
   const [gate, setGate] = useState<'idle' | 'checking' | 'missing' | 'direct'>(
     session ? 'idle' : rawCode ? (code.length === ROOM_CODE_LENGTH ? 'checking' : 'missing') : 'idle'
   );
@@ -169,10 +170,9 @@ export default function SpectatorApp() {
     };
   }, [code, spectatorToken, navigate]);
 
-  const lang: Language = storage.getLang();
   const setLang = (next: Language) => {
     storage.setLang(next);
-    navigate(0);
+    setLangState(next);
   };
 
   if (!session && gate === 'missing') {
