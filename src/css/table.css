@@ -912,10 +912,7 @@ h4,
   font-size: 0;
 }
 
-.nw-roster-name,
 .nw-roster-seat {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -925,14 +922,70 @@ h4,
   padding: 0 12px;
 }
 
-/* On phones the icon says it, so names keep their room. Seats cannot be dragged by touch. */
+/* Seats cannot be dragged by touch. */
 @media (max-width: 560px) {
-  .nw-roster-status {
-    font-size: 0;
-  }
-
   .nw-roster-drag {
     display: none;
+  }
+}
+
+/* The room for a name depends on the card, not the screen: a tablet fits two narrow cards in a row. */
+.nw-roster-item {
+  container-type: inline-size;
+}
+
+/* The status moves to the corner of the picture, where it takes nothing from the name. */
+@container (max-width: 350px) {
+  .nw-roster-head {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .nw-roster-avatar,
+  .nw-roster-status {
+    grid-area: 1 / 1;
+  }
+
+  .nw-roster-status {
+    place-self: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--nw-surface-2);
+    font-size: 0;
+    translate: 14px 13px;
+  }
+
+  .nw-roster-status .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .nw-roster-dot {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+/* Three finger-sized buttons leave a small phone no room for a name, so they go below it,
+   level with the seat number. */
+@media (pointer: coarse) {
+  @container (max-width: 295px) {
+    .nw-roster-head {
+      grid-column: 1 / -1;
+    }
+
+    .nw-roster-detail {
+      grid-column: 1;
+    }
+
+    .nw-roster-foot {
+      grid-row: 2;
+      grid-column: 2;
+      margin-top: -20px;
+    }
   }
 }
 

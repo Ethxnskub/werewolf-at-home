@@ -3850,7 +3850,9 @@ body::after {
     animation-duration: 1ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    /* Off, not just short. A duration on every element makes each one ease its inherited
+       colour in after its parent has finished, so nested text stayed black at first. */
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 

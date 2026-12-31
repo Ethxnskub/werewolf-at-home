@@ -32,6 +32,15 @@ describe('animations', () => {
     expect(transitions.filter((property) => property === 'all' || LAYOUT.test(property))).toEqual([]);
   });
 
+  it('switch transitions off, not just down, for people who ask for less motion', () => {
+    const everything = [...css.matchAll(/\*,\s*\*::before,\s*\*::after\s*\{([^}]*animation-duration[^}]*)\}/g)].map((match) => match[1]!);
+    expect(everything.length).toBeGreaterThan(0);
+    for (const rule of everything) {
+      expect(rule).toContain('transition: none !important');
+      expect(rule).not.toContain('transition-duration');
+    }
+  });
+
   it('only run forever on cheap properties', () => {
     const endless = [...css.matchAll(/animation:([^;}]*)/g)]
       .flatMap((match) => match[1]!.split(/,(?![^(]*\))/))
