@@ -41,8 +41,8 @@
   --accent-ink: #171105;
   --nw-accent-ink: #171105;
   --brass-light: #e8c987;
-  --font-display: 'Barlow Condensed', 'Noto Sans Thai', system-ui, sans-serif;
-  --font-body: 'Noto Sans Thai', 'Barlow Condensed', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Barlow Condensed', 'IBM Plex Sans Thai Looped', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Thai Looped', 'Barlow Condensed', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: var(--font-body);
   --r-lg: var(--nw-radius);
   --r-xl: var(--nw-radius);
@@ -1782,11 +1782,11 @@ h2 {
   font-size: 13px;
 }
 
-/* Alegreya is bundled so every phone at the table shows the same serif headlines */
+/* Bundled, so every phone at the table shows the same type. Each Latin face has a Thai partner:
+   Trirong has Alegreya's pen-drawn strokes, and IBM Plex Sans Thai Looped is drawn to match IBM Plex Sans. */
 :root {
-  --font-body: 'IBM Plex Sans Variable', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Alegreya Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif Thai',
-    'Noto Sans Thai', serif;
+  --font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai Looped', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Alegreya Variable', 'Trirong', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 }
 
 :where(h1, h2, h3, h4),

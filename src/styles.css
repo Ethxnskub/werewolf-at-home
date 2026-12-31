@@ -56,8 +56,8 @@
   --rivet: radial-gradient(circle at center, rgba(246, 214, 143, 0.85) 0 1.4px, rgba(120, 82, 28, 0.85) 1.5px 2.4px, rgba(0, 0, 0, 0.35) 2.5px 3px, transparent 3.2px);
   --grain-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.82 0 0 0 0 0.88 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 
-  --font-display: 'Barlow Condensed', 'Noto Sans Thai', 'IBM Plex Sans Variable', sans-serif;
-  --font-body: 'IBM Plex Sans Variable', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'IBM Plex Sans Thai Looped', 'IBM Plex Sans Variable', sans-serif;
+  --font-body: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai Looped', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Type scale */

@@ -193,7 +193,7 @@ The interface follows the **Nightwatch Console** direction: a calm, high-contras
 | `--nw-accent` | `#D7A84B` | Primary actions, active states, timers |
 | `--nw-danger` | `#EE7F73` | Eliminations and destructive actions |
 
-Sans headings and body copy use the Noto Sans Thai stack, with Barlow Condensed for numeric displays. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` is the final layer and only styles the 21st.dev adaptations from those tokens (the confetti canvas reads the same tokens at fire time).
+Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` is the final layer and only styles the 21st.dev adaptations from those tokens (the confetti canvas reads the same tokens at fire time).
 
 ## Scripts
 

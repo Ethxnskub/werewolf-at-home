@@ -6,8 +6,8 @@
    ========================================================================== */
 
 :root {
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif Thai',
-    'Noto Sans Thai', serif;
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Trirong',
+    'IBM Plex Sans Thai Looped', serif;
 
   --slab: #141c24;
   --slab-2: #19222c;
