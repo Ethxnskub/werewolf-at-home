@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { io as connectClient, type Socket } from 'socket.io-client';
-import { get, run } from '../server/db';
-import { httpServer } from '../server/index';
+
+const tempDir = path.join(os.tmpdir(), `moonlit-village-sockets-${randomUUID()}`);
 
 interface JoinedPlayer {
   id: string;
@@ -21,11 +25,17 @@ interface StateSync {
   view: unknown;
 }
 
+let httpServer: typeof import('../server/index.js').httpServer;
+let dbModule: typeof import('../server/db.js');
 const openSockets: Socket[] = [];
 let baseUrl = '';
 let moderatorToken = '';
 
 beforeAll(async () => {
+  fs.mkdirSync(tempDir, { recursive: true });
+  process.env.DATA_DIR = tempDir;
+  ({ httpServer } = await import('../server/index.js'));
+  dbModule = await import('../server/db.js');
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const address = httpServer.address();
   if (!address || typeof address === 'string') throw new Error('Server did not bind a port.');
@@ -41,6 +51,12 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const socket of openSockets) socket.close();
   await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  try {
+    await dbModule.db.close();
+  } catch {
+    // ignore close errors
+  }
+  fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
 async function postJson<T>(path: string, body: unknown): Promise<{ status: number; body: T }> {
@@ -258,6 +274,7 @@ describe('socket permissions and game flow', () => {
   });
 
   it('keeps the room when the moderator socket drops', async () => {
+    const { get, run } = dbModule;
     const { code, players } = await createRoomWithPlayers(1);
     const awayFlag = async (): Promise<unknown> => {
       const response = await fetch(`${baseUrl}/api/rooms/${code}/state`, {

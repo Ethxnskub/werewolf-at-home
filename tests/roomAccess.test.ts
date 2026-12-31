@@ -1,9 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { httpServer } from '../server/index';
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
+const tempDir = path.join(os.tmpdir(), `moonlit-village-access-${randomUUID()}`);
+
+let httpServer: typeof import('../server/index.js').httpServer;
+let dbModule: typeof import('../server/db.js');
 let baseUrl = '';
 
 beforeAll(async () => {
+  fs.mkdirSync(tempDir, { recursive: true });
+  process.env.DATA_DIR = tempDir;
+  ({ httpServer } = await import('../server/index.js'));
+  dbModule = await import('../server/db.js');
   await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
   const address = httpServer.address();
   if (!address || typeof address === 'string') throw new Error('Server did not bind a port.');
@@ -12,6 +23,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  try {
+    await dbModule.db.close();
+  } catch {
+    // ignore close errors
+  }
+  fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
 async function createRoom(token: string): Promise<Response> {
