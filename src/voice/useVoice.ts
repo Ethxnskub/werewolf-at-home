@@ -114,7 +114,8 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
         [room.localParticipant, ...room.remoteParticipants.values()].map((person) => ({
           id: person.identity,
           name: person.name ?? '',
-          speaking: talking.has(person.identity)
+          // LiveKit does not report the end of speech when a microphone closes mid-sentence.
+          speaking: talking.has(person.identity) && person.audioTrackPublications.size > 0
         }))
       );
     };
@@ -129,6 +130,8 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
       .on(RoomEvent.ActiveSpeakersChanged, refresh)
       .on(RoomEvent.ParticipantConnected, refresh)
       .on(RoomEvent.ParticipantDisconnected, refresh)
+      .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.LocalTrackUnpublished, refresh)
       .on(RoomEvent.ParticipantPermissionsChanged, followRules)
       .on(RoomEvent.LocalTrackUnpublished, followRules)
       .on(RoomEvent.Disconnected, () => {

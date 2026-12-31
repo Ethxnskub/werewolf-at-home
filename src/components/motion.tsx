@@ -5,9 +5,12 @@ import { Icon, MoonMark } from './ui';
 
 type CurtainKind = 'night' | 'dawn' | 'day';
 
-const PHASE_BUCKET: Record<string, CurtainKind | 'lobby' | 'ended'> = {
+const CURTAIN_MS = 1500;
+
+const PHASE_BUCKET: Record<string, CurtainKind | 'lobby' | 'dealing' | 'ended'> = {
   LOBBY: 'lobby',
-  DEALING: 'night',
+  // Dealing has its own card animation; the curtain waits for the night itself.
+  DEALING: 'dealing',
   NIGHT: 'night',
   DAWN_REVIEW: 'dawn',
   DAY: 'day',
@@ -23,8 +26,11 @@ export function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Full-screen wipe when the phase moves between night, dawn and day. */
-export function PhaseCurtain({ phase, lang }: { phase: string; lang: Language }) {
+/**
+ * Full-screen wipe when the phase moves between night, dawn and day. With `hold`
+ * it waits, so it never plays underneath an announcement.
+ */
+export function PhaseCurtain({ phase, lang, hold = false }: { phase: string; lang: Language; hold?: boolean }) {
   const previous = useRef<string | null>(null);
   const [shown, setShown] = useState<{ kind: CurtainKind; key: number } | null>(null);
 
@@ -34,20 +40,18 @@ export function PhaseCurtain({ phase, lang }: { phase: string; lang: Language })
     if (before === null || before === phase) return;
     const from = bucketOf(before);
     const to = bucketOf(phase);
-    if (from === to || (to !== 'night' && to !== 'dawn' && to !== 'day')) {
-      setShown(null);
-      return;
-    }
-    if (prefersReducedMotion()) return;
-    const next = { kind: to, key: Date.now() };
-    setShown(next);
-    const timer = window.setTimeout(() => {
-      setShown((cur) => (cur && cur.key === next.key ? null : cur));
-    }, 1150);
-    return () => window.clearTimeout(timer);
+    if (from === to) return;
+    const scene = to === 'night' || to === 'dawn' || to === 'day';
+    setShown(scene && !prefersReducedMotion() ? { kind: to, key: Date.now() } : null);
   }, [phase]);
 
-  if (!shown) return null;
+  useEffect(() => {
+    if (!shown || hold) return;
+    const timer = window.setTimeout(() => setShown(null), CURTAIN_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown, hold]);
+
+  if (!shown || hold) return null;
   const label =
     shown.kind === 'night'
       ? pick(lang, 'Night falls', 'ค่ำคืนมาเยือน')
@@ -60,7 +64,7 @@ export function PhaseCurtain({ phase, lang }: { phase: string; lang: Language })
       <span className="curtain-panel curtain-panel-top" />
       <span className="curtain-panel curtain-panel-bottom" />
       <span className="curtain-emblem">
-        {shown.kind === 'night' ? <MoonMark size={46} /> : <Icon name="sun" size={46} />}
+        <span className="curtain-orb">{shown.kind === 'night' ? <MoonMark size={54} /> : <Icon name="sun" size={54} />}</span>
         <span className="curtain-label">{label}</span>
       </span>
     </div>

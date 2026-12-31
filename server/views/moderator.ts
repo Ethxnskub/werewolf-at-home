@@ -15,6 +15,7 @@ import {
   seatOrder,
   winningPlayerIds,
 } from '../game/helpers.js';
+import { endDayTally } from '../game/engine.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
 import { buildDawnSummary,
   buildVoteOut, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
@@ -137,7 +138,9 @@ function buildModeratorDay(state: GameState, now: number): ModeratorDayView | nu
   const day = state.day;
   if (!day) return null;
   const playerMap = new Map(state.players.map((player) => [player.id, player]));
+  const { voterIds, needed } = endDayTally(state);
   return {
+    endVote: { votes: voterIds.length, needed, names: voterIds.map((id) => playerMap.get(id)?.name ?? 'Unknown') },
     timerEndsAt: day.timerEndsAt,
     remainingMs: remainingForDay(day, now),
     timerTotalMs: timerTotalForDay(state, day),

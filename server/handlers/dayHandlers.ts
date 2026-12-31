@@ -6,6 +6,7 @@ import {
   pauseDay,
   resolveVote,
   secondNomination,
+  voteToEndDay,
 } from '../game/engine.js';
 import { stageSnapshot } from '../store.js';
 import {
@@ -190,6 +191,28 @@ export function registerDayHandlers({ io, socket, handle }: HandlerContext): voi
     extendDay(state, data.ms);
     await commitState(io, state);
     reply(ack, { ok: true });
+  });
+
+  handle('day.voteEnd', async (data, ack) => {
+    const ctx = await requireAuth(socket, ack);
+    if (!ctx) return;
+    const playerId = requirePlayer(ctx.auth, ack);
+    if (!playerId) return;
+    const state = await requireState(ctx.room.id, ack);
+    if (!state) return;
+    const before = aliveIds(state);
+    // Undo should return to the day itself, not step through single votes.
+    const result = voteToEndDay(state, playerId, data.end === true, () => stageSnapshot(state));
+    if (!result.ok) {
+      reply(ack, { ok: false, error: result.error ?? 'Vote rejected.' });
+      return;
+    }
+    const deaths = newlyDead(state, before);
+    await commitState(io, state);
+    emitPlayerDied(io, state, deaths);
+    emitGameEndedIfNeeded(io, state);
+    emitNightPromptIfNeeded(io, state);
+    reply(ack, { ok: true, phase: state.phase });
   });
 
   handle('day.end', async (_data, ack) => {

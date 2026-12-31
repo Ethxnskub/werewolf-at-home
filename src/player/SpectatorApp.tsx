@@ -23,6 +23,7 @@ import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { useNominationSound } from '../sound';
 import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
@@ -41,6 +42,7 @@ export default function SpectatorApp() {
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
+  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
   const voice = useVoice({ code, spectatorToken: spectatorToken ?? undefined }, view?.voice);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);
@@ -224,7 +226,7 @@ export default function SpectatorApp() {
 
   return (
     <div className="pl-shell">
-      <PhaseCurtain phase={phase} lang={lang} />
+      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(voteOut.current)} />
       <VoteOutReveal voteOut={voteOut.current} lang={lang} onClose={voteOut.dismiss} />
       <header className="pl-header">
         <BrandMark />
@@ -339,6 +341,11 @@ export default function SpectatorApp() {
                 <p className="small muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
               </div>
             )}
+            {view.day.endVote.votes > 0 && (
+              <p className="small muted">
+                {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {view.day.endVote.votes}/{view.day.endVote.needed}
+              </p>
+            )}
             {view.day.lastVoteResult && (
               <p className="small muted">
                 {pick(lang, 'Last vote', 'ผลโหวตล่าสุด')}:{' '}
@@ -355,8 +362,12 @@ export default function SpectatorApp() {
         {view && ended && view.game && (
           <section className="pl-card pl-result-hero">
             <span className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</span>
-            <EmberBurst winner={view.game.winner} />
-            <WinnerConfetti winner={view.game.winner} />
+            {!voteOut.current && (
+              <>
+                <EmberBurst winner={view.game.winner} />
+                <WinnerConfetti winner={view.game.winner} />
+              </>
+            )}
             <h2 className="pl-title">{winnerLabel(view.game.winner, lang)}</h2>
             <p className="muted">
               {lang === 'th' ? view.game.endedReasonTh : view.game.endedReasonEn}

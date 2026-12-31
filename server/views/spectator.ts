@@ -1,6 +1,7 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { PlayerListEntryView, RoleAccess, SpectatorView } from '../../shared/views.js';
 import { canVoteToday, seatOrder } from '../game/helpers.js';
+import { endDayTally } from '../game/engine.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
@@ -44,6 +45,7 @@ export function buildSpectatorView(
     return { ...entry, ...publicPlayer(player, publicReveal) };
   });
   const day = state.day;
+  const endVote = endDayTally(state);
   const nightStep =
     state.night && state.night.currentIndex < state.night.steps.length
       ? state.night.steps[state.night.currentIndex]
@@ -69,12 +71,14 @@ export function buildSpectatorView(
         : null,
     day: day
       ? {
+          endVote: { votes: endVote.voterIds.length, needed: endVote.needed },
           timerEndsAt: day.timerEndsAt,
           remainingMs: remainingForDay(day, now),
           timerTotalMs: timerTotalForDay(state, day),
           paused: day.paused,
           nomination: day.nomination
             ? {
+                id: day.nomination.id,
                 nomineeName: playerMap.get(day.nomination.nomineeId)?.name ?? 'Unknown',
                 nominatorName: playerMap.get(day.nomination.nominatorId)?.name ?? 'Unknown',
                 seconderName: day.nomination.seconderId

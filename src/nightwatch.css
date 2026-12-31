@@ -2174,17 +2174,13 @@ h2 {
   border: 1px solid var(--nw-accent-line);
   background: var(--nw-accent-soft);
   transition:
-    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    height 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .nw-seg-hover {
   background: var(--nw-surface-2);
   transition:
-    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    height 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .nw-seg-item {
@@ -3766,16 +3762,16 @@ h2 {
 
 .nw-step-progress-fill {
   position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
+  inset: 0;
   overflow: hidden;
   background: linear-gradient(90deg, rgba(215, 168, 75, 0.68), var(--nw-accent));
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  clip-path: inset(0 calc(100% - var(--nw-step-pct)) 0 0 round 999px);
+  transition: clip-path 420ms var(--ease);
 }
 
 .nw-step-progress-stripes {
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 -13px;
   background-image: repeating-linear-gradient(
     105deg,
     rgba(23, 17, 5, 0.24) 0 6px,
@@ -3787,7 +3783,7 @@ h2 {
 .nw-step-progress-dot {
   position: absolute;
   top: 50%;
-  left: clamp(6px, var(--nw-step-pct), calc(100% - 6px));
+  left: 0;
   width: 12px;
   height: 12px;
   border: 2px solid var(--nw-surface);
@@ -3797,7 +3793,14 @@ h2 {
     0 0 0 3px var(--nw-accent-soft),
     0 0 12px rgba(215, 168, 75, 0.6);
   transform: translate(-50%, -50%);
-  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Spans the track, so sliding it by a percentage places the dot */
+.nw-step-progress-rail {
+  position: absolute;
+  inset: 0;
+  transform: translateX(clamp(6px, var(--nw-step-pct), calc(100% - 6px)));
+  transition: transform 420ms var(--ease);
 }
 
 .nw-step-progress-pct {
@@ -3812,7 +3815,8 @@ h2 {
 
 @keyframes nw-step-dash {
   to {
-    background-position: 12px 0;
+    /* One stripe pair along the horizontal: 12px / cos(15deg) */
+    transform: translateX(12.42px);
   }
 }
 
@@ -3827,7 +3831,7 @@ h2 {
   }
 
   .nw-step-progress-fill,
-  .nw-step-progress-dot {
+  .nw-step-progress-rail {
     transition: none;
   }
 
@@ -4141,4 +4145,27 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Vote to end the day early */
+.end-day-vote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+
+.end-day-copy {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.end-day-tally {
+  margin: var(--sp-3) 0;
+  color: var(--accent);
 }

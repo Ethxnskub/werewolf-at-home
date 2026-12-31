@@ -812,12 +812,14 @@ export {
   castVote,
   eligibleVoters,
   endDay,
+  endDayTally,
   extendDay,
   nominate,
   pauseDay,
   resolveVote,
   secondNomination,
   tickGame,
+  voteToEndDay,
   voteWeight,
 } from './day.js';
 export { hunterShoot, judgeTeenageWerewolf, overrideKill, overrideRevive, overrideKickPlayer, overrideSetRole, overrideEndGame } from './moderator.js';

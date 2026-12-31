@@ -105,6 +105,7 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'night.review': ['Reveal the night review', 'เปิดสรุปกลางคืน'],
   'day.begin': ['Open the day', 'เริ่มกลางวัน'],
   'day.second': ['Open the second day', 'เริ่มกลางวันที่สอง'],
+  'day.voteEnd': ['Vote to end the day', 'โหวตจบกลางวัน'],
   'day.extend': ['Extend the day timer', 'ขยายเวลากลางวัน'],
   'vote.resolve': ['Resolve the vote', 'สรุปผลโหวต'],
   'player.kick': ['Kick player', 'เตะผู้เล่นออก'],
@@ -140,6 +141,9 @@ const EVENT_LABELS: Record<string, [string, string]> = {
   'night.confirm': ['Dawn confirmed', 'ยืนยันรุ่งอรุณแล้ว'],
   'day.begin': ['Day begins', 'เริ่มกลางวัน'],
   'day.second': ['Second day opened', 'เปิดกลางวันที่สอง'],
+  'day.endVote': ['Votes to end the day', 'โหวตจบกลางวัน'],
+  'day.endVote.withdrawn': ['Takes back the vote to end the day', 'ถอนโหวตจบกลางวัน'],
+  'day.votedToEnd': ['The village ends the day', 'หมู่บ้านโหวตจบกลางวัน'],
   'day.extend': ['Day timer extended', 'ขยายเวลากลางวัน'],
   'nomination.make': ['Nomination', 'การเสนอชื่อ'],
   'nomination.second': ['Nomination seconded', 'รับรองการเสนอชื่อ'],
@@ -326,6 +330,13 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
     case 'role.change':
       push(nameOf(str(d, 'playerId')));
       if (str(d, 'from') && str(d, 'to')) push(`${roleLabel(str(d, 'from'), lang)} → ${roleLabel(str(d, 'to'), lang)}`);
+      break;
+    case 'day.endVote':
+    case 'day.endVote.withdrawn':
+      push(nameOf(str(d, 'playerId')));
+      break;
+    case 'day.votedToEnd':
+      push(pick(lang, `${str(d, 'votes')} votes, ${str(d, 'needed')} needed`, `${str(d, 'votes')} เสียง ต้องการ ${str(d, 'needed')} เสียง`));
       break;
     case 'nomination.make':
     case 'nomination.second':

@@ -264,7 +264,6 @@ export function ConsolePanel({
             {view.phase === 'NIGHT' && currentStep && (
               <div
                 className="night-control"
-                key={currentStep.id}
                 role="group"
                 aria-label={pick(lang, 'Current night step', 'ขั้นตอนกลางคืนปัจจุบัน')}
               >
@@ -274,44 +273,46 @@ export function ConsolePanel({
                     total={night.steps.length}
                     label={pick(lang, 'Current step', 'ขั้นตอนปัจจุบัน')}
                   />
-                  <strong className="night-control-title">
-                    {lang === 'th' ? currentStep.labelTh : currentStep.labelEn}
-                  </strong>
-                  <p className="small muted night-control-script">
-                    {lang === 'th' ? currentStep.scriptTh : currentStep.scriptEn}
-                  </p>
-                  <p className="small night-control-status" role="status" aria-live="polite">
-                    <span>
-                      {currentStep.actorCount === 0
-                        ? pick(lang, 'No one wakes for this step. Press Next to continue.', 'ไม่มีผู้เล่นตื่นในขั้นตอนนี้ กดถัดไปเพื่อดำเนินต่อ')
-                        : pendingNames.length === 0
-                          ? pick(lang, 'Everyone has chosen on their phone. Press Next to continue.', 'ผู้เล่นเลือกครบแล้วบนมือถือ กดถัดไปเพื่อดำเนินต่อ')
-                          : `${pick(lang, 'Waiting for', 'รอ')} ${pendingNames.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')}`}
-                    </span>
-                    {currentStep.actorCount > 0 && (
-                      <span className="night-control-count">
-                        {currentStep.submittedCount}/{currentStep.actorCount}
+                  <div className="night-control-step" key={currentStep.id}>
+                    <strong className="night-control-title">
+                      {lang === 'th' ? currentStep.labelTh : currentStep.labelEn}
+                    </strong>
+                    <p className="small muted night-control-script">
+                      {lang === 'th' ? currentStep.scriptTh : currentStep.scriptEn}
+                    </p>
+                    <p className="small night-control-status" role="status" aria-live="polite">
+                      <span>
+                        {currentStep.actorCount === 0
+                          ? pick(lang, 'No one wakes for this step. Press Next to continue.', 'ไม่มีผู้เล่นตื่นในขั้นตอนนี้ กดถัดไปเพื่อดำเนินต่อ')
+                          : pendingNames.length === 0
+                            ? pick(lang, 'Everyone has chosen on their phone. Press Next to continue.', 'ผู้เล่นเลือกครบแล้วบนมือถือ กดถัดไปเพื่อดำเนินต่อ')
+                            : `${pick(lang, 'Waiting for', 'รอ')} ${pendingNames.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')}`}
                       </span>
+                      {currentStep.actorCount > 0 && (
+                        <span className="night-control-count">
+                          {currentStep.submittedCount}/{currentStep.actorCount}
+                        </span>
+                      )}
+                    </p>
+                    {(currentStep.actorCount ?? currentStep.actorIds.length) > 0 && pendingNames.length > 0 && (
+                      <p className="small muted night-control-hint">
+                        {pick(
+                          lang,
+                          'Players send their own secret choices from their phones. You just cue the step.',
+                          'ผู้เล่นส่งตัวเลือกของตัวเองจากมือถือ ผู้ดำเนินเกมเพียงเรียกขั้นตอน'
+                        )}
+                      </p>
                     )}
-                  </p>
-                  {(currentStep.actorCount ?? currentStep.actorIds.length) > 0 && pendingNames.length > 0 && (
-                    <p className="small muted night-control-hint">
-                      {pick(
-                        lang,
-                        'Players send their own secret choices from their phones. You just cue the step.',
-                        'ผู้เล่นส่งตัวเลือกของตัวเองจากมือถือ ผู้ดำเนินเกมเพียงเรียกขั้นตอน'
-                      )}
-                    </p>
-                  )}
-                  {confirmSkip && (
-                    <p className="small night-control-skip" role="alert">
-                      {pick(
-                        lang,
-                        'Still waiting for a choice. Tap Skip and continue to move on without it.',
-                        'ยังรอตัวเลือกอยู่ กดข้ามและทำต่อหากต้องการดำเนินการต่อ'
-                      )}
-                    </p>
-                  )}
+                    {confirmSkip && (
+                      <p className="small night-control-skip" role="alert">
+                        {pick(
+                          lang,
+                          'Still waiting for a choice. Tap Skip and continue to move on without it.',
+                          'ยังรอตัวเลือกอยู่ กดข้ามและทำต่อหากต้องการดำเนินการต่อ'
+                        )}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="night-control-buttons">
                   <button

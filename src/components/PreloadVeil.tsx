@@ -1,168 +1,130 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { storage } from '../api';
 import { pick } from '../i18n';
+import { preloadImage } from '../preload';
 import { MoonMark } from './ui';
 import { prefersReducedMotion } from './motion';
 
-type VeilKind = 'boot' | 'room';
-type Veil = { kind: VeilKind; key: number; label: string; code: string; exiting?: boolean };
+type RoomVeil = { key: number; label: string; code: string; leaving: boolean };
 
-const BOOT_MIN_MS = 1100;
-const BOOT_MAX_MS = 2800;
-const EXIT_MS = 320;
-const ROOM_MS = 720;
+const BOOT_MIN_MS = 500;
+const BOOT_MAX_MS = 2500;
+const ROOM_HOLD_MS = 340;
+// Both match the fade-out in the stylesheets.
+const BOOT_EXIT_MS = 280;
+const ROOM_EXIT_MS = 240;
 const BOOT_FLAG = 'mv-veil-booted';
 const ROOM_ROUTE = /^\/(join|host|watch)\/([^/]+)/;
-
-const STARS: CSSProperties[] = Array.from({ length: 14 }, (_, i) => ({
-  '--sx': `${(i * 37 + 9) % 100}%`,
-  '--sy': `${(i * 53 + 6) % 88}%`,
-  '--sd': `${(i * 113) % 900}ms`,
-  '--ss': `${2 + (i % 3)}px`
-}) as CSSProperties);
+const LANDING_ROUTE = /^\/(join\/?)?$/;
+const LANDING_ART = [
+  '/generated/dusk-village.jpg',
+  '/cards/role-villager.jpg',
+  '/cards/role-seer.jpg',
+  '/cards/role-werewolf.jpg',
+  '/cards/role-witch.jpg',
+  '/cards/role-hunter.jpg'
+];
 
 function bootSeenBefore() {
   try {
-    return window.sessionStorage.getItem(BOOT_FLAG) === '1';
+    const seen = window.sessionStorage.getItem(BOOT_FLAG) === '1';
+    window.sessionStorage.setItem(BOOT_FLAG, '1');
+    return seen;
   } catch {
     return false;
   }
 }
 
-function markBootSeen() {
-  try {
-    window.sessionStorage.setItem(BOOT_FLAG, '1');
-  } catch {
-    // Storage is blocked: the veil simply plays on every load.
-  }
+/** While covered, entrances wait, so they play when the page is actually visible. */
+function cover(covered: boolean) {
+  document.body.classList.toggle('veil-open', covered);
 }
 
-/** Short opening veil on the first load of a session and a lighter curtain when entering a room. */
-export function PreloadVeil() {
-  const location = useLocation();
-  const first = useRef(true);
-  const lastPath = useRef(location.pathname);
-  const [veil, setVeil] = useState<Veil | null>(null);
-
+/**
+ * Lifts the loading screen that index.html shows before any script has arrived.
+ * Its bar follows what has really loaded.
+ */
+function useBootScreen(path: string) {
+  const started = useRef(false);
   useEffect(() => {
-    const path = location.pathname;
-    const changed = path !== lastPath.current;
-    const boot = first.current;
-    first.current = false;
-    lastPath.current = path;
-    if (!boot && !changed) return;
-    if (prefersReducedMotion()) return;
-    const match = ROOM_ROUTE.exec(path);
-    if (!boot && !match) return;
-    if (boot && bootSeenBefore()) return;
-    const lang = storage.getLang();
-    const route = match ? match[1] : '';
-    const kind: VeilKind = boot ? 'boot' : 'room';
-    const label = boot
-      ? pick(lang, 'Preparing the village', 'กำลังเตรียมหมู่บ้าน')
-      : route === 'host'
-        ? pick(lang, 'Opening the console', 'กำลังเปิดคอนโซล')
-        : pick(lang, 'Entering the room', 'กำลังเข้าห้อง');
-    const next: Veil = { kind, key: Date.now(), label, code: match ? match[2] : '' };
-    setVeil(next);
-
-    const clear = () => setVeil((cur) => (cur && cur.key === next.key ? null : cur));
-    const timers: number[] = [];
-    const later = (fn: () => void, ms: number) => {
-      timers.push(window.setTimeout(fn, ms));
-    };
-
-    if (kind === 'room') {
-      later(clear, ROOM_MS);
-      return () => timers.forEach((id) => window.clearTimeout(id));
+    // StrictMode runs this twice; the loading screen only leaves once.
+    if (started.current) return;
+    started.current = true;
+    const screen = document.getElementById('boot');
+    if (!screen) {
+      cover(false);
+      return;
     }
-
-    markBootSeen();
-    let exited = false;
-    let ready = false;
-    let minElapsed = false;
-    const exit = () => {
-      if (exited) return;
-      exited = true;
-      setVeil((cur) => (cur && cur.key === next.key ? { ...cur, exiting: true } : cur));
-      later(clear, EXIT_MS);
-    };
-    const tryExit = () => {
-      if (ready && minElapsed) exit();
-    };
-
-    const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-    const loaded =
-      document.readyState === 'complete'
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => window.addEventListener('load', () => resolve(), { once: true }));
-    Promise.all([fonts, loaded])
-      .then(() => {
-        ready = true;
-        tryExit();
-      })
-      .catch(() => {
-        ready = true;
-        tryExit();
+    const quick = bootSeenBefore() || prefersReducedMotion();
+    const tasks: Array<Promise<unknown>> = [document.fonts?.ready ?? Promise.resolve()];
+    if (!quick && LANDING_ROUTE.test(path)) tasks.push(...LANDING_ART.map(preloadImage));
+    let done = 0;
+    for (const task of tasks) {
+      void task.finally(() => {
+        done += 1;
+        screen.style.setProperty('--boot-progress', String(0.3 + (0.7 * done) / tasks.length));
       });
-    later(() => {
-      minElapsed = true;
-      tryExit();
-    }, BOOT_MIN_MS);
-    later(exit, BOOT_MAX_MS);
-
-    // Boot timers are intentionally kept on cleanup: StrictMode re-runs the effect
-    // after mount and the second pass returns early, so these still lift the veil.
-  }, [location.pathname]);
-
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const body = document.body;
-    if (veil) {
-      wasOpen.current = true;
-      body.classList.add('veil-open');
-      body.classList.remove('veil-reveal');
-      return () => body.classList.remove('veil-open');
     }
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    body.classList.remove('veil-open');
-    body.classList.add('veil-reveal');
-    const id = window.setTimeout(() => body.classList.remove('veil-reveal'), 320);
-    return () => window.clearTimeout(id);
-  }, [veil]);
+    const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+    const ready = quick ? Promise.resolve() : Promise.all([...tasks, wait(BOOT_MIN_MS)]);
+    void Promise.race([ready, wait(BOOT_MAX_MS)]).then(async () => {
+      screen.classList.add('is-leaving');
+      cover(false);
+      await wait(BOOT_EXIT_MS);
+      screen.remove();
+    });
+  }, [path]);
+}
+
+/** The opening screen on load, and a lighter curtain when entering a room. */
+export function PreloadVeil() {
+  const { pathname } = useLocation();
+  const lastPath = useRef(pathname);
+  const [veil, setVeil] = useState<RoomVeil | null>(null);
+  useBootScreen(pathname);
+
+  // Before paint, so the new page is never seen ahead of its curtain.
+  useLayoutEffect(() => {
+    if (pathname === lastPath.current) return;
+    lastPath.current = pathname;
+    const match = ROOM_ROUTE.exec(pathname);
+    // The loading screen still covers the page when a saved seat redirects straight away.
+    if (!match || prefersReducedMotion() || document.getElementById('boot')) return;
+    const lang = storage.getLang();
+    const label =
+      match[1] === 'host' ? pick(lang, 'Opening the console', 'กำลังเปิดคอนโซล') : pick(lang, 'Entering the room', 'กำลังเข้าห้อง');
+    setVeil({ key: Date.now(), label, code: match[2]!, leaving: false });
+  }, [pathname]);
+
+  const key = veil?.key;
+  const leaving = veil?.leaving ?? false;
+  useEffect(() => {
+    if (key === undefined) return;
+    if (leaving) {
+      const timer = window.setTimeout(() => setVeil(null), ROOM_EXIT_MS);
+      return () => window.clearTimeout(timer);
+    }
+    cover(true);
+    const timer = window.setTimeout(() => setVeil((cur) => cur && { ...cur, leaving: true }), ROOM_HOLD_MS);
+    return () => {
+      window.clearTimeout(timer);
+      cover(false);
+    };
+  }, [key, leaving]);
 
   if (!veil) return null;
-
   return createPortal(
-    <div
-      className={`preload-veil preload-${veil.kind}${veil.exiting ? ' preload-exit' : ''}`}
-      key={veil.key}
-      aria-hidden="true"
-    >
-      <span className="preload-glow" />
-      {veil.kind === 'boot' && (
-        <span className="preload-stars">
-          {STARS.map((style, i) => (
-            <i key={i} style={style} />
-          ))}
+    <div className={`room-veil${veil.leaving ? ' is-leaving' : ''}`} key={veil.key} aria-hidden="true">
+      <div className="room-veil-core">
+        <span className="room-veil-emblem">
+          <span className="room-veil-orbit" />
+          <MoonMark size={30} />
         </span>
-      )}
-      <div className="preload-core">
-        <span className="preload-emblem">
-          <span className="preload-orbit" />
-          <span className="preload-orbit preload-orbit-2" />
-          <MoonMark size={veil.kind === 'boot' ? 42 : 30} />
-        </span>
-        {veil.kind === 'boot' && <span className="preload-brand">Moonlit Village</span>}
-        <span className="preload-label">
+        <span className="room-veil-label">
           {veil.label}
-          {veil.code ? <span className="preload-code tabular"> · {veil.code}</span> : null}
-        </span>
-        <span className="preload-track">
-          <span className="preload-fill" />
+          <span className="room-veil-code tabular"> · {veil.code}</span>
         </span>
       </div>
     </div>,

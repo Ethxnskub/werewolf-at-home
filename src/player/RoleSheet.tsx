@@ -175,8 +175,12 @@ export function RoleSheet({
               )}
             />
           </button>
-          {flipped ? (
-            <div className="role-meta">
+          {/* The text keeps its room while the card is face down, so the sheet does not jump when it turns */}
+          <div className={`role-reading ${flipped ? 'is-open' : ''}`}>
+            <p className="role-privacy small muted" aria-hidden={flipped}>
+              {pick(lang, 'Make sure nobody else can see your screen.', 'ระวังอย่าให้คนอื่นเห็นหน้าจอของคุณ')}
+            </p>
+            <div className="role-meta" aria-hidden={!flipped}>
               <div className="role-meta-head">
                 <h2>{roleName}</h2>
                 <span className={`pill team-${you.team ?? 'village'}`}>{teamLabel(you.team, lang)}</span>
@@ -195,7 +199,7 @@ export function RoleSheet({
                 {pick(lang, 'Hide and close', 'ซ่อนและปิด')}
               </button>
             </div>
-          ) : null}
+          </div>
         </div>
       ) : (
         <div id="role-panel-guide" role="tabpanel" aria-labelledby="role-tab-guide" className="role-tab-panel role-guide">

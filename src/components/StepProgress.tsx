@@ -37,10 +37,12 @@ export function StepProgress({
       </div>
       <div className="nw-step-progress-row">
         <div className="nw-step-progress-track" aria-hidden="true" style={{ '--nw-step-pct': `${percent}%` } as CSSProperties}>
-          <div className="nw-step-progress-fill" style={{ width: `${percent}%` }}>
+          <div className="nw-step-progress-fill">
             <span className="nw-step-progress-stripes" />
           </div>
-          <span className="nw-step-progress-dot" />
+          <span className="nw-step-progress-rail">
+            <span className="nw-step-progress-dot" />
+          </span>
         </div>
         <span className="nw-step-progress-pct" aria-hidden="true">
           {percent}%

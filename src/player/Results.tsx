@@ -22,7 +22,8 @@ function resultTeam(roleKey?: string | null): ResultTeam {
   return team === 'wolf' || team === 'vampire' || team === 'solo' ? team : 'village';
 }
 
-export function Results({ view, lang }: { view: PlayerView; lang: Language }) {
+/** `hold` keeps the celebration back until the final vote has been announced. */
+export function Results({ view, lang, hold = false }: { view: PlayerView; lang: Language; hold?: boolean }) {
   const game = view.game;
   if (!game) return null;
   const winnerIds = new Set(game.winnerPlayerIds ?? []);
@@ -49,8 +50,12 @@ export function Results({ view, lang }: { view: PlayerView; lang: Language }) {
     round === 0 ? pick(lang, 'Setup', 'ตั้งค่า') : pick(lang, `Round ${round}`, `รอบที่ ${round}`);
   return (
     <>
-      <EmberBurst winner={game.winner} />
-      <WinnerConfetti winner={game.winner} />
+      {!hold && (
+        <>
+          <EmberBurst winner={game.winner} />
+          <WinnerConfetti winner={game.winner} />
+        </>
+      )}
       <section className="pl-result-hero">
         <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
         <h1>{winnerLabel(game.winner, lang)}</h1>
