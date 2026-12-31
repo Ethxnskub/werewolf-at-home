@@ -59,6 +59,11 @@ export function DayPanel({
           {pick(lang, 'End day', 'จบกลางวัน')}
         </button>
       </div>
+      {day.endVote.votes > 0 && (
+        <p className="small end-day-tally" role="status">
+          {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed} ({day.endVote.names.join(', ')})
+        </p>
+      )}
       {!nom ? (
         <div className="empty">
           <MoonMark size={20} />

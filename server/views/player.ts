@@ -23,6 +23,7 @@ import {
   seatOrder,
   winningPlayerIds,
 } from '../game/helpers.js';
+import { endDayTally } from '../game/engine.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { buildDawnSummary, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 import { voteWeightFor } from './moderator.js';
@@ -200,7 +201,14 @@ function buildPlayerDay(state: GameState, self: GamePlayer, now: number): Player
     canSpeak &&
     self.id !== nomination?.nominatorId &&
     self.id !== nomination?.nomineeId;
+  const { voterIds, needed } = endDayTally(state);
   return {
+    endVote: {
+      votes: voterIds.length,
+      needed,
+      mine: voterIds.includes(self.id),
+      open: state.phase === 'DAY' && !nomination && canVote,
+    },
     timerEndsAt: day.timerEndsAt,
     remainingMs: remainingForDay(day, now),
     timerTotalMs: timerTotalForDay(state, day),

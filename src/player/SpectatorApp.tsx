@@ -333,6 +333,11 @@ export default function SpectatorApp() {
             ) : (
               <p className="muted">{pick(lang, 'No player is nominated right now.', 'ยังไม่มีการเสนอชื่อผู้เล่น')}</p>
             )}
+            {view.day.endVote.votes > 0 && (
+              <p className="small muted">
+                {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {view.day.endVote.votes}/{view.day.endVote.needed}
+              </p>
+            )}
             {view.day.lastVoteResult && (
               <p className="small muted">
                 {pick(lang, 'Last vote', 'ผลโหวตล่าสุด')}:{' '}

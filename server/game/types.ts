@@ -197,6 +197,8 @@ export interface DayState {
   silencedPlayerId: string | null;
   lastVoteResult: VoteResult | null;
   vampireKillTriggered: boolean;
+  /** Players who want to end the day early. */
+  endVotes?: string[];
 }
 
 export interface AmuletState {

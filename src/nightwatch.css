@@ -4155,3 +4155,26 @@ h2 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Vote to end the day early */
+.end-day-vote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+
+.end-day-copy {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.end-day-tally {
+  margin: var(--sp-3) 0;
+  color: var(--accent);
+}

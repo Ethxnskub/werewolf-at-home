@@ -9,7 +9,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
   const day = view.day;
   const [now, setNow] = useState(() => Date.now());
   const [nominee, setNominee] = useState('');
-  const [pending, setPending] = useState<'second' | 'live' | 'die' | 'nominate' | null>(null);
+  const [pending, setPending] = useState<'second' | 'live' | 'die' | 'nominate' | 'end' | null>(null);
   const [actionError, setActionError] = useState('');
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
@@ -20,7 +20,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
     setActionError('');
   }, [day?.nomination?.id]);
   const act = async (
-    key: 'second' | 'live' | 'die' | 'nominate',
+    key: 'second' | 'live' | 'die' | 'nominate' | 'end',
     event: string,
     payload?: unknown
   ): Promise<boolean> => {
@@ -181,6 +181,31 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         <div className="empty" style={{ marginTop: '16px' }}>
           <MoonMark size={20} />
           <p>{pick(lang, 'Discuss with the village and wait for a nomination.', 'พูดคุยกับทุกคนในหมู่บ้านและรอการเสนอชื่อ')}</p>
+        </div>
+      )}
+
+      {!nom && (day.endVote.open || day.endVote.votes > 0) && (
+        <div className="end-day-vote">
+          <div className="end-day-copy">
+            <strong>{pick(lang, 'End the day early?', 'จบกลางวันก่อนเวลา?')}</strong>
+            <span className="small muted" role="status">
+              {pick(
+                lang,
+                `${day.endVote.votes} ${day.endVote.votes === 1 ? 'vote' : 'votes'} so far, ${day.endVote.needed} needed`,
+                `มี ${day.endVote.votes} เสียง ต้องการ ${day.endVote.needed} เสียง`
+              )}
+            </span>
+          </div>
+          {day.endVote.open && (
+            <button
+              type="button"
+              className={`btn ${day.endVote.mine ? 'btn-ghost' : ''}`}
+              disabled={pending !== null}
+              onClick={() => void act('end', 'day.voteEnd', { end: !day.endVote.mine })}
+            >
+              {day.endVote.mine ? pick(lang, 'Take back my vote', 'ถอนโหวต') : pick(lang, 'Vote to end the day', 'โหวตจบกลางวัน')}
+            </button>
+          )}
         </div>
       )}
 

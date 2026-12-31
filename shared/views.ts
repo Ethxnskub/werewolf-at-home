@@ -126,7 +126,14 @@ export interface ModeratorNominationView {
   eligibleVoters: Array<{ id: string; name: string; hasVoted: boolean; voteWeight: number }>;
 }
 
+/** The vote to end the day early. */
+export interface EndDayVoteView {
+  votes: number;
+  needed: number;
+}
+
 export interface ModeratorDayView {
+  endVote: EndDayVoteView & { names: string[] };
   timerEndsAt: number | null;
   remainingMs: number;
   timerTotalMs: number;
@@ -296,6 +303,7 @@ export interface PlayerNominationView {
 }
 
 export interface PlayerDayView {
+  endVote: EndDayVoteView & { mine: boolean; open: boolean };
   timerEndsAt: number | null;
   remainingMs: number;
   timerTotalMs: number;
@@ -390,6 +398,7 @@ export interface SpectatorView {
   dawn: DawnSummaryView | null;
   night: { stepIndex: number; stepCount: number; labelEn: string; labelTh: string } | null;
   day: {
+    endVote: EndDayVoteView;
     timerEndsAt: number | null;
     remainingMs: number;
     timerTotalMs: number;

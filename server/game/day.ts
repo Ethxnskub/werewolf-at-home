@@ -60,6 +60,7 @@ function resetDayForSecondElimination(state: GameState): void {
   state.day.timerEndsAt = Date.now() + DAY_DURATION_MS;
   state.day.remainingMs = DAY_DURATION_MS;
   state.day.paused = false;
+  state.day.endVotes = [];
   addLog(state, 'day.second', { round: state.round });
 }
 
@@ -274,6 +275,49 @@ export function endDay(state: GameState): void {
   beginNight(state, state.round + 1);
 }
 
+/** Counts only players who may still vote today; more than half of them ends the day. */
+export function endDayTally(
+  state: GameState,
+  votes: string[] = state.day?.endVotes ?? [],
+): { voterIds: string[]; needed: number } {
+  const eligible = eligibleVoters(state).map((player) => player.id);
+  return { voterIds: eligible.filter((id) => votes.includes(id)), needed: Math.floor(eligible.length / 2) + 1 };
+}
+
+function dayEndPasses(state: GameState, votes?: string[]): boolean {
+  if (state.phase !== 'DAY' || !state.day || state.day.nomination) return false;
+  const { voterIds, needed } = endDayTally(state, votes);
+  return voterIds.length >= needed;
+}
+
+function endDayByVote(state: GameState): void {
+  const { voterIds, needed } = endDayTally(state);
+  addLog(state, 'day.votedToEnd', { votes: voterIds.length, needed });
+  endDay(state);
+}
+
+/** One vote per player, which they can take back. `beforeEnd` runs while the deciding vote is not cast yet. */
+export function voteToEndDay(
+  state: GameState,
+  playerId: string,
+  end: boolean,
+  beforeEnd: () => void = () => undefined,
+): { ok: boolean; error?: string } {
+  if (state.phase !== 'DAY' || !state.day) return { ok: false, error: 'The day is not open.' };
+  if (state.day.nomination) return { ok: false, error: 'Finish the nomination first.' };
+  const player = playerById(state, playerId);
+  if (!player || !canVoteToday(state, player)) return { ok: false, error: 'You cannot vote right now.' };
+  const others = (state.day.endVotes ?? []).filter((id) => id !== playerId);
+  const votes = end ? [...others, playerId] : others;
+  if (votes.length === (state.day.endVotes ?? []).length) return { ok: true };
+  const passes = end && dayEndPasses(state, votes);
+  if (passes) beforeEnd();
+  state.day.endVotes = votes;
+  addLog(state, end ? 'day.endVote' : 'day.endVote.withdrawn', { playerId });
+  if (passes) endDayByVote(state);
+  return { ok: true };
+}
+
 export function pauseDay(state: GameState, paused: boolean): void {
   if (!state.day) return;
   if (paused && !state.day.paused) {
@@ -322,6 +366,11 @@ export function tickGame(state: GameState, now = Date.now()): boolean {
   }
   if (state.phase === 'VOTING' && state.day && state.day.voteDeadline !== null && state.day.voteDeadline <= now) {
     resolveVote(state);
+    return true;
+  }
+  // Someone who had not voted left the village, so the votes already cast are now enough.
+  if (dayEndPasses(state)) {
+    endDayByVote(state);
     return true;
   }
   if (state.phase === 'DAY' && state.day && !state.day.paused && state.day.timerEndsAt !== null && state.day.timerEndsAt <= now) {
