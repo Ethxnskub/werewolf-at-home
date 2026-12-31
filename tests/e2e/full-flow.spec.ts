@@ -27,7 +27,6 @@ test('host creates a room, players join, spectator watches and refreshes keep st
   const hostContext = await browser.newContext();
   const host = await hostContext.newPage();
   await host.goto(`/host/${room.code}`);
-  await host.getByRole('button', { name: 'Moderator access' }).click();
   await host.fill('#moderator-password-host', 'ModeratorNut');
   await host.getByRole('button', { name: 'Unlock console' }).click();
   await expect(host.getByText(room.code).first()).toBeVisible();

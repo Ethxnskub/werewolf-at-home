@@ -384,13 +384,6 @@ textarea {
   background: var(--surface);
 }
 
-.home-aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  min-width: 0;
-}
-
 /* Console preview: the product's night board, role card and vote ledger */
 .preview {
   display: flex;
@@ -872,18 +865,6 @@ textarea {
   flex: none;
 }
 
-.seat-hero {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.seat-hero > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .dot {
   display: inline-block;
   width: 8px;
@@ -1105,85 +1086,6 @@ textarea {
   letter-spacing: 0.06em;
   color: var(--heading);
   font-variant-numeric: tabular-nums;
-}
-
-.role-tools {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-}
-
-.role-tools .input {
-  flex: 1;
-  min-width: 180px;
-}
-
-.role-grid-wrap {
-  max-height: 420px;
-  overflow-y: auto;
-  padding-right: var(--sp-1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--bg-deep);
-}
-
-.role-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--sp-2);
-  padding: var(--sp-2);
-}
-
-.role-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sp-1) var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease);
-}
-
-.role-row.active {
-  border-color: rgba(215, 168, 75, 0.4);
-  background: var(--surface-2);
-}
-
-.role-row-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.role-row-head strong {
-  font-weight: 500;
-  min-width: 0;
-}
-
-.role-row-head .pill {
-  white-space: nowrap;
-}
-
-.role-row > span.muted {
-  grid-column: 1;
-  line-height: 1.45;
-}
-
-.role-row > .stepper {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
 }
 
 .stepper-value {
@@ -2524,14 +2426,6 @@ body.mod-dialog-open #root {
     padding: var(--sp-4);
   }
 
-  .role-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .role-grid-wrap {
-    max-height: 300px;
-  }
-
   .night-control {
     padding: var(--sp-4);
   }
@@ -3014,25 +2908,6 @@ body::after {
 }
 :is(.list, .pl-targets, .role-grid, .stack, .room-list, .vote-summary, .vote-stats, .log-group-list) > :nth-child(n + 11) {
   animation-delay: 175ms;
-}
-
-.home-aside > * {
-  animation: card-in 600ms var(--ease) both;
-}
-.home-aside > :nth-child(2) {
-  animation-delay: 70ms;
-}
-.home-aside > :nth-child(3) {
-  animation-delay: 140ms;
-}
-.home-aside > :nth-child(4) {
-  animation-delay: 210ms;
-}
-.home-aside > :nth-child(5) {
-  animation-delay: 280ms;
-}
-.home-aside > :nth-child(n + 6) {
-  animation-delay: 340ms;
 }
 
 .preview {

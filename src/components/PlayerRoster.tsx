@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type DragEvent, type ReactNode } from 'react';
 import type { Language } from '../api';
 import { pick } from '../i18n';
+import { FilterChips } from './FilterChips';
 import { Icon } from './ui';
 
 // Ported from 21st.dev "Agent Roster" by @vamsiy78 (MIT).
@@ -78,28 +79,17 @@ export function PlayerRoster({
         <h3 id={`${uid}-title`} className="nw-roster-title">
           {pick(lang, 'Seating order', 'ลำดับที่นั่ง')}
         </h3>
-        <div
-          role="group"
-          aria-label={pick(lang, 'Filter players by status', 'กรองผู้เล่นตามสถานะ')}
-          className="nw-roster-filters"
-        >
-          {(['all', ...STATUS_ORDER] as const).map((key) => {
-            const n = key === 'all' ? players.length : count(key);
-            if (key !== 'all' && n === 0) return null;
-            return (
-              <button
-                key={key}
-                type="button"
-                className="nw-roster-chip"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {key === 'all' ? pick(lang, 'All', 'ทั้งหมด') : statusLabel(key)}
-                <span className="nw-roster-count">{n}</span>
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          label={pick(lang, 'Filter players by status', 'กรองผู้เล่นตามสถานะ')}
+          value={filter}
+          onChange={setFilter}
+          chips={[
+            { value: 'all' as const, label: pick(lang, 'All', 'ทั้งหมด'), count: players.length },
+            ...STATUS_ORDER.map((status) => ({ value: status, label: statusLabel(status), count: count(status) })).filter(
+              (chip) => chip.count > 0
+            )
+          ]}
+        />
       </div>
       <p className="sr-only" aria-live="polite">
         {pick(lang, `${shown.length} of ${players.length} players shown`, `แสดง ${shown.length} จาก ${players.length} ผู้เล่น`)}

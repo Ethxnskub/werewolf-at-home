@@ -62,7 +62,6 @@ test('moderator kicks a player, runs a night and a day vote in the browser', asy
   const hostContext = await browser.newContext();
   const host = await hostContext.newPage();
   await host.goto(`/host/${room.code}`);
-  await host.getByRole('button', { name: 'Moderator access' }).click();
   await host.fill('#moderator-password-host', 'ModeratorNut');
   await host.getByRole('button', { name: 'Unlock console' }).click();
   await expect(host.getByText(room.code).first()).toBeVisible();
@@ -125,6 +124,8 @@ test('moderator kicks a player, runs a night and a day vote in the browser', asy
     expect(vote.ok).toBe(true);
     expect(vote.resolved).toBe(index === sockets.length - 1);
   }
+  // The page polls, and asks before ending a day it still shows a nomination for.
+  await expect(host.getByText('No nomination yet.')).toBeVisible({ timeout: 10_000 });
   await host.getByRole('button', { name: 'End day' }).click();
   await expect(host.getByText(/Night 2/).first()).toBeVisible({ timeout: 10_000 });
 

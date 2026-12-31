@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, createRoomSocket, emitAck, errorText, fetchModeratorSession, storage, type Language, type ModeratorView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle, MoonMark } from '../components/ui';
-import { ModeratorPasswordDialog } from '../components/ModeratorAccess';
+import { ModeratorPasswordForm } from '../components/ModeratorAccess';
 import { ForbiddenPage } from '../components/StatusPage';
 import { PhaseCurtain } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
@@ -21,7 +21,6 @@ import { VoicePanel } from './VoicePanel';
 export default function HostApp() {
   const navigate = useNavigate();
   const [lang, setLangState] = useState<Language>(() => storage.getLang());
-  const [showHostForm, setShowHostForm] = useState(false);
   const setLang = (next: Language) => {
     storage.setLang(next);
     setLangState(next);
@@ -60,66 +59,27 @@ export default function HostApp() {
 
   const lockConsole = () => {
     storage.lockModerator();
-    setShowHostForm(false);
     setAccess('denied');
-  };
-
-  const unlock = () => {
-    setShowHostForm(false);
-    setAccess('granted');
   };
 
   if (access !== 'granted' && access !== 'checking') {
     return (
-      <>
-        <ForbiddenPage
-          lang={lang}
-          setLang={setLang}
-          reason="host"
-          onHome={() => navigate('/')}
-          hero={
-            <div className="status-hero">
-              <p className="eyebrow nw-eyebrow">{pick(lang, 'GAME MASTER CONSOLE', 'คอนโซลผู้ดำเนินเกม')}</p>
-              <p className="status-hero-title">
-                {lang === 'th' ? (
-                  'คุมจังหวะหมู่บ้านให้ต่อเนื่อง'
-                ) : (
-                  <>
-                    <span className="hero-title-nowrap">Keep the village</span> in rhythm
-                  </>
-                )}
-              </p>
-              <p className="muted">
-                {pick(
-                  lang,
-                  'Assign roles, cue night phases, and count votes without losing the story.',
-                  'กำหนดบทบาท เรียกช่วงกลางคืน และนับคะแนนโหวตโดยไม่เสียเนื้อเรื่อง'
-                )}
-              </p>
-            </div>
-          }
-          action={
-            <>
-              <button type="button" className="btn btn-primary btn-lg" aria-haspopup="dialog" onClick={() => setShowHostForm(true)}>
-                {pick(lang, 'Moderator access', 'เข้าคอนโซลผู้ดำเนินเกม')}
+      <ForbiddenPage
+        lang={lang}
+        setLang={setLang}
+        reason="host"
+        onHome={() => navigate('/')}
+        action={
+          <>
+            <ModeratorPasswordForm lang={lang} inputId="moderator-password-host" onUnlocked={() => setAccess('granted')} />
+            {access === 'error' && (
+              <button type="button" className="btn btn-lg" onClick={() => setCheckNonce((n) => n + 1)}>
+                {pick(lang, 'Try again', 'ลองอีกครั้ง')}
               </button>
-              {access === 'error' && (
-                <button type="button" className="btn btn-ghost btn-lg" onClick={() => setCheckNonce((n) => n + 1)}>
-                  {pick(lang, 'Try again', 'ลองอีกครั้ง')}
-                </button>
-              )}
-            </>
-          }
-        />
-        {showHostForm && (
-          <ModeratorPasswordDialog
-            lang={lang}
-            inputId="moderator-password-host"
-            onClose={() => setShowHostForm(false)}
-            onUnlocked={unlock}
-          />
-        )}
-      </>
+            )}
+          </>
+        }
+      />
     );
   }
 
@@ -165,7 +125,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const serverDeathsRef = useRef('');
-  const [overrideId, setOverrideId] = useState('');
+  const [rewind, setRewind] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
   const prevPhaseRef = useRef<ModeratorView['phase'] | null>(null);
@@ -294,6 +254,7 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
   return (
     <main className="host-main">
       <PhaseCurtain phase={view.phase} lang={lang} />
+      {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <div className="room-bar">
         <div className="room-bar-main">
           <div className="room-code-block">
@@ -307,6 +268,20 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
             <Icon name="arrow-left" size={14} />
             <span className="room-bar-back">{pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}</span>
           </button>
+          {view.canUndo && view.phase !== 'LOBBY' && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-undo"
+              title={pick(lang, 'Go back one step, on every screen', 'ย้อนกลับหนึ่งขั้นตอนในทุกหน้าจอ')}
+              onClick={() => {
+                setRewind((n) => n + 1);
+                void send('moderator.override', { action: 'undo' });
+              }}
+            >
+              <Icon name="undo" size={14} />
+              <span className="room-bar-back">{pick(lang, 'Undo last step', 'ย้อนขั้นตอนล่าสุด')}</span>
+            </button>
+          )}
           <button
             type="button"
             className={confirmLeave ? 'btn btn-danger' : 'btn btn-ghost'}
@@ -352,8 +327,6 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
           send={send}
           deathIds={deathIds}
           setDeathIds={setDeathIds}
-          overrideId={overrideId}
-          setOverrideId={setOverrideId}
         />
       )}
       {/* During play the log sits beside the players, in ConsolePanel. */}

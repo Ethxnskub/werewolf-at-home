@@ -27,9 +27,10 @@ export function DayPanel({
   const eligible = Math.max(1, (nom?.eligibleVoters ?? []).length);
   const waiting = (nom?.eligibleVoters ?? []).filter((v) => !v.hasVoted).length;
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const askingToEnd = confirmEnd && Boolean(nom);
   const endDay = () => {
     // Ending the day closes an open nomination, so that one case asks first.
-    if (nom && !confirmEnd) {
+    if (nom && !askingToEnd) {
       setConfirmEnd(true);
       window.setTimeout(() => setConfirmEnd(false), 3500);
       return;
@@ -68,8 +69,8 @@ export function DayPanel({
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 300000 })}>
           +5 {pick(lang, 'min', 'นาที')}
         </button>
-        <button type="button" className={`btn btn-sm day-end ${confirmEnd ? 'btn-danger' : ''}`} onClick={endDay}>
-          {confirmEnd ? pick(lang, 'End day during a nomination?', 'จบกลางวันทั้งที่มีการเสนอชื่อ?') : pick(lang, 'End day', 'จบกลางวัน')}
+        <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} onClick={endDay}>
+          {askingToEnd ? pick(lang, 'End day during a nomination?', 'จบกลางวันทั้งที่มีการเสนอชื่อ?') : pick(lang, 'End day', 'จบกลางวัน')}
         </button>
       </div>
       {day.endVote.votes > 0 && (

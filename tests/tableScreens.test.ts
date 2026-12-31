@@ -3,7 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ModeratorNightActionView } from '../shared/views';
 import type { PlayerView } from '../src/api';
+import { ActionMenu } from '../src/components/ActionMenu';
 import { CodeInput } from '../src/components/CodeInput';
+import { FilterChips } from '../src/components/FilterChips';
+import { LineupBar } from '../src/components/LineupBar';
 import { nightActionText } from '../src/host/nightText';
 import { PhaseTrack } from '../src/host/PhaseTrack';
 import { VillageRoster } from '../src/player/VillageRoster';
@@ -86,5 +89,60 @@ describe('village roster', () => {
     const html = render('DAWN_REVIEW');
     expect(html).toContain('1 of 3 alive');
     expect(html).toContain('Witch');
+  });
+});
+
+describe('lineup bar', () => {
+  const render = (counts: Record<string, number>, seats: number) =>
+    renderToStaticMarkup(createElement(LineupBar, { counts, seats, lang: 'en' }));
+
+  it('gives every seat a mark and names what is still open', () => {
+    const html = render({ werewolf: 2, seer: 1 }, 5);
+    expect(html.match(/<span data-team="wolf"/g)).toHaveLength(2);
+    expect(html.match(/<span data-team="village"/g)).toHaveLength(1);
+    expect(html.match(/<span data-team="open"/g)).toHaveLength(2);
+    expect(html).toContain('Open <strong>2</strong>');
+  });
+
+  it('marks roles that have no seat', () => {
+    const html = render({ werewolf: 2, villager: 5 }, 5);
+    expect(html.match(/data-extra="true"/g)).toHaveLength(2);
+    expect(html).toContain('Too many <strong>2</strong>');
+    expect(html).not.toContain('Open');
+  });
+
+  it('stays out of an empty room', () => {
+    expect(render({}, 0)).toBe('');
+  });
+});
+
+describe('filter chips', () => {
+  it('press the current filter and show every count', () => {
+    const html = renderToStaticMarkup(
+      createElement(FilterChips<'all' | 'solo'>, {
+        label: 'Filter roles',
+        value: 'solo',
+        onChange: () => {},
+        chips: [
+          { value: 'all', label: 'All', count: 44 },
+          { value: 'solo', label: 'Solo', count: 3 }
+        ]
+      })
+    );
+    expect(html).toContain('role="group" aria-label="Filter roles"');
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(html).toContain('Solo<span class="nw-roster-count">3</span>');
+  });
+});
+
+describe('action menu', () => {
+  it('names whose actions it opens and starts closed', () => {
+    const html = renderToStaticMarkup(
+      createElement(ActionMenu, { label: 'Actions for Ada', items: [{ key: 'kill', label: 'Mark as dead', onSelect: () => {} }] })
+    );
+    expect(html).toContain('aria-label="Actions for Ada"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('Mark as dead');
   });
 });

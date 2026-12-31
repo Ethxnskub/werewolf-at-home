@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { Language, PlayerTargetView, PlayerView } from '../api';
 import { pick } from '../i18n';
-import { Icon } from '../components/ui';
+import { Icon, MoonMark } from '../components/ui';
 import { RadioCards } from '../components/RadioCards';
 import { prefersReducedMotion } from '../components/motion';
 
@@ -116,7 +116,15 @@ function NightPanelBody({
   if (!prompt) {
     const wait = view.nightWait;
     return (
-      <section className="pl-card pl-night-wait" key={`wait-${view.round}-${wait?.labelEn ?? ''}`}>
+      <section
+        className={`pl-card pl-night-wait ${view.you.alive ? 'pl-night-sleep' : ''}`}
+        key={`wait-${view.round}-${wait?.labelEn ?? ''}`}
+      >
+        {view.you.alive && (
+          <span className="sleep-moon" aria-hidden="true">
+            <MoonMark size={56} />
+          </span>
+        )}
         {wait ? (
           <>
             <h2 className="pl-title">
