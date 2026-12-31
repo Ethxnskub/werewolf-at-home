@@ -76,7 +76,8 @@ Vercel runs the API on several short-lived instances that do not share a disk, s
 
 1. Create a [Turso](https://turso.tech) database and an auth token for it.
 2. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` under **Settings > Environment Variables** in the Vercel project, for every environment you deploy (Production, and Preview if you use it).
-3. Redeploy, then open `/api/health`. `{"ok":true}` means the database is reachable.
+3. Set `regions` in `vercel.json` to the [Vercel region](https://vercel.com/docs/regions) closest to the database. It is `hnd1` (Tokyo) for a database in `aws-ap-northeast-1`. Each action makes several database calls, so a distant region makes the whole game slow.
+4. Redeploy, then open `/api/health`. `{"ok":true}` means the database is reachable.
 
 If you connect Turso from the project's **Storage** tab, Vercel adds both variables for you. A custom prefix (`STORAGE_TURSO_DATABASE_URL` and `STORAGE_TURSO_AUTH_TOKEN`) also works, as long as only one prefixed database is connected.
 
