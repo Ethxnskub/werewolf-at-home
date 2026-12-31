@@ -67,7 +67,7 @@ function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
 }
 
 /** Visible from the vote until the following night ends, or once the game is over. */
-export function buildVoteOut(state: GameState, viewer: 'moderator' | 'public'): VoteOutView | null {
+export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutView | null {
   const out = state.lastVoteOut;
   if (!out) return null;
   const current =
@@ -75,7 +75,7 @@ export function buildVoteOut(state: GameState, viewer: 'moderator' | 'public'): 
     state.round === out.round ||
     (state.phase === 'NIGHT' && state.round === out.round + 1);
   if (!current) return null;
-  const withRole = viewer === 'moderator' || state.phase === 'ENDED' || state.settings.revealOnDeath;
+  const withRole = seesAllRoles || state.phase === 'ENDED' || state.settings.revealOnDeath;
   const find = (id: string | null) => state.players.find((player) => player.id === id);
   // Someone who was revived or kicked since is no longer voted out.
   const player = find(out.playerId);

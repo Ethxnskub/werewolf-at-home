@@ -21,6 +21,7 @@ import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
 
 export default function SpectatorApp() {
@@ -90,6 +91,20 @@ export default function SpectatorApp() {
       cancelled = true;
     };
   }, [rawCode, code, spectatorToken]);
+
+  useEffect(() => {
+    if (!spectatorToken) return;
+    const current = storage.getLang();
+    toast.info(pick(current, 'You are watching this game', 'คุณกำลังรับชมเกมนี้'), {
+      key: 'watching',
+      duration: 7000,
+      description: pick(
+        current,
+        'The moderator can add you as a player when the next one starts.',
+        'ผู้ดำเนินเกมสามารถเพิ่มคุณเป็นผู้เล่นเมื่อเริ่มเกมถัดไป'
+      )
+    });
+  }, [spectatorToken]);
 
   useEffect(() => {
     if (!code || !spectatorToken) return;
@@ -236,13 +251,6 @@ export default function SpectatorApp() {
             {phaseBanner}
           </div>
         )}
-        <p className="pl-banner">
-          {pick(
-            lang,
-            'You are watching this game. The moderator can add you as a player when the next one starts.',
-            'คุณกำลังรับชมเกมนี้ ผู้ดำเนินเกมสามารถเพิ่มคุณเป็นผู้เล่นเมื่อเริ่มเกมถัดไป'
-          )}
-        </p>
         <section className="pl-statusbar">
           <span className="pl-status-phase">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
           <span className="pl-status-sub">
@@ -350,12 +358,16 @@ export default function SpectatorApp() {
                   }
                 >
                   <span className="pl-target-name">{player.name}</span>
-                  {!player.alive && <span className="pill pill-danger">{pick(lang, 'Out', 'ออก')}</span>}
-                  {player.roleNameEn && (
-                    <span className="pill">
-                      {lang === 'th' ? player.roleNameTh : player.roleNameEn}
+                  <span className="player-meta">
+                    <span className={`pill ${player.alive ? 'pill-ok' : 'pill-danger'}`}>
+                      {player.alive ? pick(lang, 'Alive', 'มีชีวิต') : pick(lang, 'Dead', 'เสียชีวิต')}
                     </span>
-                  )}
+                    {player.roleNameEn && (
+                      <span className="pill">
+                        {lang === 'th' ? player.roleNameTh : player.roleNameEn}
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -374,6 +386,7 @@ export default function SpectatorApp() {
           </section>
         )}
       </main>
+      <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
     </div>
   );
 }

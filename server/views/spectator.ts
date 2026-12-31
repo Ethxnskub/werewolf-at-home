@@ -12,6 +12,7 @@ import {
 } from './common.js';
 import { buildGameOver } from './player.js';
 
+/** Spectators are out of the game, so they see every role, like the moderator. */
 export function buildSpectatorView(
   room: RoomRecord,
   state: GameState,
@@ -20,26 +21,19 @@ export function buildSpectatorView(
 ): SpectatorView {
   const recordMap = new Map(records.map((record) => [record.id, record]));
   const playerMap = new Map(state.players.map((player) => [player.id, player]));
-  const revealOnDeath = state.settings.revealOnDeath;
   const players: PlayerListEntryView[] = seatOrder(state).map((player) => {
     const record = recordMap.get(player.id);
-    const entry: PlayerListEntryView = {
+    const names = roleDisplay(player.role);
+    return {
       id: player.id,
       name: player.name,
       seatNo: player.seatNo,
       connected: record?.connected ?? player.connected,
       alive: player.alive,
+      roleKey: player.role,
+      roleNameEn: names.en,
+      roleNameTh: names.th,
     };
-    const publicReveal = state.phase === 'ENDED' || (revealOnDeath && !player.alive);
-    if (publicReveal) {
-      let roleKey = player.role;
-      if (player.role === 'drunk' && !player.flags.drunkRevealed) roleKey = 'villager';
-      const names = roleDisplay(roleKey);
-      entry.roleKey = roleKey;
-      entry.roleNameEn = names.en;
-      entry.roleNameTh = names.th;
-    }
-    return entry;
   });
   const day = state.day;
   const nightStep =
@@ -90,7 +84,7 @@ export function buildSpectatorView(
           doubleElimination: day.doubleElimination,
         }
       : null,
-    voteOut: buildVoteOut(state, 'public'),
+    voteOut: buildVoteOut(state, true),
     game: buildGameOver(state),
   };
 }

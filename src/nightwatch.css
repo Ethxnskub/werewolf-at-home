@@ -4014,3 +4014,54 @@ h2 {
   display: block;
   margin-bottom: 4px;
 }
+
+/* Submitted count sits at the end of the waiting line */
+.night-control-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.night-control-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Name, role and status on a single line; long text is cut, not wrapped */
+.list-item.one-line {
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+}
+
+.one-line .name,
+.one-line .one-line-role {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.one-line .name {
+  flex: 1 1 56px;
+}
+
+.one-line .pill {
+  flex: none;
+  padding-inline: 7px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pl-target-readonly.pl-target-dead {
+  opacity: 0.55;
+}
+
+.one-line .one-line-role {
+  flex: 0 1 auto;
+}
+
+.pl-target-readonly:hover {
+  border-color: var(--nw-line);
+  background: var(--nw-surface-2);
+}

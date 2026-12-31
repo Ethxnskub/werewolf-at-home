@@ -148,7 +148,7 @@ export function NextGamePanel({
 
       <p className="next-game-lineup">
         <span className="section-label">{pick(lang, 'Roles in the next game', 'บทบาทในเกมถัดไป')}</span>
-        {summarizeLineup(counts, lang).join(' · ')}
+        {summarizeLineup(counts, lang).join(' / ')}
       </p>
       {warnings.map((warning) => (
         <p key={warning} className="small muted">

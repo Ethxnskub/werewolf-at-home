@@ -56,10 +56,10 @@ export function EndPanel({
         </div>
         <ul className="list">
           {players.map((p) => (
-            <li key={p.id} className={`list-item ${p.alive ? '' : 'dead'}`}>
+            <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
               <span className="seat">{p.seatNo}</span>
-              <span className="grow name">{p.name}</span>
-              <span className="pill">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
+              <span className="grow name" title={p.name}>{p.name}</span>
+              <span className="pill one-line-role">{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
               <span className={`pill ${p.alive ? 'pill-ok' : 'pill-danger'}`}>{p.alive ? pick(lang, 'Alive', 'มีชีวิต') : pick(lang, 'Dead', 'เสียชีวิต')}</span>
             </li>
           ))}

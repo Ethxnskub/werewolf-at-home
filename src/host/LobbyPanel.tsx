@@ -363,7 +363,7 @@ export function LobbyPanel({
                   key={preset.id}
                   type="button"
                   className="btn btn-sm lineup-preset"
-                  title={summarizeLineup(preset.counts, lang).join(' · ')}
+                  title={summarizeLineup(preset.counts, lang).join(' / ')}
                   onClick={() => applyPreset(preset)}
                 >
                   {preset.label}

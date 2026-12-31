@@ -168,11 +168,18 @@ export function ConsolePanel({
                     {lang === 'th' ? currentStep.scriptTh : currentStep.scriptEn}
                   </p>
                   <p className="small night-control-status" role="status" aria-live="polite">
-                    {currentStep.actorCount === 0
-                      ? pick(lang, 'No one wakes for this step. Press Next to continue.', 'ไม่มีผู้เล่นตื่นในขั้นตอนนี้ กดถัดไปเพื่อดำเนินต่อ')
-                      : pendingNames.length === 0
-                        ? pick(lang, 'Everyone has chosen on their phone. Press Next to continue.', 'ผู้เล่นเลือกครบแล้วบนมือถือ กดถัดไปเพื่อดำเนินต่อ')
-                        : `${pick(lang, 'Waiting for', 'รอ')} ${pendingNames.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')} · ${currentStep.submittedCount}/${currentStep.actorCount}`}
+                    <span>
+                      {currentStep.actorCount === 0
+                        ? pick(lang, 'No one wakes for this step. Press Next to continue.', 'ไม่มีผู้เล่นตื่นในขั้นตอนนี้ กดถัดไปเพื่อดำเนินต่อ')
+                        : pendingNames.length === 0
+                          ? pick(lang, 'Everyone has chosen on their phone. Press Next to continue.', 'ผู้เล่นเลือกครบแล้วบนมือถือ กดถัดไปเพื่อดำเนินต่อ')
+                          : `${pick(lang, 'Waiting for', 'รอ')} ${pendingNames.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')}`}
+                    </span>
+                    {currentStep.actorCount > 0 && (
+                      <span className="night-control-count">
+                        {currentStep.submittedCount}/{currentStep.actorCount}
+                      </span>
+                    )}
                   </p>
                   {(currentStep.actorCount ?? currentStep.actorIds.length) > 0 && pendingNames.length > 0 && (
                     <p className="small muted night-control-hint">

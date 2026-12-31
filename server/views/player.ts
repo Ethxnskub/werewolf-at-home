@@ -379,7 +379,7 @@ export function buildPlayerView(
     nightResult: buildNightResult(state, self),
     day: buildPlayerDay(state, self, now),
     pendingHunterShot: buildPendingHunterShot(state, self),
-    voteOut: buildVoteOut(state, 'public'),
+    voteOut: buildVoteOut(state, false),
     game: buildGameOver(state),
     message: null,
   };

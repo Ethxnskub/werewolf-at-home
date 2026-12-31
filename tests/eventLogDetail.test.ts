@@ -126,8 +126,16 @@ describe('vote-out announcement', () => {
     const state = votedOut(false);
     const view = buildPlayerView(room, state, 'p3', [])?.voteOut;
     expect(view?.player).toEqual({ id: 'p2', name: 'Player 2', seatNo: 2 });
-    expect(JSON.stringify(buildSpectatorView(room, state, []).voteOut)).not.toContain('odyguard');
+    expect(buildSpectatorView(room, state, []).voteOut?.player.roleKey).toBe('bodyguard');
     expect(buildModeratorView(room, state, [], [], false).voteOut?.player.roleKey).toBe('bodyguard');
+  });
+
+  it('shows spectators every role, and players only their own', () => {
+    const state = customGame(['werewolf', 'bodyguard', 'villager', 'villager', 'villager'], { start: 'night2' });
+    expect(buildSpectatorView(room, state, []).players.map((player) => player.roleKey)).toEqual([
+      'werewolf', 'bodyguard', 'villager', 'villager', 'villager',
+    ]);
+    expect(buildPlayerView(room, state, 'p3', [])?.players.some((player) => player.roleKey)).toBe(false);
   });
 
   it('is gone once the next night is over', () => {

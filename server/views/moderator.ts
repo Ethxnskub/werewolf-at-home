@@ -297,7 +297,7 @@ export function buildModeratorView(
     }),
     reconnectRequests: reconnectRequestViews(requests),
     spectators: spectatorViews(spectators, now),
-    voteOut: buildVoteOut(state, 'moderator'),
+    voteOut: buildVoteOut(state, true),
     history: history.map((entry) => ({ ...entry, at: entry.createdAt })),
     roleCounts: { ...state.roleCounts },
     amulet,
