@@ -93,7 +93,42 @@ h4,
 }
 
 /* Tracking pulls Thai vowels and tone marks away from their consonants. */
-:lang(th) :is(.eyebrow, .section-label, .pill, .room-code-label, .brand-sub, .step-progress-label, .room-chip) {
+:lang(th)
+  :is(
+    .eyebrow,
+    .section-label,
+    .pill,
+    .room-code-label,
+    .brand-sub,
+    .step-progress-label,
+    .nw-step-progress-label,
+    .room-chip,
+    .result-role-seat,
+    .result-role-flag
+  ) {
+  letter-spacing: 0;
+}
+
+/* Trirong stacks a vowel and a tone mark above a letter, and hangs others below it.
+   English heading lines are too tight for that, so the marks ran into the next line. */
+:lang(th)
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    .gate-title em,
+    .pl-title,
+    .pl-status-phase,
+    .pl-night-turn,
+    .beat-title,
+    .night-result-who,
+    .night-verdict,
+    .night-control-title,
+    .nom-name,
+    .vote-out-name
+  ) {
+  line-height: 1.4;
   letter-spacing: 0;
 }
 

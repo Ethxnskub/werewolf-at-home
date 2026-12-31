@@ -7,9 +7,10 @@ import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource-variable/ibm-plex-sans';
 import '@fontsource-variable/alegreya';
-import '@fontsource/noto-sans-thai/400.css';
-import '@fontsource/noto-sans-thai/500.css';
-import '@fontsource/noto-sans-thai/600.css';
+import '@fontsource/ibm-plex-sans-thai-looped/thai-400.css';
+import '@fontsource/ibm-plex-sans-thai-looped/thai-500.css';
+import '@fontsource/ibm-plex-sans-thai-looped/thai-600.css';
+import '@fontsource/trirong/thai-600.css';
 import './css/index.css';
 
 document.documentElement.lang = storage.getLang();
