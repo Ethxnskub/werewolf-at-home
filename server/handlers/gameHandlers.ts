@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
-  beginFirstNight,
+  beginNight,
+  canMarkReady,
   createDealtGame,
   judgeTeenageWerewolf,
   markPlayerReady,
@@ -136,11 +137,12 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       reply(ack, { ok: true, phase: state.phase });
       return;
     }
-    if (state.phase !== 'DEALING') {
+    if (!canMarkReady(state)) {
       reply(ack, { ok: false, error: 'The game is not dealing.' });
       return;
     }
-    stageSnapshot(state);
+    // Looking at a card late is not a step the moderator would want to undo.
+    if (state.phase === 'DEALING') stageSnapshot(state);
     markPlayerReady(state, playerId);
     await commitState(io, state);
     emitNightPromptIfNeeded(io, state);
@@ -158,7 +160,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       return;
     }
     stageSnapshot(state);
-    beginFirstNight(state);
+    beginNight(state, 1);
     await commitState(io, state);
     emitNightPromptIfNeeded(io, state);
     reply(ack, { ok: true, phase: state.phase });

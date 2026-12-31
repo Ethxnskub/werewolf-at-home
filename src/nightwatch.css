@@ -3848,3 +3848,53 @@ h2 {
     animation: none;
   }
 }
+
+/* Role cards seen: host checklist from the deal until the first night ends */
+.role-seen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-seen-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.role-seen-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-seen-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  color: var(--warn);
+  font-size: var(--fs-sm);
+}
+
+.role-seen-item[data-status='seen'] .role-seen-status {
+  color: var(--ok);
+}
+
+.role-seen-item[data-status='offline'] .role-seen-status {
+  color: var(--muted);
+}
+
+.role-seen-actions {
+  margin-top: var(--sp-4);
+}

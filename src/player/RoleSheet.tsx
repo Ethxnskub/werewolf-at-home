@@ -127,9 +127,10 @@ export function RoleSheet({
     sendRef.current = send;
   }, [send]);
 
-  // The night cannot start until the server has recorded this, so keep sending
-  // until the view confirms it.
-  const needsReady = revealed && view.phase === 'DEALING' && !you.ready;
+  // The host sees who has looked and the night waits for it, so keep sending
+  // until the view confirms it was recorded.
+  const firstNight = view.phase === 'NIGHT' && view.round === 1;
+  const needsReady = revealed && !you.ready && (view.phase === 'DEALING' || firstNight);
   useEffect(() => {
     if (!needsReady) return;
     let cancelled = false;

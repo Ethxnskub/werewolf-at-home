@@ -112,9 +112,16 @@ function PlayerRoom({
   const aliveRef = useRef<boolean | null>(null);
   const beatTimerRef = useRef<number | null>(null);
 
+  // The host may start the first night before this player has seen their card.
+  const cardUnseenRef = useRef(false);
+  useEffect(() => {
+    cardUnseenRef.current = view?.round === 1 && !view.you.ready;
+  }, [view]);
+
   useEffect(() => {
     const phase = view?.phase;
     if (!phase) return;
+    if (phase === 'NIGHT' && cardUnseenRef.current) return;
     if (phase === 'DEALING') {
       setRoleTab('card');
       setRoleOpen(true);

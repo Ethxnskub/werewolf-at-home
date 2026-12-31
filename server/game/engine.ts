@@ -143,22 +143,20 @@ export function createDealtGame(input: StartGameInput): GameState {
   return state;
 }
 
+/** `ready` means the player has seen their role card. Late players still count during the first night. */
+export function canMarkReady(state: GameState): boolean {
+  return state.phase === 'DEALING' || (state.phase === 'NIGHT' && state.round === 1);
+}
+
 export function markPlayerReady(state: GameState, playerId: string): void {
-  if (state.phase !== 'DEALING') return;
   const player = playerById(state, playerId);
-  if (!player) return;
+  if (!player || !canMarkReady(state)) return;
   player.ready = true;
   beginNightIfAllReady(state);
 }
 
 export function beginNightIfAllReady(state: GameState): void {
   if (state.phase === 'DEALING' && state.players.every((entry) => entry.ready)) beginNight(state, 1);
-}
-
-/** The moderator starts without waiting for everyone to look at their card. */
-export function beginFirstNight(state: GameState): void {
-  for (const player of state.players) player.ready = true;
-  beginNightIfAllReady(state);
 }
 
 export function beginNight(state: GameState, round: number): void {

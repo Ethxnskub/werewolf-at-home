@@ -112,8 +112,13 @@ describe('leaving the dealing phase', () => {
     await act(players[0]!.headers, 'player.ready');
     expect((await act(players[0]!.headers, 'game.beginNight')).ack.ok).toBe(false);
     expect((await act(host, 'game.beginNight')).ack).toMatchObject({ ok: true, phase: 'NIGHT' });
+    const seen = async () => (await hostView()).players.filter((player) => player.ready).map((player) => player.name);
+    expect(await seen()).toEqual(['P1']);
     expect((await act(players[1]!.headers, 'player.ready')).ack.ok).toBe(true);
-    expect((await hostView()).phase).toBe('NIGHT');
+    expect(await seen()).toEqual(['P1', 'P2']);
+    const view = await hostView();
+    expect(view.phase).toBe('NIGHT');
+    expect(view.history).toHaveLength(2);
   });
 
   it('starts the night when the only player still missing is kicked', async () => {

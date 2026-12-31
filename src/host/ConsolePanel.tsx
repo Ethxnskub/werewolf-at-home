@@ -5,6 +5,7 @@ import { Icon, MoonMark } from '../components/ui';
 import { StepProgress } from '../components/StepProgress';
 import { kickNotice, lastSeenText } from './helpers';
 import { DayPanel } from './DayPanel';
+import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
 
 export function ConsolePanel({
   view,
@@ -39,7 +40,6 @@ export function ConsolePanel({
   const night = view.night;
   const day = view.day;
   const inNight = view.phase === 'NIGHT' || view.phase === 'DAWN_REVIEW';
-  const notReady = players.filter((p) => !p.ready);
   const resolved = night?.resolved;
   const currentStep = night?.steps.find((step) => step.id === night.currentStepId) ?? null;
   const currentSubmitted = new Set((currentStep?.actions ?? []).map((a) => a.actorId));
@@ -111,30 +111,23 @@ export function ConsolePanel({
       {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <div className="col">
         {view.phase === 'DEALING' && (
-          <section className="panel">
-            <div className="panel-head">
-              <h2>{pick(lang, 'Players are looking at their roles', 'ผู้เล่นกำลังดูบทบาท')}</h2>
-              <span className="pill pill-accent">
-                {players.length - notReady.length}/{players.length} {pick(lang, 'ready', 'พร้อม')}
-              </span>
+          <RoleSeenPanel players={players} lang={lang}>
+            <div className="role-seen-actions">
+              <p className="small muted" style={{ marginBottom: '12px' }}>
+                {pick(
+                  lang,
+                  'The night starts by itself once everyone has seen their card. You can also start it now.',
+                  'กลางคืนจะเริ่มเองเมื่อทุกคนดูการ์ดแล้ว หรือคุณจะเริ่มตอนนี้เลยก็ได้'
+                )}
+              </p>
+              <button type="button" className="btn btn-primary" onClick={beginNight}>
+                {confirmBegin
+                  ? pick(lang, 'Start without them?', 'เริ่มโดยไม่รอ?')
+                  : pick(lang, 'Start the night now', 'เริ่มกลางคืนเลย')}
+                <Icon name="arrow-right" size={16} className="arrow" />
+              </button>
             </div>
-            <p role="status" aria-live="polite">
-              {pick(lang, 'Waiting for', 'รอ')} {notReady.map((p) => p.name).join(', ')}
-            </p>
-            <p className="small muted" style={{ margin: '4px 0 12px' }}>
-              {pick(
-                lang,
-                'The night starts by itself once everyone has opened their card. You can also start it now.',
-                'กลางคืนจะเริ่มเองเมื่อทุกคนเปิดการ์ดแล้ว หรือคุณจะเริ่มตอนนี้เลยก็ได้'
-              )}
-            </p>
-            <button type="button" className="btn btn-primary" onClick={beginNight}>
-              {confirmBegin
-                ? pick(lang, 'Start without them?', 'เริ่มโดยไม่รอ?')
-                : pick(lang, 'Start the night now', 'เริ่มกลางคืนเลย')}
-              <Icon name="arrow-right" size={16} className="arrow" />
-            </button>
-          </section>
+          </RoleSeenPanel>
         )}
 
         {inNight && night && (
@@ -428,6 +421,8 @@ export function ConsolePanel({
       </div>
 
       <div className="col">
+        {view.phase !== 'DEALING' && showsRoleSeen(view) && <RoleSeenPanel players={players} lang={lang} />}
+
         <section className="panel">
           <div className="panel-head">
             <h2>{pick(lang, 'Players', 'ผู้เล่น')}</h2>
