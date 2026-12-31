@@ -24,6 +24,7 @@ import {
   winningPlayerIds,
 } from '../game/helpers.js';
 import { endDayTally } from '../game/engine.js';
+import { gameAwards } from '../game/awards.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { buildDawnSummary, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 import { voteWeightFor } from './moderator.js';
@@ -252,6 +253,7 @@ export function buildGameOver(state: GameState): PlayerGameOverView | null {
     winnerPlayerIds: winningPlayerIds(state),
     endedReasonEn: state.endedReason,
     endedReasonTh: state.endedReasonTh,
+    awards: gameAwards(state),
     allRoles: seatOrder(state).map((player) => {
       const names = roleDisplay(player.role);
       return {
@@ -307,6 +309,7 @@ export function buildLobbyPlayerView(
       name: entry.name,
       seatNo: entry.seatNo,
       connected: entry.connected,
+      avatar: entry.avatar,
       alive: true,
     })),
     allies: [],
@@ -342,6 +345,7 @@ export function buildPlayerView(
       name: player.name,
       seatNo: player.seatNo,
       connected: record?.connected ?? player.connected,
+      avatar: record?.avatar ?? null,
       alive: player.alive,
     };
     const publicReveal =

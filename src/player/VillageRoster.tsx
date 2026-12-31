@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Language, PlayerView } from '../api';
+import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
 
 /** Who is still in the game, with the roles the village already knows. */
@@ -27,7 +28,7 @@ export function VillageRoster({ view, lang }: { view: PlayerView; lang: Language
           const role = player.alive ? null : lang === 'th' ? player.roleNameTh ?? player.roleNameEn : player.roleNameEn;
           return (
             <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
-              <span className="seat">{player.seatNo}</span>
+              <Seat player={player} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{player.name}</span>
                 {!player.alive && (

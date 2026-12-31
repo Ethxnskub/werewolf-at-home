@@ -246,6 +246,7 @@ h4,
 }
 
 @media (max-width: 370px) {
+  .pl-header-room .brand,
   .pl-header-room .room-chip-label {
     display: none;
   }
@@ -829,9 +830,17 @@ h4,
 
 /* The role list gives up height first, so Deal stays on screen. */
 
-/* The progress rail slides past its track; keep that out of the page width. */
-.night-control {
+/* These markers ride on a rail that slides past its track. Unclipped, that
+   widens the page, and a phone then lays the tab bar out below the screen. */
+.night-control,
+.balance {
   overflow-x: clip;
+}
+
+/* Room for the marker at both ends of the scale. */
+.balance {
+  margin-inline: -4px;
+  padding-inline: 4px;
 }
 
 /* A seat is one row: who, whether they are here, and what you can do. */
@@ -866,6 +875,30 @@ h4,
 /* Online is the normal case, so its dot is enough on screen. */
 .nw-roster-status[data-status='online'] {
   font-size: 0;
+}
+
+.nw-roster-name,
+.nw-roster-seat {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Kick?" is wider than the icon it replaces. */
+.nw-roster-actions .kick-confirm {
+  width: auto;
+  padding: 0 12px;
+}
+
+/* On phones the icon says it, so names keep their room. Seats cannot be dragged by touch. */
+@media (max-width: 560px) {
+  .nw-roster-status {
+    font-size: 0;
+  }
+
+  .nw-roster-drag {
+    display: none;
+  }
 }
 
 /* ---------- Role setup ---------- */
@@ -1043,7 +1076,7 @@ h4,
   line-height: 1.3;
 }
 
-.role-pick-copy span {
+.role-pick-copy > span {
   display: -webkit-box;
   overflow: hidden;
   color: var(--nw-muted);
@@ -1487,10 +1520,10 @@ button.nw-join-qr {
 
   /* One section at a time. Every section stays mounted, so nothing typed is lost. */
   .host-grid[data-tab='game'] > .col:last-child,
-  .host-grid[data-tab='game'] > .col > .event-log,
+  .host-grid[data-tab='game'] > .col > :is(.event-log, .ghost-chat),
   .host-grid[data-tab='players']:not(.host-grid-lobby) > .col:first-child,
   .host-grid[data-tab='log'] > .col:last-child,
-  .host-grid[data-tab='log'] > .col:first-child > :not(.event-log),
+  .host-grid[data-tab='log'] > .col:first-child > :not(.event-log, .ghost-chat),
   .host-grid-lobby[data-tab='players'] > .role-setup,
   .host-grid-lobby[data-tab='players'] > .col > .room-settings,
   .host-grid-lobby[data-tab='roles'] > .col,
@@ -1617,4 +1650,117 @@ button.nw-join-qr {
   .ballot-progress-track > span {
     transition: none;
   }
+}
+
+/* ---------- Player pictures ---------- */
+.seat:has(> .photo),
+.nw-radio-icon:has(> .photo),
+.nw-roster-avatar:has(> .photo) {
+  position: relative;
+  padding: 0;
+  border-color: var(--nw-line-strong);
+  background: var(--nw-surface-3);
+}
+
+.seat:has(> .photo) {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  /* Takes no more room than a number circle, so names stay in line. */
+  margin: -3px;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.photo-seat {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--nw-surface-2);
+  border-radius: 999px;
+  background: var(--nw-heading);
+  color: var(--nw-accent-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.nw-radio-card[aria-checked='true'] .nw-radio-icon:has(> .photo) {
+  border-color: var(--nw-accent);
+  box-shadow: 0 0 0 2px var(--nw-accent);
+}
+
+.avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.join-card .avatar-picker {
+  margin-bottom: var(--sp-4);
+}
+
+.avatar-face {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--nw-line-strong);
+  border-radius: 50%;
+  background: var(--nw-surface-3);
+  color: var(--nw-heading);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avatar-face[data-busy] {
+  opacity: 0.6;
+}
+
+.avatar-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--nw-surface);
+  border-radius: 50%;
+  background: var(--nw-accent);
+  color: var(--nw-accent-ink);
+}
+
+.avatar-picker:has(.avatar-input:focus-visible) .avatar-face {
+  outline: 2px solid var(--nw-accent);
+  outline-offset: 3px;
+}
+
+.avatar-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

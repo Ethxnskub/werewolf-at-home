@@ -1,6 +1,9 @@
 import { all, batch, get, run } from '../db.js';
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from '../game/types.js';
+import { clearAvatars } from './avatars.js';
+import { clearGhostMessages } from './ghostChat.js';
+import { resultStatement } from './results.js';
 import type { GameRow, SnapshotRow, SnapshotSummary, Statement } from './common.js';
 
 /** Someone else saved the game after this copy was loaded. Load it again and retry. */
@@ -70,7 +73,7 @@ export async function saveNewGame(
       ]
     : [assertStatement("COALESCE((SELECT status FROM rooms WHERE id = ?), '') = 'LOBBY'", [state.roomId])];
   guards.push({ sql: "UPDATE rooms SET status = 'PLAYING' WHERE id = ?", args: [state.roomId] });
-  await writeGame(state, [...guards, ...alongside]);
+  await writeGame(state, [...guards, ...alongside, clearGhostMessages(state.roomId)]);
 }
 
 /** Copies that were not loaded from the store have no version and always win. */
@@ -135,6 +138,8 @@ async function writeGame(state: GameState, guards: Statement[]): Promise<void> {
       args: [entry.id, state.id, entry.at, entry.type, JSON.stringify(entry.detail ?? {})],
     });
   }
+
+  statements.push(resultStatement(state));
 
   if (state.night) {
     statements.push({
@@ -294,7 +299,7 @@ export async function deleteLatestSnapshot(gameId: string): Promise<void> {
 }
 
 export async function deleteRoom(roomId: string): Promise<void> {
-  await run('DELETE FROM rooms WHERE id = ?', roomId);
+  await batch([clearGhostMessages(roomId), clearAvatars(roomId), { sql: 'DELETE FROM rooms WHERE id = ?', args: [roomId] }]);
 }
 
 export async function hasSnapshot(gameId: string): Promise<boolean> {

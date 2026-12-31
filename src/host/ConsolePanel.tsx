@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
+import { Seat } from '../components/Avatar';
+import { GhostChat } from '../components/GhostChat';
 import { phaseWord, pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
 import { ActionMenu } from '../components/ActionMenu';
@@ -431,6 +433,7 @@ export function ConsolePanel({
           )}
 
           <EventLog view={view} lang={lang} send={send} defaultOpen shown={tab === 'log'} />
+          <GhostChat chat={view.ghostChat} lang={lang} shown={tab === 'log'} />
         </div>
 
         <div className="col">
@@ -449,7 +452,7 @@ export function ConsolePanel({
             <ul className="list player-list">
               {players.map((p) => (
                 <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
-                  <span className="seat">{p.seatNo}</span>
+                  <Seat player={p} />
                   <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
                   <span className="grow name" title={p.name}>
                     {p.name}

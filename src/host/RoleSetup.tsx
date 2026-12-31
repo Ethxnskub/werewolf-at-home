@@ -6,6 +6,7 @@ import { FilterChips } from '../components/FilterChips';
 import { LineupBar } from '../components/LineupBar';
 import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
+import { BalanceMeter, signed } from './BalanceMeter';
 import { lineupWarnings, lineupsForCount, loadLineup, saveLineup, summarizeLineup, type RoleCounts } from './lineups';
 
 type RoleFilter = 'all' | 'play' | 'village' | 'wolf' | 'vampire' | 'solo';
@@ -156,6 +157,7 @@ export function RoleSetup({
             </button>
           )}
         </div>
+        <BalanceMeter counts={counts} lang={lang} />
       </div>
 
       <input
@@ -180,7 +182,12 @@ export function RoleSetup({
                 {art && <img src={art} alt="" width={296} height={402} loading="lazy" decoding="async" />}
               </span>
               <span className="role-pick-copy">
-                <strong>{name}</strong>
+                <strong>
+                  {name}{' '}
+                  <span className="role-strength" title={pick(lang, 'Strength for the village', 'น้ำหนักต่อฝ่ายชาวบ้าน')}>
+                    {signed(role.value)}
+                  </span>
+                </strong>
                 <span>{description}</span>
               </span>
               <span className="role-pick-stepper">

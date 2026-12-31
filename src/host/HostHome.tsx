@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError, checkRoom, createRoom, createRoomSocket, emitAck, errorText, storage, type Language } from '../api';
 import { phaseWord, pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { StatsButton } from '../components/StatsDialog';
 
 type SavedRoomStatus =
   | { state: 'checking' }
@@ -148,6 +149,9 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               'กำหนดบทบาท เรียกช่วงกลางคืน และนับคะแนนโหวตโดยไม่เสียเนื้อเรื่อง'
             )}
           </p>
+          <div className="nw-hero-stats">
+            <StatsButton auth={null} lang={lang} canDelete />
+          </div>
         </div>
 
         <section className="panel setup-card nw-setup" aria-label={pick(lang, 'Room setup', 'ตั้งค่าห้อง')}>

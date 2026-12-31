@@ -14,6 +14,7 @@ import {
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
+import { AvatarPicker } from '../components/AvatarPicker';
 import { CodeInput } from '../components/CodeInput';
 import { ModeratorAccessCard } from '../components/ModeratorAccess';
 
@@ -32,6 +33,7 @@ export function JoinScreen({
 }) {
   const [code, setCode] = useState(initialCode);
   const [name, setName] = useState('');
+  const [picture, setPicture] = useState(() => storage.getPicture());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldError, setFieldError] = useState<{ field: 'code' | 'name'; text: string } | null>(null);
@@ -225,6 +227,19 @@ export function JoinScreen({
                   </p>
                 )}
               </div>
+              <AvatarPicker
+                name={name}
+                picture={picture}
+                lang={lang}
+                onChange={(next) => {
+                  storage.setPicture(next);
+                  setPicture(next);
+                }}
+              >
+                <span className="small muted">
+                  {pick(lang, 'Your picture. Without one, your initials show.', 'รูปของคุณ หากไม่มีจะแสดงตัวอักษรย่อ')}
+                </span>
+              </AvatarPicker>
               <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || Boolean(reconnect)}>
                 {busy ? pick(lang, 'Joining…', 'กำลังเข้าห้อง…') : pick(lang, 'Enter the village', 'เข้าร่วม')}
                 {!busy && !reconnect && <Icon name="arrow-right" size={18} className="arrow" />}

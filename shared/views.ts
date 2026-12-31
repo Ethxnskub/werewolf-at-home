@@ -1,3 +1,5 @@
+import type { GameTimers } from './timers.js';
+
 export type Language = 'en' | 'th';
 
 export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOTING' | 'ENDED';
@@ -5,6 +7,64 @@ export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOT
 export interface GameSettings {
   revealOnDeath: boolean;
   amuletOn: boolean;
+  /** Missing on games dealt before timers could be chosen. */
+  timers?: GameTimers;
+}
+
+export type AwardKey =
+  | 'detective'
+  | 'disguise'
+  | 'guardian'
+  | 'suspect'
+  | 'accuser'
+  | 'misled'
+  | 'lovers'
+  | 'first_out';
+
+/** A title given at the end of a game. `count` is 0 when there is nothing to count. */
+export interface AwardView {
+  key: AwardKey;
+  playerIds: string[];
+  count: number;
+}
+
+export interface PastGame {
+  id: string;
+  endedAt: number;
+  winner: string | null;
+  rounds: number;
+  players: Array<{ name: string; roleKey: string; won: boolean; survived: boolean }>;
+  awards: Array<{ key: AwardKey; names: string[] }>;
+}
+
+export interface PlayerStats {
+  name: string;
+  games: number;
+  wins: number;
+  survived: number;
+  awards: number;
+  topRole: string | null;
+}
+
+export interface StatsView {
+  totalGames: number;
+  leaderboard: PlayerStats[];
+  /** The latest games, newest first. */
+  games: PastGame[];
+}
+
+export interface GhostMessageView {
+  id: string;
+  senderId: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
+/** Chat between eliminated players. The moderator only reads along. */
+export interface GhostChatView {
+  access: 'open' | 'read' | 'letters' | 'shot';
+  messages: GhostMessageView[];
 }
 
 export interface PlayerTargetView {
@@ -54,6 +114,8 @@ export interface ModeratorPlayerView {
   name: string;
   seatNo: number;
   connected: boolean;
+  /** Where the player's own picture is, for `/api/avatars/:id`. */
+  avatar?: string | null;
   voiceMuted: boolean;
   lastSeenAt?: number;
   language: Language;
@@ -154,6 +216,7 @@ export interface ModeratorView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
+  ghostChat?: GhostChatView | null;
   phase: Phase;
   round: number;
   status: string;
@@ -185,6 +248,7 @@ export interface ModeratorView {
   canUndo: boolean;
   history: Array<{ id: number; seq: number; round: number; phase: string; label: string; at: number }>;
   spectators: Array<{ id: string; name: string; connected: boolean; access: RoleAccess }>;
+  awards: AwardView[];
   voteOut: VoteOutView | null;
 }
 
@@ -210,6 +274,7 @@ export interface PlayerListEntryView {
   name: string;
   seatNo: number;
   connected: boolean;
+  avatar?: string | null;
   lastSeenAt?: number;
   alive: boolean;
   roleKey?: string | null;
@@ -334,6 +399,7 @@ export interface PlayerGameOverView {
   winnerPlayerIds: string[];
   endedReasonEn: string | null;
   endedReasonTh: string | null;
+  awards: AwardView[];
   allRoles: Array<{
     id: string;
     name: string;
@@ -367,6 +433,7 @@ export interface PlayerView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
+  ghostChat?: GhostChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;

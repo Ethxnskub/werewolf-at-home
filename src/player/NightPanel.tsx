@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import type { Language, PlayerTargetView, PlayerView } from '../api';
 import { pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
+import { Seat, SeatContent } from '../components/Avatar';
 import { RadioCards } from '../components/RadioCards';
 import { prefersReducedMotion } from '../components/motion';
 
@@ -55,6 +56,10 @@ function NightPanelBody({
   onCast: (tone: string) => void;
 }) {
   const prompt = view.nightPrompt;
+  const seatIcon = (id: string) => {
+    const player = view.players.find((entry) => entry.id === id);
+    return <SeatContent seatNo={player?.seatNo ?? '?'} avatar={player?.avatar} />;
+  };
   const [selected, setSelected] = useState<string[]>([]);
   const [convert, setConvert] = useState(false);
   const [sent, setSent] = useState(false);
@@ -288,7 +293,7 @@ function NightPanelBody({
               </div>
               <RadioCards
                 label={pick(lang, 'Kill potion target', 'เป้าหมายยาพิษ')}
-                options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: t.seatNo }))}
+                options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: seatIcon(t.id) }))}
                 value={killTarget ? [killTarget] : []}
                 disabled={sending}
                 onChange={(id) => setKillTarget((prev) => (prev === id ? null : id))}
@@ -341,7 +346,7 @@ function NightPanelBody({
             <div className="pl-targets">
               {view.allies.map((ally) => (
                 <div key={ally.id} className="pl-target pl-ally">
-                  <span className="seat">{view.players.find((p) => p.id === ally.id)?.seatNo ?? '?'}</span>
+                  <Seat player={view.players.find((p) => p.id === ally.id)} />
                   <span className="pl-target-name">{ally.name}</span>
                   <span className="small muted">{pick(lang, ally.roleNameEn ?? 'Ally', ally.roleNameTh ?? ally.roleNameEn ?? 'พวกพ้อง')}</span>
                 </div>
@@ -383,7 +388,7 @@ function NightPanelBody({
                 ? pick(lang, `Pick ${pickCount} players`, `เลือก ${pickCount} ผู้เล่น`)
                 : pick(lang, 'Pick one player', 'เลือกผู้เล่นหนึ่งคน')
             }
-            options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: t.seatNo }))}
+            options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: seatIcon(t.id) }))}
             value={selected}
             disabled={sending}
             onChange={toggle}
@@ -428,7 +433,7 @@ function NightPanelBody({
 }
 
 export function HunterPanel(props: {
-  targets: PlayerTargetView[];
+  targets: Array<PlayerTargetView & { avatar?: string | null }>;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<boolean>;
 }) {
@@ -447,7 +452,7 @@ function HunterPanelBody({
   send,
   onCast
 }: {
-  targets: PlayerTargetView[];
+  targets: Array<PlayerTargetView & { avatar?: string | null }>;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<boolean>;
   onCast: (tone: string) => void;
@@ -481,7 +486,7 @@ function HunterPanelBody({
             disabled={sending}
             onClick={() => void shoot(t.id)}
           >
-            <span className="seat" style={{ marginRight: '8px' }}>{t.seatNo}</span>
+            <Seat player={t} />
             {t.name}
           </button>
         ))}
@@ -594,7 +599,7 @@ export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
           <ul className="out-alive-list">
             {alive.map((player) => (
               <li key={player.id}>
-                <span className="seat">{player.seatNo}</span>
+                <Seat player={player} />
                 <span>{player.name}</span>
                 {publicRole(player) && <span className="muted small">{publicRole(player)}</span>}
               </li>

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { Language, PlayerView } from '../api';
+import { useState, type ReactNode } from 'react';
+import type { Language, PlayerView, SocketAuth } from '../api';
 import {
   groupLogByRound,
   keyVotesFromLog,
@@ -13,6 +13,8 @@ import { EventTimeline } from '../components/EventTimeline';
 import { SegmentedTabs } from '../components/SegmentedTabs';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { Awards } from '../components/Awards';
+import { StatsButton } from '../components/StatsDialog';
 import { roleDefinition } from '../../shared/roles';
 import { roleArt } from '../components/RoleCard';
 
@@ -26,7 +28,19 @@ function resultTeam(roleKey?: string | null): ResultTeam {
 }
 
 /** `hold` keeps the celebration back until the final vote has been announced. */
-export function Results({ view, lang, hold = false }: { view: PlayerView; lang: Language; hold?: boolean }) {
+export function Results({
+  view,
+  lang,
+  hold = false,
+  auth,
+  children
+}: {
+  view: PlayerView;
+  lang: Language;
+  hold?: boolean;
+  auth: SocketAuth;
+  children?: ReactNode;
+}) {
   const [tab, setTab] = useState<ResultTab>('roles');
   const game = view.game;
   if (!game) return null;
@@ -95,7 +109,10 @@ export function Results({ view, lang, hold = false }: { view: PlayerView; lang: 
             {won && <span className="pill pill-ok result-my-win">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
           </div>
         )}
+        <StatsButton auth={auth} lang={lang} />
       </section>
+      <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
+      {children}
       <section className="pl-card result-details">
         <SegmentedTabs
           label={pick(lang, 'Game details', 'รายละเอียดเกม')}

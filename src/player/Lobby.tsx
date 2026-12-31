@@ -1,10 +1,16 @@
-import { useMemo } from 'react';
-import type { Language, PlayerView } from '../api';
+import { useMemo, useState } from 'react';
+import { saveAvatar, storage, type Language, type PlayerView, type SocketAuth } from '../api';
+import { StatsButton } from '../components/StatsDialog';
+import { avatarUrl, Seat } from '../components/Avatar';
+import { AvatarPicker } from '../components/AvatarPicker';
 import { pick } from '../i18n';
 import { Icon, type IconName } from '../components/ui';
 
-export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
+export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; auth: SocketAuth }) {
   const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
+  const savedAvatar = view.players.find((p) => p.id === view.you.id)?.avatar;
+  // What was just chosen, until the room has it.
+  const [picture, setPicture] = useState<string | null>();
   const round: Array<{ icon: IconName; title: string; body: string }> = [
     {
       icon: 'moon',
@@ -34,8 +40,18 @@ export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
     <>
       <section className="pl-card">
         <div className="lobby-you">
-          <span className="seat">{view.you.seatNo}</span>
-          <div>
+          <AvatarPicker
+            name={view.you.name}
+            picture={picture === undefined ? (savedAvatar ? avatarUrl(savedAvatar) : null) : picture}
+            lang={lang}
+            onChange={async (next) => {
+              // Forget it here first, or the next update would send it again.
+              if (!next) storage.setPicture(null);
+              await saveAvatar(auth, next);
+              storage.setPicture(next);
+              setPicture(next);
+            }}
+          >
             <h2 className="pl-title">{pick(lang, `You're in, ${view.you.name}`, `คุณเข้าห้องแล้ว ${view.you.name}`)}</h2>
             <p className="muted small">
               {pick(
@@ -44,7 +60,7 @@ export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
                 `ที่นั่ง ${view.you.seatNo} เกมจะเริ่มเมื่อผู้ดำเนินเกมแจกบทบาท`
               )}
             </p>
-          </div>
+          </AvatarPicker>
         </div>
         <div className="village-roster-head">
           <h3>{pick(lang, 'Lobby', 'ห้องรอ')}</h3>
@@ -55,7 +71,7 @@ export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
         <ul className="seat-grid">
           {players.map((p) => (
             <li key={p.id} className="seat-tile" data-you={p.id === view.you.id || undefined}>
-              <span className="seat">{p.seatNo}</span>
+              <Seat player={p} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{p.name}</span>
                 {!p.connected && <span className="seat-tile-note">{pick(lang, 'Offline', 'ออฟไลน์')}</span>}
@@ -64,6 +80,7 @@ export function Lobby({ view, lang }: { view: PlayerView; lang: Language }) {
             </li>
           ))}
         </ul>
+        <StatsButton auth={auth} lang={lang} className="btn btn-block" />
       </section>
       <section className="pl-card">
         <h3 className="lobby-round-title">{pick(lang, 'How a round goes', 'หนึ่งรอบเป็นอย่างไร')}</h3>

@@ -1,3 +1,5 @@
+import type { GameSettings } from '../../shared/views.js';
+
 export type Language = 'en' | 'th';
 export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOTING' | 'ENDED';
 
@@ -52,10 +54,7 @@ export interface GamePlayer {
   flags: PlayerFlags;
 }
 
-export interface GameSettings {
-  revealOnDeath: boolean;
-  amuletOn: boolean;
-}
+export type { GameSettings };
 
 export interface NightAction {
   actorId: string;

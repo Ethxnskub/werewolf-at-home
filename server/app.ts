@@ -10,6 +10,7 @@ import {
   createRoom,
   createSpectator,
   findPlayerByName,
+  getAvatar,
   getModeratorSeenAt,
   getPlayerByToken,
   getReconnectRequest,
@@ -22,8 +23,12 @@ import {
   listSnapshots,
   listSpectators,
   loadGameForRoom,
+  loadStats,
   markStalePlayersOffline,
+  parseAvatar,
   pruneExpiredRooms,
+  removeResult,
+  setAvatar,
   touchModerator,
   touchPlayerPresence,
   type RoomRecord,
@@ -213,6 +218,35 @@ export function installApp(app: express.Express, io: Server): void {
         started: Boolean(game),
         playerCount: players.length,
       });
+    }),
+  );
+
+  const sendStats = async (res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await loadStats());
+  };
+
+  app.get('/api/stats', requireModerator, route((_req, res) => sendStats(res)));
+
+  // Anyone seated in a room, or watching it, may see the group's leaderboard.
+  app.get(
+    '/api/rooms/:code/stats',
+    route(async (req, res) => {
+      const resolved = await resolveTransportAuth(req, normalizeCode(req.params.code));
+      if (!resolved.ok) {
+        res.status(resolved.status).json({ error: resolved.error });
+        return;
+      }
+      await sendStats(res);
+    }),
+  );
+
+  app.delete(
+    '/api/stats/games/:id',
+    requireModerator,
+    route(async (req, res) => {
+      if (await removeResult(req.params.id)) res.json({ ok: true });
+      else res.status(404).json({ error: 'not_found' });
     }),
   );
 
@@ -472,6 +506,46 @@ export function installApp(app: express.Express, io: Server): void {
         view,
         moderatorAway: await isModeratorAway(io, auth),
       });
+    }),
+  );
+
+  app.put(
+    '/api/rooms/:code/avatar',
+    route(async (req, res) => {
+      const resolved = await resolveTransportAuth(req, normalizeCode(req.params.code));
+      if (!resolved.ok) {
+        res.status(resolved.status).json({ error: resolved.error });
+        return;
+      }
+      const { auth, room } = resolved;
+      if (!auth.playerId) {
+        res.status(403).json({ error: 'forbidden' });
+        return;
+      }
+      const { picture } = (req.body ?? {}) as { picture?: unknown };
+      const data = picture === null ? null : parseAvatar(picture);
+      if (picture !== null && !data) {
+        res.status(400).json({ error: 'invalid_picture' });
+        return;
+      }
+      const avatar = await setAvatar(room.id, auth.playerId, data);
+      await broadcastRoom(io, room.id);
+      res.json({ avatar });
+    }),
+  );
+
+  // Pictures sit in <img> tags, which cannot sign in. Their ids cannot be guessed.
+  app.get(
+    '/api/avatars/:id',
+    route(async (req, res) => {
+      const picture = await getAvatar(req.params.id);
+      if (!picture) {
+        res.status(404).json({ error: 'not_found' });
+        return;
+      }
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'private, max-age=86400, immutable');
+      res.end(picture);
     }),
   );
 

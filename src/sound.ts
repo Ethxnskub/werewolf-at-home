@@ -1,62 +1,142 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import type { Phase } from '../shared/views';
+import { storage } from './api';
 
-const NOMINATION = '/sounds/nomination.mp3';
+const SOUNDS = ['nomination', 'night', 'dawn', 'death', 'vote', 'win', 'wolves'] as const;
+export type SoundName = (typeof SOUNDS)[number];
+
 /** A sound that could not start by now is about something that already happened. */
 const LATE_MS = 1000;
+/** Sounds that arrive together follow each other this closely. */
+const OVERLAP = 0.6;
 
 let context: AudioContext | null = null;
-const clips = new Map<string, Promise<AudioBuffer | null>>();
+let freeAt = 0;
+const playing = new Set<AudioBufferSourceNode>();
+const clips = new Map<SoundName, Promise<AudioBuffer | null>>();
 
 function audio(): AudioContext | null {
   if (!context && typeof window.AudioContext === 'function') context = new AudioContext();
   return context;
 }
 
-function loadClip(src: string): Promise<AudioBuffer | null> {
-  let clip = clips.get(src);
+function loadClip(name: SoundName): Promise<AudioBuffer | null> {
+  let clip = clips.get(name);
   if (!clip) {
-    clip = fetch(src)
+    clip = fetch(`/sounds/${name}.mp3`)
       .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error('sound missing'))))
       .then((bytes) => audio()?.decodeAudioData(bytes) ?? null)
       .catch(() => {
         // Try again next time instead of staying silent for the whole game.
-        clips.delete(src);
+        clips.delete(name);
         return null;
       });
-    clips.set(src, clip);
+    clips.set(name, clip);
   }
   return clip;
 }
 
-async function playClip(src: string): Promise<void> {
+/* ---------- on/off, remembered on this device ---------- */
+
+const listeners = new Set<() => void>();
+let soundOn: boolean | null = null;
+
+function isSoundOn(): boolean {
+  soundOn ??= storage.getSound();
+  return soundOn;
+}
+
+export function setSoundOn(on: boolean): void {
+  soundOn = on;
+  storage.setSound(on);
+  if (on) void playSound('vote');
+  else playing.forEach((source) => source.stop());
+  listeners.forEach((listener) => listener());
+}
+
+export function useSoundOn(): boolean {
+  return useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, isSoundOn);
+}
+
+async function playSound(name: SoundName): Promise<void> {
   const asked = performance.now();
-  const ctx = audio();
+  const ctx = isSoundOn() ? audio() : null;
   if (!ctx) return;
-  const clip = await loadClip(src);
+  const clip = await loadClip(name);
   if (!clip) return;
   // Stays pending until the first tap if the browser has not allowed sound yet.
   if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
-  if (ctx.state !== 'running' || performance.now() - asked > LATE_MS) return;
+  if (ctx.state !== 'running' || performance.now() - asked > LATE_MS || !isSoundOn()) return;
   const source = ctx.createBufferSource();
   source.buffer = clip;
   source.connect(ctx.destination);
-  source.start();
+  playing.add(source);
+  source.onended = () => playing.delete(source);
+  const start = Math.max(ctx.currentTime, freeAt);
+  freeAt = start + clip.duration * OVERLAP;
+  source.start(start);
+}
+
+/* ---------- which sound belongs to which moment ---------- */
+
+export interface Moment {
+  phase: Phase;
+  nominationId: string | null;
+  dead: string[];
+  winner: string | null;
+}
+
+/** The parts of any view that sounds depend on. Undefined until there is a view. */
+export function momentOf(
+  view:
+    | {
+        phase: Phase;
+        players: Array<{ id: string; alive: boolean }>;
+        day?: { nomination?: { id: string } | null } | null;
+        game?: { winner: string | null } | null;
+        winner?: string | null;
+      }
+    | null
+    | undefined
+): Moment | undefined {
+  if (!view) return undefined;
+  return {
+    phase: view.phase,
+    nominationId: view.day?.nomination?.id ?? null,
+    dead: view.players.filter((player) => !player.alive).map((player) => player.id),
+    winner: view.game?.winner ?? view.winner ?? null
+  };
 }
 
 /**
- * Whether a view brings a nomination this screen has not announced.
- * `last` is undefined until the first view, so opening or reloading the page stays quiet.
+ * `now` belongs to something that just happened; `scene` opens the next part of
+ * the game and waits until any announcement on screen has been closed.
  */
-export function isNewNomination(last: string | null | undefined, current: string | null): boolean {
-  return last !== undefined && current !== null && current !== last;
+export function soundCues(before: Moment, after: Moment): { now: SoundName[]; scene: SoundName | null } {
+  const now: SoundName[] = [];
+  if (after.dead.some((id) => !before.dead.includes(id))) now.push('death');
+  if (after.nominationId && after.nominationId !== before.nominationId) now.push('nomination');
+  if (after.phase === before.phase) return { now, scene: null };
+  if (after.phase === 'VOTING') now.push('vote');
+  if (after.phase === 'NIGHT') return { now, scene: 'night' };
+  if (after.phase === 'DAWN_REVIEW' && before.phase === 'NIGHT') return { now, scene: 'dawn' };
+  if (after.phase === 'ENDED') {
+    const dark = ['wolf', 'lone_wolf', 'vampire', 'cult', 'draw'].includes(after.winner ?? 'draw');
+    return { now, scene: dark ? 'wolves' : 'win' };
+  }
+  return { now, scene: null };
 }
 
-/** Plays once for each nomination. Pass undefined while there is no view yet. */
-export function useNominationSound(nominationId: string | null | undefined): void {
-  const last = useRef<string | null | undefined>(undefined);
+/** Plays the sounds of a game. Opening or reloading the page stays quiet. */
+export function useGameSounds(moment: Moment | undefined, hold = false): void {
+  const last = useRef<Moment | undefined>(undefined);
+  const waiting = useRef<SoundName | null>(null);
 
   useEffect(() => {
-    void loadClip(NOMINATION);
+    SOUNDS.forEach((name) => void loadClip(name));
     // Browsers allow sound only after a tap, and phones suspend it again after a lock or a call.
     const unlock = () => {
       const ctx = audio();
@@ -68,9 +148,19 @@ export function useNominationSound(nominationId: string | null | undefined): voi
   }, []);
 
   useEffect(() => {
-    if (nominationId === undefined) return;
-    if (isNewNomination(last.current, nominationId)) void playClip(NOMINATION);
-    // Keep the last one through the gaps, so an undo does not announce it twice.
-    last.current = nominationId ?? last.current ?? null;
-  }, [nominationId]);
+    const before = last.current;
+    if (moment) {
+      // Keep the last nomination through the gaps, so an undo does not announce it twice.
+      last.current = { ...moment, nominationId: moment.nominationId ?? before?.nominationId ?? null };
+    }
+    if (before && moment) {
+      const { now, scene } = soundCues(before, moment);
+      now.forEach((name) => void playSound(name));
+      if (moment.phase !== before.phase) waiting.current = scene;
+    }
+    if (waiting.current && !hold) {
+      void playSound(waiting.current);
+      waiting.current = null;
+    }
+  }, [moment, hold]);
 }

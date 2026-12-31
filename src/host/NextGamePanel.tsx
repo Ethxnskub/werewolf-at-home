@@ -4,6 +4,7 @@ import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { LineupBar } from '../components/LineupBar';
 import { Icon } from '../components/ui';
+import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
 
 const MIN_PLAYERS = 5;
@@ -152,6 +153,7 @@ export function NextGamePanel({
         {summarizeLineup(counts, lang).join(' / ')}
       </p>
       <LineupBar counts={counts} seats={playerCount} lang={lang} />
+      <BalanceMeter counts={counts} lang={lang} />
       {warnings.map((warning) => (
         <p key={warning} className="small muted">
           {warning}

@@ -1,3 +1,4 @@
+import { parseTimers } from '../../shared/timers.js';
 import {
   approveReconnectRequest,
   denyReconnectRequest,
@@ -8,6 +9,7 @@ import {
   reorderPlayers,
   setSpectatorAccess,
   updateRoomSettings,
+  type RoomSettingsPatch,
 } from '../store.js';
 import { broadcastLobbyUpdated, broadcastRoom, readSocketAuth, roomChannel } from '../realtime.js';
 import {
@@ -28,16 +30,14 @@ export function registerLobbyHandlers({ io, socket, handle }: HandlerContext): v
     const ctx = await requireAuth(socket, ack);
     if (!ctx) return;
     if (!requireModerator(ctx.auth, ack)) return;
-    if (ctx.room.status !== 'LOBBY') {
-      reply(ack, { ok: false, error: 'Settings can only be changed in the lobby.' });
+    const patch: RoomSettingsPatch = { timers: parseTimers(data.timers) };
+    const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined;
+    const phase = (await loadGameForRoom(ctx.room.id))?.phase ?? 'LOBBY';
+    // Timers can also be changed after a game, for the next one.
+    if (phase !== 'LOBBY' && !(phase === 'ENDED' && timersOnly)) {
+      reply(ack, { ok: false, error: 'Settings can only be changed between games.' });
       return;
     }
-    const existingState = await loadGameForRoom(ctx.room.id);
-    if (existingState && existingState.phase !== 'LOBBY') {
-      reply(ack, { ok: false, error: 'Settings can only be changed in the lobby.' });
-      return;
-    }
-    const patch: { revealOnDeath?: boolean; amuletOn?: boolean } = {};
     if (typeof data.revealOnDeath === 'boolean') patch.revealOnDeath = data.revealOnDeath;
     if (typeof data.amuletOn === 'boolean') patch.amuletOn = data.amuletOn;
     const updated = await updateRoomSettings(ctx.room.id, patch);
@@ -49,7 +49,7 @@ export function registerLobbyHandlers({ io, socket, handle }: HandlerContext): v
     await broadcastLobbyUpdated(io, ctx.room.id);
     reply(ack, {
       ok: true,
-      settings: { revealOnDeath: updated.revealOnDeath, amuletOn: updated.amuletOn },
+      settings: { revealOnDeath: updated.revealOnDeath, amuletOn: updated.amuletOn, timers: updated.timers },
     });
   });
 

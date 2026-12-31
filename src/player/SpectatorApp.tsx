@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ApiError,
@@ -14,6 +14,7 @@ import {
   type StateSyncPayload
 } from '../api';
 import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
+import { Seat } from '../components/Avatar';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { TimerRing } from '../components/TimerRing';
 import { VoteBars } from '../components/VoteBars';
@@ -23,7 +24,10 @@ import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { toast, ToastViewport } from '../components/Toast';
 import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
-import { useNominationSound } from '../sound';
+import { momentOf, useGameSounds } from '../sound';
+import { SoundToggle } from '../components/SoundToggle';
+import { Awards } from '../components/Awards';
+import { StatsButton } from '../components/StatsDialog';
 import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
@@ -42,7 +46,10 @@ export default function SpectatorApp() {
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
-  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
+  useGameSounds(
+    useMemo(() => momentOf(view), [view]),
+    Boolean(voteOut.current)
+  );
   const voice = useVoice({ code, spectatorToken: spectatorToken ?? undefined }, view?.voice);
   const [closed, setClosed] = useState(false);
   const [authLost, setAuthLost] = useState(false);
@@ -232,6 +239,7 @@ export default function SpectatorApp() {
         <BrandMark />
         <div className="pl-header-right">
           <span className="pill pill-accent">{pick(lang, 'Spectating', 'กำลังรับชม')}</span>
+          <SoundToggle lang={lang} />
           <LangToggle lang={lang} onChange={setLang} />
         </div>
       </header>
@@ -372,7 +380,11 @@ export default function SpectatorApp() {
             <p className="muted">
               {lang === 'th' ? view.game.endedReasonTh : view.game.endedReasonEn}
             </p>
+            {spectatorToken && <StatsButton auth={{ code, spectatorToken }} lang={lang} />}
           </section>
+        )}
+        {view?.game && (
+          <Awards awards={view.game.awards} lang={lang} nameOf={(id) => view.players.find((p) => p.id === id)?.name ?? id} />
         )}
 
         {view && (
@@ -397,7 +409,7 @@ export default function SpectatorApp() {
             <ul className="seat-grid">
               {view.players.map((player) => (
                 <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
-                  <span className="seat">{player.seatNo}</span>
+                  <Seat player={player} />
                   <span className="seat-tile-copy">
                     <span className="seat-tile-name">{player.name}</span>
                     {(player.roleNameEn || !player.alive) && (

@@ -48,18 +48,12 @@ export function SegmentedTabs<T extends string>({
   const measure = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
-    const base = list.getBoundingClientRect();
     const next: Rect[] = [];
     for (let i = 0; i < count; i += 1) {
       const el = tabRefs.current[i];
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      next.push({
-        left: rect.left - base.left - list.clientLeft,
-        top: rect.top - base.top - list.clientTop,
-        width: rect.width,
-        height: rect.height
-      });
+      // Offsets ignore the scale of a dialog that is still opening.
+      next.push({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight });
     }
     setRects((prev) => (prev.length === next.length && next.every((rect, i) => sameRect(prev[i], rect)) ? prev : next));
     // eslint-disable-next-line react-hooks/exhaustive-deps

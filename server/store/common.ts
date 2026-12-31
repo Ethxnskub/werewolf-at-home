@@ -1,3 +1,4 @@
+import type { GameTimers } from '../../shared/timers.js';
 import type { RoleAccess } from '../../shared/views.js';
 import type { Language } from '../game/types.js';
 
@@ -12,6 +13,7 @@ export interface RoomRecord {
   status: string;
   revealOnDeath: boolean;
   amuletOn: boolean;
+  timers: GameTimers;
   voiceOn: boolean;
   /** The talking rules LiveKit was last given, or `failed:<time>`. */
   voiceApplied: string;
@@ -27,6 +29,7 @@ export interface PlayerRecord {
   tokenHash: string;
   connected: boolean;
   voiceMuted: boolean;
+  avatar: string | null;
   language: Language;
   createdAt: number;
   lastSeenAt: number;
@@ -71,6 +74,9 @@ export interface RoomRow {
   status: string;
   reveal_on_death: number;
   amulet_on: number;
+  day_seconds: number;
+  nomination_seconds: number;
+  vote_seconds: number;
   voice_on: number;
   voice_applied: string;
   created_at: number;
@@ -85,6 +91,7 @@ export interface PlayerRow {
   token_hash: string;
   connected: number;
   voice_muted: number;
+  avatar_id: string | null;
   language: string;
   created_at: number;
   last_seen_at: number;
@@ -137,6 +144,7 @@ export function mapRoom(row: RoomRow): RoomRecord {
     status: row.status,
     revealOnDeath: Boolean(row.reveal_on_death),
     amuletOn: Boolean(row.amulet_on),
+    timers: { day: Number(row.day_seconds), nomination: Number(row.nomination_seconds), vote: Number(row.vote_seconds) },
     voiceOn: Boolean(row.voice_on),
     voiceApplied: row.voice_applied,
     createdAt: row.created_at,
@@ -153,6 +161,7 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     tokenHash: row.token_hash,
     connected: Boolean(row.connected),
     voiceMuted: Boolean(row.voice_muted),
+    avatar: row.avatar_id ?? null,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,

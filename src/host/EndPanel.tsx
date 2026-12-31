@@ -1,20 +1,26 @@
 import { roleDefinition } from '../../shared/roles';
-import { type Language, type ModeratorView } from '../api';
+import type { Language, ModeratorView, SocketAuth } from '../api';
+import { Seat } from '../components/Avatar';
 import { pick, winnerLabel } from '../i18n';
 import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
+import { Awards } from '../components/Awards';
+import { StatsButton } from '../components/StatsDialog';
+import { TimerSettings } from './TimerSettings';
 import { NextGamePanel } from './NextGamePanel';
 import { ReconnectRequests } from './ReconnectRequests';
 
 export function EndPanel({
   view,
   lang,
-  send
+  send,
+  auth
 }: {
   view: ModeratorView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
+  auth: SocketAuth;
 }) {
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
   const winners = new Set(view.winnerPlayerIds ?? []);
@@ -48,9 +54,22 @@ export function EndPanel({
             <Icon name="arrow-right" size={18} className="arrow" />
           </button>
         )}
+        <StatsButton auth={auth} lang={lang} canDelete />
       </section>
+      <Awards
+        awards={view.awards}
+        lang={lang}
+        nameOf={(id) => view.players.find((p) => p.id === id)?.name ?? id}
+        className="panel"
+      />
       <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
       {needsSetup && <NextGamePanel view={view} lang={lang} send={send} />}
+      <section className="panel">
+        <div className="panel-head">
+          <h2>{pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}</h2>
+        </div>
+        <TimerSettings settings={view.settings} lang={lang} send={send} />
+      </section>
       <section className="panel">
         <div className="panel-head">
           <h2>{pick(lang, 'Roles', 'บทบาททั้งหมด')}</h2>
@@ -61,7 +80,7 @@ export function EndPanel({
         <ul className="list player-list">
           {players.map((p) => (
             <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
-              <span className="seat">{p.seatNo}</span>
+              <Seat player={p} />
               <span className="grow name" title={p.name}>{p.name}</span>
               <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
               {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}

@@ -14,6 +14,7 @@ import {
   type RoomRecord,
 } from './store.js';
 import type { GameState } from './game/types.js';
+import { ghostChatView } from './ghostChat.js';
 import { voiceView } from './voice.js';
 import { verifyModeratorSession } from './auth.js';
 import {
@@ -121,8 +122,13 @@ export async function viewForAuth(
   now: number,
 ): Promise<ModeratorView | PlayerView | SpectatorView | null> {
   const [records, state] = await Promise.all([listPlayers(room.id), loadGameForRoom(room.id)]);
-  const view = await gameViewForAuth(auth, room, now, records, state);
-  return view && { ...view, voice: voiceView(auth, room, state, records) };
+  const [view, ghostChat] = await Promise.all([
+    gameViewForAuth(auth, room, now, records, state),
+    ghostChatView(auth, state),
+  ]);
+  if (!view) return null;
+  const voice = voiceView(auth, room, state, records);
+  return view.role === 'spectator' ? { ...view, voice } : { ...view, voice, ghostChat };
 }
 
 async function gameViewForAuth(

@@ -182,9 +182,9 @@ describe('results', () => {
       phase: 'ENDED',
       you: { ...player, team: 'village' },
       players: [player],
-      game: { winner: 'village', winnerPlayerIds: ['a'], endedReasonEn: 'Done.', allRoles: [player], log: [] }
+      game: { winner: 'village', winnerPlayerIds: ['a'], endedReasonEn: 'Done.', allRoles: [player], awards: [], log: [] }
     } as unknown as PlayerView;
-    const html = renderToStaticMarkup(createElement(Results, { view, lang: 'en', hold: true }));
+    const html = renderToStaticMarkup(createElement(Results, { view, lang: 'en', hold: true, auth: { code: '482913' } }));
     expect(html).toContain('You won this game.');
     expect(html.match(/role="tab"/g)).toHaveLength(3);
     expect(html).toContain('id="result-panel-roles"');

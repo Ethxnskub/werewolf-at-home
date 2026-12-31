@@ -125,6 +125,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       settings: {
         revealOnDeath: currentRoom.revealOnDeath,
         amuletOn: currentRoom.amuletOn,
+        timers: currentRoom.timers,
       },
     });
     await saveNewGame(state);
@@ -383,7 +384,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       roomCode: ctx.room.code,
       players,
       roleCounts,
-      settings: { ...state.settings },
+      settings: { ...state.settings, timers: ctx.room.timers },
     });
     await saveNewGame(nextState, state, [...seating, resetSpectatorAccess(ctx.room.id)]);
     await broadcastRoom(io, ctx.room.id);

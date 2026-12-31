@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { createRoomSocket, emitAck, errorText, normalizeCode, storage, type Language, type PlayerView, type RoomSocket } from '../api';
+import { createRoomSocket, emitAck, errorText, normalizeCode, saveAvatar, storage, type Language, type PlayerView, type RoomSocket } from '../api';
 import { actionLabel, phaseBannerText, phaseWord, pick } from '../i18n';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { NotFoundPage } from '../components/StatusPage';
@@ -11,7 +11,9 @@ import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
 import { roleKeysByName, useRoleArt } from '../preload';
-import { useNominationSound } from '../sound';
+import { momentOf, useGameSounds } from '../sound';
+import { SoundToggle } from '../components/SoundToggle';
+import { GhostChat } from '../components/GhostChat';
 import { JoinScreen } from './JoinScreen';
 import { RoleSheet } from './RoleSheet';
 import { Lobby } from './Lobby';
@@ -110,9 +112,17 @@ function PlayerRoom({
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const voteOut = useVoteOut(view?.voteOut);
-  useNominationSound(view ? view.day?.nomination?.id ?? null : undefined);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   const voice = useVoice({ code, playerToken: token }, view?.voice);
+  // The picture chosen on this device follows its owner into every room.
+  const pictureTries = useRef(0);
+  const needsPicture = Boolean(view && !view.players.find((player) => player.id === view.you.id)?.avatar);
+  useEffect(() => {
+    const picture = needsPicture && pictureTries.current < 3 ? storage.getPicture() : null;
+    if (!picture) return;
+    pictureTries.current += 1;
+    saveAvatar({ code, playerToken: token }, picture).catch(() => undefined);
+  }, [needsPicture, code, token]);
   const [kicked, setKicked] = useState(false);
   const [roomClosed, setRoomClosed] = useState(false);
   const [phaseBanner, setPhaseBanner] = useState('');
@@ -120,6 +130,10 @@ function PlayerRoom({
   const [roleTab, setRoleTab] = useState<'card' | 'guide'>('card');
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [beat, setBeat] = useState<{ phase: PlayerView['phase']; key: number } | null>(null);
+  useGameSounds(
+    useMemo(() => momentOf(view), [view]),
+    Boolean(voteOut.current || beat)
+  );
   const prevPhase = useRef<PlayerView['phase'] | null>(null);
   const aliveRef = useRef<boolean | null>(null);
   const beatTimerRef = useRef<number | null>(null);
@@ -333,6 +347,7 @@ function PlayerRoom({
           <span className="room-chip-label">{pick(lang, 'Room', 'ห้อง')}</span> {code}
         </span>
         <div className="pl-header-right">
+          <SoundToggle lang={lang} />
           <LangToggle lang={lang} onChange={setLang} />
           <button
             type="button"
@@ -386,7 +401,9 @@ function PlayerRoom({
           </p>
         </div>
       ) : view.game ? (
-        <Results view={view} lang={lang} hold={Boolean(voteOut.current)} />
+        <Results view={view} lang={lang} hold={Boolean(voteOut.current)} auth={{ code, playerToken: token }}>
+          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
+        </Results>
       ) : (
         <>
           {view.phase !== 'LOBBY' && (
@@ -438,13 +455,19 @@ function PlayerRoom({
             />
           )}
           {view.phase === 'LOBBY' ? (
-            <Lobby view={view} lang={lang} />
+            <Lobby view={view} lang={lang} auth={{ code, playerToken: token }} />
           ) : (
             <>
               {!view.you.alive && !view.nightPrompt && <OutPanel view={view} lang={lang} />}
               {view.pendingHunterShot?.canShoot && (
-                <HunterPanel targets={view.pendingHunterShot.legalTargets} lang={lang} send={send} />
+                <HunterPanel
+                  targets={view.pendingHunterShot.legalTargets.map((target) => ({
+                    ...target,
+                    avatar: view.players.find((player) => player.id === target.id)?.avatar
+                  }))}
+                  lang={lang} send={send} />
               )}
+              <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
               {view.phase === 'DEALING' && (
                 <section className="pl-card pl-night-wait" aria-live="polite">
                   <h2 className="pl-title">

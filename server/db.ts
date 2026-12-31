@@ -76,6 +76,9 @@ const SCHEMA: InStatement[] = [
     moderator_seen_at INTEGER NOT NULL DEFAULT 0,
     voice_on INTEGER NOT NULL DEFAULT 0,
     voice_applied TEXT NOT NULL DEFAULT '',
+    day_seconds INTEGER NOT NULL DEFAULT 600,
+    nomination_seconds INTEGER NOT NULL DEFAULT 45,
+    vote_seconds INTEGER NOT NULL DEFAULT 60,
     created_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`, args: [] },
@@ -87,6 +90,7 @@ const SCHEMA: InStatement[] = [
     token_hash TEXT NOT NULL,
     connected INTEGER NOT NULL DEFAULT 0,
     voice_muted INTEGER NOT NULL DEFAULT 0,
+    avatar_id TEXT,
     language TEXT NOT NULL DEFAULT 'en',
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
@@ -175,12 +179,35 @@ const SCHEMA: InStatement[] = [
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL
   )`, args: [] },
+  { sql: `CREATE TABLE IF NOT EXISTS ghost_messages (
+    id TEXT PRIMARY KEY,
+    room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    game_id TEXT NOT NULL,
+    sender_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`, args: [] },
+  { sql: `CREATE TABLE IF NOT EXISTS avatars (
+    id TEXT PRIMARY KEY,
+    room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    player_id TEXT NOT NULL,
+    data TEXT NOT NULL
+  )`, args: [] },
+  // Outlives its room on purpose: this is the history across game nights.
+  { sql: `CREATE TABLE IF NOT EXISTS game_results (
+    id TEXT PRIMARY KEY,
+    ended_at INTEGER NOT NULL,
+    data_json TEXT NOT NULL
+  )`, args: [] },
   { sql: `CREATE TABLE IF NOT EXISTS moderator_sessions (
     token_hash TEXT PRIMARY KEY,
     expires_at INTEGER NOT NULL
   )`, args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_rooms_expires ON rooms(expires_at)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_spectators_room ON spectators(room_id)', args: [] },
+  { sql: 'CREATE INDEX IF NOT EXISTS idx_avatars_room ON avatars(room_id, player_id)', args: [] },
+  { sql: 'CREATE INDEX IF NOT EXISTS idx_ghost_game ON ghost_messages(game_id, created_at)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_players_room ON players(room_id)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_games_room ON games(room_id)', args: [] },
   { sql: 'CREATE INDEX IF NOT EXISTS idx_log_game ON log_entries(game_id)', args: [] },
@@ -189,8 +216,12 @@ const SCHEMA: InStatement[] = [
 ];
 
 const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
+  { table: 'rooms', column: 'day_seconds', definition: 'day_seconds INTEGER NOT NULL DEFAULT 600' },
+  { table: 'rooms', column: 'nomination_seconds', definition: 'nomination_seconds INTEGER NOT NULL DEFAULT 45' },
+  { table: 'rooms', column: 'vote_seconds', definition: 'vote_seconds INTEGER NOT NULL DEFAULT 60' },
   { table: 'rooms', column: 'voice_on', definition: 'voice_on INTEGER NOT NULL DEFAULT 0' },
   { table: 'rooms', column: 'voice_applied', definition: "voice_applied TEXT NOT NULL DEFAULT ''" },
+  { table: 'players', column: 'avatar_id', definition: 'avatar_id TEXT' },
   { table: 'players', column: 'voice_muted', definition: 'voice_muted INTEGER NOT NULL DEFAULT 0' },
   { table: 'spectators', column: 'role_access', definition: "role_access TEXT NOT NULL DEFAULT 'pending'" },
   { table: 'games', column: 'version', definition: 'version INTEGER NOT NULL DEFAULT 0' },
@@ -204,11 +235,17 @@ const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
 
 async function initSchema(db: Client): Promise<void> {
   await db.batch(SCHEMA, 'write');
-  for (const { table, column, definition } of COLUMNS) {
+  const has = new Set<string>();
+  for (const table of new Set(COLUMNS.map((column) => column.table))) {
     const info = await db.execute(`PRAGMA table_info(${table})`);
-    if (!info.rows.some((row) => String(row.name) === column)) {
-      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
-    }
+    for (const row of info.rows) has.add(`${table}.${String(row.name)}`);
+  }
+  for (const { table, column, definition } of COLUMNS) {
+    if (has.has(`${table}.${column}`)) continue;
+    await db.execute(`ALTER TABLE ${table} ADD COLUMN ${definition}`).catch((error: unknown) => {
+      // Another server that started at the same moment was faster.
+      if (!/duplicate column/i.test(String(error))) throw error;
+    });
   }
 }
 
@@ -270,6 +307,12 @@ export async function pruneExpiredRooms(maxAgeMs = ROOM_IDLE_TTL_MS): Promise<st
     cutoff,
   );
   if (rows.length === 0) return [];
-  await batch(rows.map((row) => ({ sql: 'DELETE FROM rooms WHERE id = ?', args: [row.id] })));
+  await batch(
+    rows.flatMap((row) => [
+      { sql: 'DELETE FROM ghost_messages WHERE room_id = ?', args: [row.id] },
+      { sql: 'DELETE FROM avatars WHERE room_id = ?', args: [row.id] },
+      { sql: 'DELETE FROM rooms WHERE id = ?', args: [row.id] },
+    ]),
+  );
   return rows.map((row) => row.id);
 }

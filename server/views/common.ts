@@ -1,6 +1,6 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { DawnPlayerView, DawnSummaryView, PlayerRoleEntry, VoteOutView } from '../../shared/views.js';
-import { DAY_DURATION_MS, VOTE_DURATION_MS } from '../game/engine.js';
+import { timerMs } from '../../shared/timers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
 
 export function roleDisplay(roleKey: string): { en: string; th: string } {
@@ -49,8 +49,7 @@ export function remainingForDay(day: NonNullable<GameState['day']>, now: number)
 }
 
 export function timerTotalForDay(state: GameState, day: NonNullable<GameState['day']>): number {
-  if (state.phase === 'VOTING' && day.voteDeadline !== null) return VOTE_DURATION_MS;
-  return DAY_DURATION_MS;
+  return timerMs(state.settings, state.phase === 'VOTING' && day.voteDeadline !== null ? 'vote' : 'day');
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {

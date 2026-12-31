@@ -52,6 +52,19 @@ const ICONS = {
       <path d="M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8" />
+      <path d="M7 5H4v1a4 4 0 0 0 3.4 4M17 5h3v1a4 4 0 0 1-3.4 4" />
+    </>
+  ),
+  chat: <path d="M20 4H4v12h4v4l5-4h7zM8 9h8M8 12h5" />,
   copy: (
     <>
       <rect x="8" y="8" width="13" height="13" rx="2" />

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type DragEvent, type ReactNode } from 'react';
 import type { Language } from '../api';
 import { pick } from '../i18n';
+import { Avatar } from './Avatar';
 import { FilterChips } from './FilterChips';
 import { Icon } from './ui';
 
@@ -14,6 +15,7 @@ export type RosterPlayer = {
   id: string;
   name: string;
   seatNo: number;
+  avatar?: string | null;
   status: RosterStatus;
   detail?: string;
 };
@@ -25,16 +27,6 @@ const STATUS_META: Record<RosterStatus, { icon: 'check' | 'clock' | null; label:
   online: { icon: null, label: ['Online', 'ออนไลน์'] },
   offline: { icon: 'clock', label: ['Offline', 'ออฟไลน์'] }
 };
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return parts
-    .map((part) => Array.from(part)[0] ?? '')
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
 
 type PlayerRosterProps = {
   players: RosterPlayer[];
@@ -126,9 +118,7 @@ export function PlayerRoster({
               >
                 <article className="nw-roster-card" data-status={player.status} data-dragging={isDragging || undefined}>
                   <div className="nw-roster-head">
-                    <span className="nw-roster-avatar" aria-hidden="true">
-                      {initials(player.name)}
-                    </span>
+                    <Avatar className="nw-roster-avatar" name={player.name} avatar={player.avatar} />
                     <span className="nw-roster-ident">
                       <span className="nw-roster-name">{player.name}</span>
                       <span className="nw-roster-seat">

@@ -7,6 +7,7 @@ import { copyText } from '../clipboard';
 import { TabBar } from '../components/TabBar';
 import { joinUrlFor, kickNotice, lastSeenText } from './helpers';
 import { ReconnectRequests } from './ReconnectRequests';
+import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
 
 export function LobbyPanel({
@@ -136,14 +137,13 @@ export function LobbyPanel({
                   id: p.id,
                   name: p.name,
                   seatNo: p.seatNo,
+                  avatar: p.avatar,
                   status: p.ready ? 'ready' : p.connected ? 'online' : 'offline',
                   detail: p.ready
                     ? pick(lang, 'Card revealed and ready to start', 'เปิดการ์ดแล้ว พร้อมเริ่ม')
-                    : p.connected
-                      ? undefined
-                      : p.lastSeenAt
-                        ? `${pick(lang, 'Offline', 'ออฟไลน์')} · ${lastSeenText(Date.now(), p.lastSeenAt, lang)}`
-                        : pick(lang, 'Offline', 'ออฟไลน์')
+                    : !p.connected && p.lastSeenAt
+                      ? lastSeenText(Date.now(), p.lastSeenAt, lang)
+                      : undefined
                 }))}
                 dragId={dragId}
                 onDragStart={setDragId}
@@ -231,6 +231,7 @@ export function LobbyPanel({
                   <span className="switch-ui" aria-hidden="true" />
                 </span>
               </label>
+              <TimerSettings settings={view.settings} lang={lang} send={send} />
             </div>
           </section>
         </div>
