@@ -2,14 +2,18 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ModeratorNightActionView } from '../shared/views';
-import type { PlayerView } from '../src/api';
+import type { ModeratorView, PlayerView } from '../src/api';
 import { ActionMenu } from '../src/components/ActionMenu';
 import { CodeInput } from '../src/components/CodeInput';
 import { FilterChips } from '../src/components/FilterChips';
 import { LineupBar } from '../src/components/LineupBar';
 import { TabBar } from '../src/components/TabBar';
+import { LangToggle } from '../src/components/ui';
+import { VoteBars } from '../src/components/VoteBars';
 import { nightActionText } from '../src/host/nightText';
 import { PhaseTrack } from '../src/host/PhaseTrack';
+import { RoleSetup } from '../src/host/RoleSetup';
+import { TimerSettings } from '../src/host/TimerSettings';
 import { Results } from '../src/player/Results';
 import { VillageRoster } from '../src/player/VillageRoster';
 
@@ -115,6 +119,57 @@ describe('lineup bar', () => {
 
   it('stays out of an empty room', () => {
     expect(render({}, 0)).toBe('');
+  });
+});
+
+describe('role setup status', () => {
+  const render = (seats: number, roleCounts: Record<string, number>) => {
+    const players = Array.from({ length: seats }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
+    const view = { players, roleCounts, settings: {} } as unknown as ModeratorView;
+    return renderToStaticMarkup(createElement(RoleSetup, { view, lang: 'en', send: async () => {} }));
+  };
+
+  it('speaks up only while there is something to do', () => {
+    expect(render(5, { werewolf: 1, seer: 1, villager: 1 })).toContain('Pick 2 more roles');
+    const ready = render(5, { werewolf: 1, seer: 1, villager: 3 });
+    expect(ready).toContain('data-state="ready"');
+    expect(ready).toMatch(/class="role-setup-line" hidden=""><span role="status"><\/span>/);
+  });
+
+  it('centres the note of an empty room', () => {
+    const html = render(0, {});
+    expect(html).toContain('data-state="empty"');
+    expect(html).toContain('Seats appear here as players join.');
+  });
+});
+
+describe('timer settings', () => {
+  it('sizes each box by the time it shows', () => {
+    const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60 } };
+    const html = renderToStaticMarkup(createElement(TimerSettings, { settings, lang: 'en', send: async () => {} }));
+    expect([...html.matchAll(/class="timer-value"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
+      '10 min',
+      '1 min 30 sec',
+      '1 min'
+    ]);
+  });
+});
+
+describe('vote bars', () => {
+  it('leaves the counts to the bars and only adds the turnout', () => {
+    const props = { live: 1, die: 5, eligible: 9, voted: 6 };
+    const html = renderToStaticMarkup(createElement(VoteBars, { ...props, lang: 'en' }));
+    expect(html).toContain('6 of 9 voted');
+    expect(html).not.toContain('Live 1, die 5');
+    expect(renderToStaticMarkup(createElement(VoteBars, { ...props, lang: 'th' }))).toContain('โหวตแล้ว 6 จาก 9');
+  });
+});
+
+describe('language switch', () => {
+  it('rests until the first switch', () => {
+    const html = renderToStaticMarkup(createElement(LangToggle, { lang: 'th', onChange: () => {} }));
+    expect(html).toContain('data-active="th"');
+    expect(html).not.toContain('data-moved');
   });
 });
 

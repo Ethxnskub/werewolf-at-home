@@ -921,6 +921,19 @@ h4,
   background: var(--nw-bg-deep);
 }
 
+.role-setup-status[data-state='empty'] {
+  padding: 14px;
+  text-align: center;
+}
+
+.role-setup-status[data-state='empty'] .role-setup-line {
+  justify-content: center;
+}
+
+.role-setup-line[hidden] {
+  display: none;
+}
+
 .role-setup-status[data-state='ready'] {
   border-color: color-mix(in srgb, var(--live) 45%, transparent);
 }

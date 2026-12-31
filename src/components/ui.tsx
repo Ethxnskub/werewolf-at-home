@@ -244,13 +244,20 @@ export function BrandMark({ sub }: { sub?: string }) {
 }
 
 export function LangToggle({ lang, onChange }: { lang: Language; onChange: (lang: Language) => void }) {
+  // Set by the first switch, so the thumb rests when the page opens.
+  const [moved, setMoved] = useState<Language | null>(null);
+  const choose = (next: Language) => {
+    if (next === lang) return;
+    setMoved(next);
+    onChange(next);
+  };
   return (
-    <div className="lang-toggle" role="group" aria-label="Language" data-active={lang}>
+    <div className="lang-toggle" role="group" aria-label="Language" data-active={lang} data-moved={moved ?? undefined}>
       <span className="lang-toggle-thumb" aria-hidden="true" />
-      <button type="button" aria-pressed={lang === 'en'} onClick={() => onChange('en')}>
+      <button type="button" aria-pressed={lang === 'en'} onClick={() => choose('en')}>
         EN
       </button>
-      <button type="button" aria-pressed={lang === 'th'} onClick={() => onChange('th')}>
+      <button type="button" aria-pressed={lang === 'th'} onClick={() => choose('th')}>
         ไทย
       </button>
     </div>
