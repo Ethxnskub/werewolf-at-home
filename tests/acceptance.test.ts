@@ -4,7 +4,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { validateRoleSetup, beginNight } from '../server/game/engine';
-import { createModeratorSession, verifyModeratorPassword } from '../server/auth';
 import { roleName } from '../server/game/helpers';
 import { ROLE_DEFINITIONS } from '../shared/roles';
 import type { GameState } from '../server/game/types';
@@ -25,6 +24,7 @@ import { customGame, rolePlayer } from './testUtils';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-acceptance-${randomUUID()}`);
 
+let authModule: typeof import('../server/auth.js');
 let store: typeof import('../server/store.js');
 let dbModule: typeof import('../server/db.js');
 let views: typeof import('../server/views.js');
@@ -41,6 +41,7 @@ function fakeSocket() {
 beforeAll(async () => {
   fs.mkdirSync(tempDir, { recursive: true });
   process.env.DATA_DIR = tempDir;
+  authModule = await import('../server/auth.js');
   store = await import('../server/store.js');
   dbModule = await import('../server/db.js');
   views = await import('../server/views.js');
@@ -60,7 +61,7 @@ describe('TC-01, TC-07 room access and roles', () => {
   it('keeps moderator access verified against the moderator session and rejects a player token as moderator', async () => {
     const { room } = await store.createRoom({ revealOnDeath: true, amuletOn: false });
     const { player, token } = await store.createPlayer(room.id, 'Alice', 'en');
-    const { token: moderatorSession } = await createModeratorSession();
+    const { token: moderatorSession } = await authModule.createModeratorSession();
     expect((await store.getRoomByCode(room.code))?.id).toBe(room.id);
 
     const modAuth = await realtime.authenticateSocket(fakeSocket(), { code: room.code, moderatorSession });
@@ -215,6 +216,7 @@ describe('TC-21 and TC-27 language and Drunk timing', () => {
   });
 
   it('Acceptance: moderator console password accepts only the fixed password', () => {
+    const { verifyModeratorPassword } = authModule;
     expect(verifyModeratorPassword('ModeratorNut')).toBe(true);
     expect(verifyModeratorPassword('moderatornut')).toBe(false);
     expect(verifyModeratorPassword('ModeratorNut ')).toBe(false);
