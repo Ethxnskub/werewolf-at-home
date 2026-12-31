@@ -7,6 +7,34 @@ async function expectPageFits(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(phone.viewport.width);
 }
 
+test('lobby shows whole names on the smallest phone', async ({ browser, request }) => {
+  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const { token } = (await auth.json()) as { token: string };
+  const created = await request.post('/api/rooms', {
+    headers: { 'x-moderator-session': token },
+    data: { revealOnDeath: true, amuletOn: false },
+  });
+  const room = (await created.json()) as { code: string };
+  for (const name of ['Finn', 'Christopher', 'สมชายใจดี']) {
+    expect((await request.post(`/api/rooms/${room.code}/join`, { data: { name } })).status()).toBe(201);
+  }
+
+  const context = await browser.newContext({ ...phone, viewport: { width: 320, height: 640 } });
+  await context.addInitScript((session) => localStorage.setItem('moonlit.moderator.access', session), token);
+  const host = await context.newPage();
+  await host.goto(`/host/${room.code}`);
+  await expect(host.locator('.nw-roster-name')).toHaveText(['Finn', 'Christopher', 'สมชายใจดี']);
+  const names = await host.locator('.nw-roster-name').evaluateAll((all) =>
+    all.map((name) => {
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      return { lines: text.getClientRects().length, cut: name.scrollWidth > name.clientWidth };
+    })
+  );
+  expect(names).toEqual([1, 2, 3].map(() => ({ lines: 1, cut: false })));
+  await context.close();
+});
+
 test('moderator sets up and starts a game from a phone', async ({ browser, request }) => {
   const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
   const { token } = (await auth.json()) as { token: string };
