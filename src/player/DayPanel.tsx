@@ -49,7 +49,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
   const { title, subtitle } = heading(day, lang);
 
   return (
-    <section className="pl-card pl-day">
+    <section className="pl-card">
       <div className="pl-day-head">
         <div>
           <h2 className="pl-title">{title}</h2>

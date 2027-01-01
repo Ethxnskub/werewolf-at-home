@@ -17,7 +17,7 @@ function statusLabel(status: ModeratorNightStepView['status'], lang: Language): 
 function NightBadge({ night, phase, lang }: { night: ModeratorNightView; phase: ModeratorView['phase']; lang: Language }) {
   if (night.confirmed) return <span className="pill pill-ok">{pick(lang, 'Confirmed', 'ยืนยันแล้ว')}</span>;
   return (
-    <span className="pill pill-accent">
+    <span className="pill">
       {phase === 'DAWN_REVIEW' ? pick(lang, 'Awaiting review', 'รอตรวจสอบ') : pick(lang, 'In progress', 'กำลังดำเนินการ')}
     </span>
   );
@@ -118,7 +118,7 @@ function CurrentStep({
             )}
           </p>
           {waiting.length > 0 && (
-            <p className="small muted night-control-hint">
+            <p className="small muted">
               {pick(
                 lang,
                 'Players send their own secret choices from their phones. You just cue the step.',

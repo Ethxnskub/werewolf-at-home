@@ -173,7 +173,7 @@ export function Results({
                       </p>
                     </div>
                     {vote.outcome !== 'none' && (
-                      <span className={`pill ${vote.outcome === 'eliminated' ? 'pill-danger' : ''}`}>
+                      <span className="pill">
                         {keyVoteOutcomeLabel(vote, lang)}
                       </span>
                     )}

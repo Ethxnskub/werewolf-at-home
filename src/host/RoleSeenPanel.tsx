@@ -22,10 +22,10 @@ export function RoleSeenPanel({
   const seen = players.filter((p) => p.ready).length;
   const allSeen = seen === players.length;
   return (
-    <section className="panel role-seen">
+    <section className="panel">
       <div className="panel-head">
         <h2>{pick(lang, 'Role cards', 'การ์ดบทบาท')}</h2>
-        <span className={`pill ${allSeen ? 'pill-ok' : 'pill-accent'}`} role="status" aria-live="polite">
+        <span className={`pill ${allSeen ? 'pill-ok' : ''}`} role="status" aria-live="polite">
           {pick(lang, `${seen}/${players.length} seen`, `ดูแล้ว ${seen}/${players.length}`)}
         </span>
       </div>

@@ -1,0 +1,835 @@
+/* After the game: who won, and what happened. */
+
+/* ---------- Winner ---------- */
+
+/* The glow comes first, then the title. */
+.winner-banner {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  overflow: hidden;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+  animation: card-in 620ms var(--ease) both;
+}
+
+.winner-banner h2 {
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 600;
+  text-transform: none;
+  text-shadow: none;
+  font-family: var(--font-serif);
+  animation: hero-glow 1400ms var(--ease) both;
+}
+
+.winner-banner::before,
+:where(.pl-result-hero)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(60% 130% at 15% 0%, rgba(215, 168, 75, 0.18), transparent 70%);
+  pointer-events: none;
+  animation: glow-breathe 4.6s ease-in-out infinite;
+}
+
+.winner-banner > *,
+.pl-result-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.winner-banner h1,
+.pl-result-hero h1 {
+  font-weight: 600;
+  text-transform: none;
+  text-shadow: none;
+  font-family: var(--font-serif);
+  animation: hero-glow 1400ms var(--ease) both;
+}
+
+.winner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.winner-actions .btn {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.pl-result-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  background: var(--surface);
+}
+
+:where(.pl-result-hero) {
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-5);
+  animation: card-in 620ms var(--ease) both;
+}
+
+.pl-result-hero > :where(:nth-child(n + 2)) {
+  animation: card-in 520ms var(--ease) both;
+}
+
+.pl-result-hero > :nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.pl-result-hero > :nth-child(4) {
+  animation-delay: 220ms;
+}
+
+.pl-result-hero > :nth-child(5) {
+  animation-delay: 300ms;
+}
+
+.pl-result-hero .eyebrow {
+  animation: card-in 460ms var(--ease) both;
+}
+
+.pl-result-hero h2 {
+  text-transform: none;
+  text-shadow: none;
+}
+
+.player-won {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  color: var(--live);
+}
+
+.one-line .one-line-role {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.result-outcome[data-won] {
+  border-color: color-mix(in srgb, var(--live) 45%, transparent);
+  background: var(--live-soft);
+  color: var(--live);
+}
+
+.result-details [role='tabpanel'] {
+  margin-top: 4px;
+}
+
+.vote-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vote-summary-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.vote-summary-item strong {
+  font-family: var(--font-body);
+  color: var(--heading);
+}
+
+.vote-round {
+  flex: none;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-xs);
+  background: var(--surface-3);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .winner-actions .btn {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winner-banner h1,
+  .winner-banner h2,
+  .pl-result-hero h1 {
+    animation: none !important;
+  }
+}
+
+@keyframes hero-glow {
+  0% {
+    opacity: 0;
+    text-shadow: 0 0 0 rgba(215, 168, 75, 0);
+  }
+  45% {
+    opacity: 1;
+    text-shadow: 0 0 28px rgba(215, 168, 75, 0.38);
+  }
+  100% {
+    opacity: 1;
+    text-shadow: 0 0 16px rgba(215, 168, 75, 0.2);
+  }
+}
+
+/* ---------- Own card ---------- */
+
+.result-my-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 16px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: #10171d;
+  text-align: left;
+}
+
+.result-my-card.is-winner {
+  border-color: var(--accent-line);
+  background: rgba(215, 168, 75, 0.08);
+}
+
+.result-my-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 58px;
+  height: 80px;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--accent-line);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.result-my-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vote-out-summary .result-my-art {
+  width: 40px;
+  height: 54px;
+}
+
+.result-my-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.result-my-copy strong {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.result-my-win {
+  flex: none;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .result-my-card {
+    flex-wrap: wrap;
+  }
+
+  .result-my-win {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Teams ---------- */
+
+.result-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-team {
+  padding: 0;
+  border-radius: var(--r-control);
+  border: 0;
+  background: none;
+}
+
+.result-team.is-winner {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.result-team + .result-team {
+  margin-top: 8px;
+}
+
+.result-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.result-team-head h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--heading);
+  font-family: var(--font-serif);
+}
+
+.result-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result-role-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.result-role-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.result-role-card.dead .result-role-art img {
+  filter: saturate(0.55) brightness(0.72);
+}
+
+.result-role-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.result-role-flag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+
+.result-role-flag.you {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.result-role-flag.dead {
+  top: auto;
+  bottom: 4px;
+  border: 1px solid rgba(238, 127, 115, 0.46);
+  background: rgba(14, 18, 22, 0.88);
+  color: #ffb1a8;
+}
+
+.result-role-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.result-role-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.result-role-info > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.result-role-seat {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.result-role-card.is-you {
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .result-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Awards ---------- */
+
+.awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.award {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  min-width: 0;
+  padding: 8px 0;
+  border-radius: var(--r-control);
+  border: 0;
+  background: none;
+}
+
+.award-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+}
+
+.award-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.award-copy strong {
+  color: var(--heading);
+  font-size: 16px;
+}
+
+/* ---------- Leaderboard ---------- */
+
+.stats-dialog .nw-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* Switching tabs or loading must not make the dialog jump */
+.stats-body {
+  min-height: 300px;
+}
+
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.stats-row[data-top] {
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.stats-row .small {
+  text-wrap: pretty;
+}
+
+.stats-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stats-wins {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.past-game > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  list-style: none;
+  cursor: pointer;
+}
+
+.past-game > summary::-webkit-details-marker {
+  display: none;
+}
+
+.past-game > summary .icon {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.past-game[open] > summary .icon {
+  transform: rotate(180deg);
+}
+
+.past-game > p,
+.past-game > .btn {
+  margin: 0 var(--sp-3) var(--sp-2);
+}
+
+.stats-list > li + li:is(.stats-row, .past-game) {
+  border-top: 1px solid var(--line);
+}
+
+.past-game-players {
+  margin: var(--sp-2) 0;
+  padding: 0 var(--sp-3);
+  list-style: none;
+}
+
+.past-game-players li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 34px;
+  border-bottom: 1px solid var(--line);
+}
+
+.past-game-players li > :nth-child(2) {
+  flex: 1;
+  text-align: right;
+}
+
+/* ---------- Event log ---------- */
+
+.event-log {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: none;
+  background: #10171d;
+}
+
+.event-log .history-controls {
+  margin: 0;
+}
+
+.event-log .panel-head,
+.event-log .panel-head .row {
+  align-items: center;
+}
+
+.history-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+}
+
+.game-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-height: 320px;
+  padding: var(--sp-3) var(--sp-4);
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--bg-deep);
+}
+
+.result-details .game-log {
+  max-height: 60dvh;
+}
+
+.event-log .game-log {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.evt-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.evt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.evt-sep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.evt-sep::before,
+.evt-sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.evt-list-wrap {
+  position: relative;
+}
+
+.evt-rail {
+  position: absolute;
+  left: 15px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.evt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+  color: var(--text);
+  font-size: 13px;
+  animation: evt-row-in 380ms var(--ease) both;
+}
+
+.evt-node {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--evt-tone);
+}
+
+.evt-head {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.evt-text {
+  flex: 1;
+  min-width: 0;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.evt-detail {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.evt-time {
+  flex: none;
+  padding-top: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.evt-tone-night {
+  --evt-tone: #8fb6dd;
+}
+
+.evt-tone-day {
+  --evt-tone: var(--accent);
+}
+
+.evt-tone-vote {
+  --evt-tone: var(--accent);
+}
+
+.evt-tone-danger {
+  --evt-tone: var(--danger);
+}
+
+.evt-tone-calm {
+  --evt-tone: var(--ok);
+}
+
+.evt-tone-neutral {
+  --evt-tone: var(--muted);
+}
+
+.night-verdict.danger {
+  border-color: rgba(236, 122, 116, 0.32);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.night-verdict.neutral {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--brass-light);
+}
+
+@media (max-width: 960px) {
+  /* The log has its own tab here, so there is nothing to fold away. */
+  .host-grid .event-log .panel-head .btn {
+    display: none;
+  }
+
+  /* One column: the running phase, then the players, then the log. */
+  .host-grid:has(> .col > .event-log) > .col {
+    display: contents;
+  }
+
+  .host-grid > .col > .event-log {
+    order: 2;
+  }
+
+  .host-grid .event-log .game-log {
+    max-height: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .evt-row {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evt-row {
+    animation: none;
+  }
+}
+
+@keyframes evt-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,1003 @@
+/* What content sits on, and the small pieces every list is made of. */
+
+/* ---------- Panels and cards ---------- */
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: var(--sp-5) var(--sp-5) var(--sp-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: slab-in 420ms var(--ease) both;
+}
+
+.panel::before,
+.pl-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  right: 18px;
+  display: none;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lantern-rule);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.host-main > .panel,
+.host-grid > .col > .panel {
+  padding: 20px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding-bottom: 14px;
+}
+
+.panel-head h2 {
+  color: var(--heading);
+}
+
+:where(.host-main) > .panel > .panel-head,
+:where(.host-grid) .panel > .panel-head {
+  padding-bottom: 0;
+}
+
+/* Every panel opens with the same heading, whatever it holds. */
+.panel-head :is(h2, h3) {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.pl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: slab-in 420ms var(--ease) both;
+}
+
+.pl-title {
+  color: var(--heading);
+  font-variant-numeric: lining-nums;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.pl-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: none;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  animation: card-in 380ms var(--ease) both;
+}
+
+.pl-banner.warn {
+  color: var(--warn);
+}
+
+/* Keeps the confirm button in reach while the player list scrolls. */
+.pl-actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0 -16px -16px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: linear-gradient(180deg, transparent, var(--surface) 14px);
+}
+
+:where(.pl-actions) .btn {
+  min-height: 52px;
+}
+
+.nw-inline-error {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: var(--sp-4) var(--sp-4) var(--sp-5);
+  }
+
+  .host-main > .panel,
+  .host-grid > .col > .panel,
+  .pl-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .pl-card {
+    animation: none;
+  }
+}
+
+@keyframes slab-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Lists ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-shadow: none;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.list-item .name {
+  min-width: 0;
+}
+
+.list-item .name .block {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One player, one line, so a full table fits beside the controls. */
+.player-list {
+  gap: 0;
+}
+
+.player-list .list-item {
+  min-height: 48px;
+  padding: 5px 4px 5px 2px;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.player-list .list-item:last-child {
+  border-bottom: 0;
+}
+
+.player-list > .list-item {
+  position: relative;
+}
+
+/* Name, role and status on a single line; long text is cut, not wrapped */
+.list-item.one-line {
+  flex-wrap: nowrap;
+  gap: var(--sp-2);
+}
+
+.one-line .name {
+  flex: 1 1 56px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  margin-left: auto;
+}
+
+.player-list .player-meta {
+  gap: 6px;
+}
+
+.list > .list-item.dead {
+  animation: death-note 640ms var(--ease) both;
+}
+
+/* A dead player's row steps back by colour, so the role in it stays easy to read. */
+.player-list > .list-item.dead {
+  opacity: 1;
+}
+
+.player-list .dead .name {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--danger) 60%, transparent);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+
+.kv dt {
+  color: var(--muted);
+}
+
+.kv dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.kv:last-child {
+  border-bottom: 0;
+}
+
+.host-grid .kv {
+  margin: 0;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > * {
+  animation: card-in 340ms var(--ease) both;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(1) {
+  animation-delay: 0ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(2) {
+  animation-delay: 25ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(3) {
+  animation-delay: 50ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(4) {
+  animation-delay: 75ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(5) {
+  animation-delay: 100ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(6) {
+  animation-delay: 125ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(7) {
+  animation-delay: 150ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(8) {
+  animation-delay: 175ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(9) {
+  animation-delay: 175ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(10) {
+  animation-delay: 175ms;
+}
+
+:is(.list, .pl-targets, .stack, .room-list, .vote-summary) > :nth-child(n + 11) {
+  animation-delay: 175ms;
+}
+
+@media (max-width: 640px) {
+  .player-meta {
+    gap: var(--sp-1);
+  }
+}
+
+@media (max-width: 370px) {
+  .player-list .one-line {
+    gap: 6px;
+  }
+}
+
+@keyframes death-note {
+  0% {
+    transform: translateX(0);
+    background-color: rgba(236, 122, 116, 0.2);
+  }
+  30% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  100% {
+    transform: none;
+    background-color: transparent;
+  }
+}
+
+/* ---------- Seats and pictures ---------- */
+
+.seat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 196, 0.18),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seat:not(:has(> .photo)) {
+  border: 1px solid transparent;
+  background: var(--surface-3);
+  box-shadow: none;
+  color: var(--heading);
+  text-shadow: none;
+}
+
+.player-list .dead .seat {
+  color: var(--muted);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.nw-radio-card[aria-checked='true'] .nw-radio-icon:has(> .photo) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  color: var(--accent-ink);
+}
+
+.seat:has(> .photo) {
+  position: relative;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  /* Takes no more room than a number circle, so names stay in line. */
+  margin: -3px;
+  padding: 0;
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+}
+
+.nw-radio-icon:has(> .photo) {
+  position: relative;
+  padding: 0;
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+}
+
+.photo-seat {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--surface-2);
+  border-radius: 999px;
+  background: var(--heading);
+  color: var(--accent-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Lies over the tile, so nothing moves when someone starts or stops talking. */
+.talk-ring {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--ok);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player-list > .list-item > .talk-ring {
+  inset: 2px -8px;
+  border-radius: var(--r-control);
+}
+
+.talk-ring[data-on] {
+  opacity: 1;
+  animation: talk-flash 900ms ease-in-out infinite;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot:not(.dot-on) {
+  background: var(--warn);
+  animation: dot-in 360ms var(--ease) backwards;
+}
+
+.dot-on {
+  position: relative;
+  background: var(--ok);
+  animation: dot-in 360ms var(--ease) backwards;
+}
+
+.dot-on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: dot-ring 2.6s ease-out infinite;
+}
+
+.avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.avatar-face {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--heading);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.avatar-face[data-busy] {
+  opacity: 0.6;
+}
+
+.avatar-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.avatar-picker:has(.avatar-input:focus-visible) .avatar-face {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.avatar-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@keyframes dot-ring {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes talk-flash {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- Pills ---------- */
+
+/* Quiet, with colour only where it means something. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--surface-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.one-line .pill {
+  flex: none;
+  white-space: nowrap;
+}
+
+.panel-head .pill {
+  align-self: center;
+}
+
+.pill.role-pill {
+  border-color: transparent;
+}
+
+.pill-ok {
+  background: color-mix(in srgb, var(--ok) 13%, transparent);
+  color: var(--ok);
+}
+
+.url-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 370px) {
+  .pl-header:has(.pill) .brand-name {
+    display: none;
+  }
+
+  .player-list .pill {
+    padding-inline: 7px;
+  }
+
+  /* The crossed-out name shows it already; screen readers still get the word. */
+  .player-list .dead .pill:not(.role-pill) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- Waiting ---------- */
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px dashed rgba(215, 168, 75, 0.26);
+  border-radius: var(--r-control);
+  background: rgba(14, 18, 22, 0.5);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.empty .moon-mark {
+  color: var(--faint);
+  animation: moon-bob 5s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+body.in-room .empty .moon-mark {
+  animation: none;
+}
+
+.wait-dots span {
+  display: none;
+  animation: card-in 360ms var(--ease) both;
+}
+
+.wait-dots::after {
+  content: '…';
+}
+
+.wait-dots span:nth-child(2) {
+  animation-delay: 100ms;
+}
+
+.wait-dots span:nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.wait-dot {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: wait-pulse 1.8s ease-in-out infinite;
+}
+
+.wait-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  animation: wait-ring 1.8s ease-out infinite;
+}
+
+.pl-wait-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-radius: var(--r-control);
+}
+
+/* Skeletons breathe instead of sitting flat. */
+.sk-line {
+  height: 14px;
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+
+.sk-line:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.sk-line:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.sk-short {
+  width: 36%;
+}
+
+.sk-card {
+  height: 72px;
+  margin-top: var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  animation: sk-pulse 1.6s ease-in-out infinite;
+  animation-delay: 240ms;
+}
+
+.sk-line + .sk-card {
+  margin-top: var(--sp-3);
+}
+
+.sk-title {
+  height: 28px;
+  width: 52%;
+}
+
+@keyframes wait-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
+  }
+}
+
+@keyframes wait-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes sk-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- Status pages ---------- */
+
+.status-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  overflow-y: auto;
+  background: transparent;
+}
+
+.status-card .muted {
+  max-width: 42ch;
+}
+
+.status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  align-self: stretch;
+  width: 100%;
+}
+
+.status-card .status-icon {
+  align-self: flex-start;
+  margin-inline: 0;
+  margin-top: 24px;
+  border: 0;
+  background: var(--accent-soft);
+  box-shadow: none;
+  color: var(--accent);
+}
+
+.status-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: none;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--rule);
+}
+
+:where(.status-actions) .btn {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+}
+
+.status-actions .btn-lg {
+  width: 100%;
+}
+
+/* Covers the page, whatever was open. */
+.kicked-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: transparent;
+  animation: backdrop-in 260ms var(--ease) both;
+}
+
+.kicked-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  width: min(420px, 100%);
+  padding: var(--sp-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: card-in 440ms var(--ease) both;
+}
+
+.status-card {
+  position: relative;
+  gap: var(--sp-3);
+  width: min(480px, 100%);
+  padding: 26px;
+  border-radius: var(--r-lg);
+}
+
+.kicked-card h1 {
+  font-size: clamp(32px, 5vw, 40px);
+}
+
+.status-card h1 {
+  font-size: clamp(28px, 4vw, 36px);
+}
+
+.kicked-card::before {
+  display: none;
+}
+
+.kicked-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(236, 122, 116, 0.32);
+  border-radius: 50%;
+  background: var(--danger-soft);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 196, 0.14),
+    0 2px 0 rgba(0, 0, 0, 0.35);
+  color: var(--danger);
+  animation: wiggle 620ms 260ms var(--ease) both;
+}
+
+.status-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+}
+
+.kicked-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+@media (max-width: 640px) {
+  .kicked-card {
+    padding: var(--sp-4);
+  }
+
+  .status-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 370px) {
+  .status-card .brand-name {
+    font-size: 14px;
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-10deg);
+  }
+  40% {
+    transform: rotate(9deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
+/* ---------- QR code ---------- */
+
+.qr-code {
+  flex: none;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--rule-strong);
+  background: #f4f1e8;
+}
+
+.qr-code-blank {
+  display: block;
+  width: var(--qr-size);
+  aspect-ratio: 1;
+}

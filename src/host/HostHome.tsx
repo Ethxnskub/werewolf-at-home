@@ -100,7 +100,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
   };
 
   return (
-    <main className="home-grid nightwatch-home">
+    <main className="nightwatch-home">
       <section className="nw-hero" aria-labelledby="nw-hero-title">
         <div className="nw-hero-copy">
           <p className="eyebrow nw-eyebrow">{pick(lang, 'Game master console', 'คอนโซลผู้ดำเนินเกม')}</p>
@@ -182,7 +182,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
                 <li key={roomCode} className="room-item">
                   <button type="button" className="room-row" onClick={() => navigate(`/host/${roomCode}`)}>
                     <span className="room-code">{roomCode}</span>
-                    <span className={`room-meta room-status room-status-${status.state}`}>{meta}</span>
+                    <span className={`room-meta room-status-${status.state}`}>{meta}</span>
                     <Icon name="chevron-right" className="room-arrow" />
                   </button>
                   <button

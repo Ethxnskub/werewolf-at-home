@@ -1,10 +1,21 @@
-@layer base, town, overhaul, nightwatch, motion, glass, table, components;
+/* One file for each part of the app, from general to particular. There are no layers: where two
+   rules weigh the same, the later file wins. */
 
-@import '../styles.css' layer(base);
-@import '../town.css' layer(town);
-@import '../overhaul.css' layer(overhaul);
-@import '../nightwatch.css' layer(nightwatch);
-@import '../motion.css' layer(motion);
-@import './glass.css' layer(glass);
-@import './table.css' layer(table);
-@import './components.css' layer(components);
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './controls.css';
+@import './surfaces.css';
+@import './dialogs.css';
+@import './clocks.css';
+@import './roles.css';
+@import './home.css';
+@import './join.css';
+@import './lobby.css';
+@import './console.css';
+@import './player.css';
+@import './results.css';
+@import './chat.css';
+@import './town.css';
+@import './scenes.css';
+@import './access.css';

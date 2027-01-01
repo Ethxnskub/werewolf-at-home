@@ -60,7 +60,7 @@ export function EliminationBeat({
       </span>
       <div className="beat-card">
         <span className="beat-seat" aria-hidden="true">
-          <span className="beat-seat-no">{you.seatNo}</span>
+          <span>{you.seatNo}</span>
           <span className="beat-slash" />
         </span>
         <p className="eyebrow">

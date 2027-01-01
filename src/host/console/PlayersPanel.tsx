@@ -53,7 +53,7 @@ function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lan
         )}
       </span>
       <span className="player-meta">
-        {!p.alive && <span className="pill pill-danger">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
+        {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
         {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
         {role && (
           <span className={`pill role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>

@@ -31,7 +31,6 @@ export function LeaveDialog({
       closeLabel={pick(lang, 'Close', 'ปิด')}
       initialFocusRef={stayRef}
       showClose={false}
-      className="leave-dialog"
       footer={
         <div className="leave-dialog-actions">
           <button ref={stayRef} type="button" className="btn btn-lg" onClick={onStay}>

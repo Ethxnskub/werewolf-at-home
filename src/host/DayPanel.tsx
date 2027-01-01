@@ -36,14 +36,14 @@ export function DayPanel({
   };
 
   return (
-    <section className="panel panel-day">
+    <section className="panel">
       <div className="day-top">
         <div>
           <h2>
             {pick(lang, 'Day', 'กลางวัน')} {view.round}
           </h2>
           {day.paused && (
-            <span className="pill pill-warn" style={{ marginTop: '8px' }}>
+            <span className="pill" style={{ marginTop: '8px' }}>
               {pick(lang, 'Timer paused', 'หยุดเวลาไว้')}
             </span>
           )}
@@ -86,7 +86,7 @@ export function DayPanel({
                 {nom.seconderName ? ` · ${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconderName}` : ''}
               </p>
             </div>
-            <span className="pill pill-accent">{nominationStatusLabel(nom.status, lang)}</span>
+            <span className="pill">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
           <VoteBars live={live} die={die} eligible={Math.max(1, voters.length)} lang={lang} voted={live + die} />
           {nom.status === 'voting' && (

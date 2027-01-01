@@ -1,0 +1,1271 @@
+/* Before the game: seats, roles and settings, for the moderator and for the players. */
+
+/* ---------- Host lobby ---------- */
+
+.host-grid-lobby {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+}
+
+.join-strip {
+  flex-wrap: wrap;
+  box-shadow: none;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.join-strip strong {
+  font-weight: 600;
+}
+
+.nw-join-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) auto;
+  grid-template-areas: 'copy actions qr';
+  align-items: center;
+  gap: 18px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: #10171d;
+}
+
+.nw-join-copy {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.nw-join-copy strong {
+  font-family: var(--font-body);
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0.1em;
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.nw-join-actions {
+  grid-area: actions;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.nw-join-link {
+  display: block;
+  max-width: 100%;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg-deep);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--heading);
+  text-align: center;
+  font-size: 12px;
+}
+
+.nw-join-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nw-join-buttons .btn {
+  gap: 6px;
+  width: 100%;
+}
+
+.nw-join-qr {
+  grid-area: qr;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.nw-join-qr .qr-code {
+  border-radius: 8px;
+  border-color: var(--line-strong);
+}
+
+.nw-join-qr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button.nw-join-qr {
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: zoom-in;
+}
+
+.lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.role-seen-actions {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+@media (max-width: 960px) {
+  .host-grid-lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .host-grid-lobby[data-tab='roles'] > .col,
+  .host-grid-lobby[data-tab='settings'] > .col > :not(.room-settings) {
+    display: none !important;
+  }
+
+  .host-grid-lobby .lobby-actions {
+    position: sticky;
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    z-index: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .nw-join-strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'copy qr'
+      'actions actions';
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 14px;
+  }
+
+  .nw-join-copy,
+  .nw-join-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nw-join-link {
+    display: none;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  .nw-join-buttons {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .nw-join-qr .qr-code {
+    width: 96px;
+    height: 96px;
+  }
+
+  .lobby-actions {
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: rgba(18, 26, 33, 0.96);
+  }
+}
+
+@media (max-width: 560px) {
+  /* The code is in the bar right above. */
+  .nw-join-copy > strong {
+    display: none;
+  }
+
+  .role-seen-actions {
+    justify-items: stretch;
+  }
+}
+
+/* ---------- Seating order ---------- */
+
+.nw-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nw-roster-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+/* Labels stay in the body face; the serif is for headlines. */
+.nw-roster-title {
+  margin: 0;
+  color: var(--heading);
+  font-weight: 600;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 15px;
+}
+
+.nw-roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nw-roster-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.nw-roster-chip:hover {
+  color: var(--text);
+}
+
+.nw-roster-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.nw-roster-chip[aria-pressed='true'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--brass-light);
+}
+
+.nw-roster-count {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.nw-roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The room for a name depends on the card, not the screen: a tablet fits two narrow cards in a
+   row. */
+.nw-roster-item {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* A seat is one row: who, whether they are here, and what you can do. */
+.nw-roster-card {
+  position: relative;
+  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 6px;
+  height: 100%;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.nw-roster-card:hover {
+  border-color: var(--line-strong);
+}
+
+.nw-roster-card[data-status='ready'] {
+  border-color: color-mix(in srgb, var(--ok) 32%, transparent);
+}
+
+.nw-roster-card[data-dragging='true'] {
+  border-style: dashed;
+  border-color: var(--accent);
+  opacity: 0.5;
+}
+
+.nw-roster-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.nw-roster-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-3);
+  color: var(--heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.nw-roster-avatar:has(> .photo) {
+  position: relative;
+  padding: 0;
+  border-color: var(--line-strong);
+  background: var(--surface-3);
+}
+
+.nw-roster-ident {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.nw-roster-name {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.nw-roster-seat {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.nw-roster-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nw-roster-status[data-status='ready'] {
+  color: var(--ok);
+}
+
+/* Online is the normal case, so its dot is enough on screen. */
+.nw-roster-status[data-status='online'] {
+  color: var(--heading);
+  font-size: 0;
+}
+
+.nw-roster-status[data-status='offline'] {
+  color: var(--muted);
+}
+
+.nw-roster-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.nw-roster-detail {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.nw-roster-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nw-roster-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.nw-roster-drag {
+  display: inline-flex;
+  color: var(--faint);
+  cursor: grab;
+}
+
+.nw-roster-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.nw-roster-empty p {
+  margin: 0;
+}
+
+.kick-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.nw-roster-actions .kick-btn:not(.kick-confirm) {
+  color: var(--faint);
+}
+
+.kick-btn.btn-ghost:hover:not(:disabled) {
+  border-color: rgba(238, 127, 115, 0.4);
+  background: var(--die-soft);
+  color: #ffb1a8;
+}
+
+.kick-confirm {
+  width: auto;
+  padding: 0 var(--sp-3);
+}
+
+@media (pointer: coarse) {
+  .nw-roster-chip {
+    min-height: 44px;
+  }
+
+  .kick-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (pointer: fine) {
+  .nw-roster-actions .btn-icon {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+}
+
+/* "Kick?" is wider than the icon it replaces. */
+.nw-roster-actions .kick-confirm {
+  width: auto;
+  padding: 0 12px;
+}
+
+@media (max-width: 560px) {
+  .nw-roster-drag {
+    display: none;
+  }
+}
+
+@container (max-width: 350px) {
+  .nw-roster-head {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+  }
+
+  .nw-roster-avatar {
+    grid-area: 1 / 1;
+  }
+
+  .nw-roster-status {
+    grid-area: 1 / 1;
+    place-self: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--surface-2);
+    font-size: 0;
+    translate: 14px 13px;
+  }
+
+  .nw-roster-status .icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .nw-roster-dot {
+    width: 9px;
+    height: 9px;
+  }
+}
+
+@media (pointer: coarse) {
+  @container (max-width: 295px) {
+    .nw-roster-head {
+      grid-column: 1 / -1;
+    }
+
+    .nw-roster-detail {
+      grid-column: 1;
+    }
+
+    .nw-roster-foot {
+      grid-row: 2;
+      grid-column: 2;
+      margin-top: -20px;
+    }
+  }
+}
+
+/* ---------- Role setup ---------- */
+
+.role-setup {
+  gap: 12px;
+}
+
+.lineup-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lineup-preset {
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.role-setup-status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--bg-deep);
+}
+
+.role-setup-status[data-state='empty'] {
+  padding: 14px;
+  text-align: center;
+}
+
+.role-setup-status[data-state='ready'] {
+  border-color: color-mix(in srgb, var(--live) 45%, transparent);
+}
+
+.role-setup-status[data-state='over'] {
+  border-color: color-mix(in srgb, var(--die) 55%, transparent);
+}
+
+.role-setup-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.role-setup-status[data-state='empty'] .role-setup-line {
+  justify-content: center;
+}
+
+.role-setup-line[hidden] {
+  display: none;
+}
+
+.role-picks {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.role-pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 8px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.role-pick:last-child {
+  border-bottom: 0;
+}
+
+/* The count says a role is in play, so the whole row need not change colour. */
+.role-pick[data-picked] {
+  background: none;
+}
+
+.role-pick[data-picked] .stepper-value {
+  color: var(--brass-light);
+}
+
+.role-pick-art {
+  flex: none;
+  width: 34px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--surface-3);
+}
+
+.role-pick-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.role-pick-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.role-pick-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.role-pick-copy > span {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  line-height: 1.35;
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.role-pick-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-pick-stepper .stepper-value {
+  min-width: 18px;
+  text-align: center;
+}
+
+.role-picks-empty {
+  padding: 20px 8px;
+}
+
+@media (pointer: fine) {
+  .role-pick-stepper .btn-icon {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+}
+
+@media (min-width: 961px) {
+  .role-picks {
+    max-height: clamp(260px, calc(100dvh - 580px), 640px);
+  }
+}
+
+@media (max-width: 960px) {
+  .host-grid-lobby[data-tab='players'] > .role-setup,
+  .host-grid-lobby[data-tab='settings'] > .role-setup {
+    display: none !important;
+  }
+
+  .host-grid-lobby .role-picks {
+    max-height: none;
+  }
+}
+
+/* ---------- Balance ---------- */
+
+.lineup-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lineup-bar [data-team='wolf'] {
+  --tone: var(--team-wolf);
+}
+
+.lineup-bar [data-team='vampire'] {
+  --tone: var(--team-vampire);
+}
+
+.lineup-bar [data-team='solo'] {
+  --tone: var(--team-solo);
+}
+
+.lineup-bar [data-team='village'] {
+  --tone: var(--team-village);
+}
+
+.lineup-bar [data-team='open'] {
+  --tone: var(--faint);
+}
+
+.lineup-bar [data-team='extra'] {
+  --tone: var(--die);
+}
+
+.lineup-seats {
+  display: flex;
+  gap: 3px;
+}
+
+.lineup-seats span {
+  flex: 1 1 0;
+  height: 14px;
+  max-width: 48px;
+  border-radius: 4px;
+  background: var(--tone);
+}
+
+.lineup-seats span[data-team='open'] {
+  border: 1px dashed var(--faint);
+  background: transparent;
+}
+
+.lineup-seats span[data-extra] {
+  background: var(--die);
+}
+
+.lineup-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.lineup-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.lineup-legend strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.role-strength {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* These markers ride on a rail that slides past its track. Unclipped, that widens the page, and a
+   phone then lays the tab bar out below the screen. */
+/* Room for the marker at both ends of the scale. */
+.balance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--sp-3);
+  margin-inline: -4px;
+  padding-inline: 4px;
+  overflow-x: clip;
+}
+
+.balance[data-fair] [role='status'] {
+  color: var(--ok);
+}
+
+.balance-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--sp-3);
+  align-items: baseline;
+}
+
+.balance-ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--sp-3);
+}
+
+.balance-track {
+  position: relative;
+  height: 8px;
+  margin-inline: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(196, 87, 63, 0.75),
+    var(--surface-3) 42% 58%,
+    rgba(127, 211, 161, 0.65)
+  );
+}
+
+.balance-track::before {
+  content: '';
+  position: absolute;
+  inset: -3px auto -3px 50%;
+  width: 1px;
+  background: var(--muted);
+}
+
+.balance-rail {
+  position: absolute;
+  inset: 0;
+  transform: translateX(var(--at));
+  transition: transform 360ms var(--ease);
+}
+
+.balance-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--brass-light);
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- Room settings ---------- */
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+/* One card per group, with a line between rows instead of a box around each. */
+.settings-group {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: #10171d;
+}
+
+.settings-group .switch-row {
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-width: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-group .switch-row + .switch-row {
+  border-top-width: 1px;
+}
+
+.settings-group .switch-row:hover {
+  border-color: var(--line);
+  background: rgba(244, 239, 228, 0.025);
+}
+
+.settings-group .switch-row:focus-within {
+  outline-offset: -2px;
+}
+
+.settings-group .switch-copy small {
+  text-wrap: pretty;
+}
+
+.timer-value {
+  min-width: 88px;
+  padding: 0 34px 0 14px;
+  visibility: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The time and its arrow read as one control, and the select fills it. */
+.timer-select {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0 34px 0 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  text-align-last: right;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.timer-select select:hover {
+  border-color: rgba(244, 239, 228, 0.28);
+  background: var(--surface-3);
+}
+
+.timer-select select:focus-visible {
+  outline: none;
+}
+
+.timer-select option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.timer-select .icon {
+  position: absolute;
+  right: 11px;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .timer-select {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 960px) {
+  .host-grid-lobby[data-tab='players'] > .col > .room-settings {
+    display: none !important;
+  }
+}
+
+/* ---------- Who has seen their card ---------- */
+
+/* The moderator's checklist, from the deal until the first night ends. */
+.role-seen-grid {
+  display: grid;
+  gap: var(--sp-2);
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-seen-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.role-seen-item[data-status='seen'] .icon {
+  animation: check-pop 420ms var(--ease-pop) backwards;
+}
+
+.role-seen-item .seat {
+  grid-row: 1 / 3;
+}
+
+.role-seen-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role-seen-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.role-seen-item[data-status='seen'] .role-seen-status {
+  color: var(--ok);
+}
+
+.role-seen-item[data-status='offline'] .role-seen-status {
+  color: var(--muted);
+}
+
+/* ---------- Next game ---------- */
+
+/* Who joins, and which roles go into the deck. */
+.next-game {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.next-game p {
+  margin: 0;
+}
+
+.next-game-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.next-game-group legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.next-game-person {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.next-game-person input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.next-game-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-2);
+}
+
+.next-game-lineup .section-label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* ---------- Player lobby ---------- */
+
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seat-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.seat-tile[data-dead] {
+  background: transparent;
+}
+
+.seat-tile[data-dead] .seat {
+  opacity: 0.5;
+}
+
+.seat-tile[data-you] {
+  border-color: var(--accent-line);
+}
+
+/* Your own tile trades its gold outline for the green one. */
+.seat-tile:has(> .talk-ring[data-on]) {
+  border-color: transparent;
+}
+
+.seat-tile-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.seat-tile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.seat-tile[data-dead] .seat-tile-name {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--die);
+}
+
+.seat-tile-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+/* For players who are out and may know: who was dangerous, at a glance. */
+.seat-tile-note[data-team='wolf'] {
+  color: #ffab91;
+}
+
+.seat-tile-note[data-team='vampire'] {
+  color: #e7a3c4;
+}
+
+.seat-tile-you {
+  flex: none;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.seat-tile-note > .seat-tile-you {
+  font-size: 12.5px;
+}
+
+.village-roster-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.village-roster-head h3,
+.lobby-round-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.lobby-you {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lobby-you .seat {
+  width: 52px;
+  height: 52px;
+  font-size: 24px;
+}
+
+.lobby-you .pl-title {
+  overflow-wrap: anywhere;
+}
+
+.lobby-round {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-round li {
+  display: flex;
+  gap: 14px;
+}
+
+.lobby-round .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}

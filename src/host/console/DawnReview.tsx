@@ -30,7 +30,7 @@ export function DawnReview({
   return (
     <Panel
       title={pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}
-      badge={<span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>}
+      badge={<span className="pill">{pick(lang, 'Ready', 'พร้อม')}</span>}
     >
       <div className="dawn-ready" role="status" aria-live="polite">
         <span className="dawn-icon" aria-hidden="true">

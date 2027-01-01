@@ -25,7 +25,7 @@ export function SpectatorsPanel({
     <section className="panel">
       <div className="panel-head">
         <h2>{pick(lang, 'Spectators', 'ผู้ชม')}</h2>
-        <span className={`pill ${spectatorsWaiting(watching) ? 'pill-warn' : ''}`}>{watching.length}</span>
+        <span className="pill">{watching.length}</span>
       </div>
       {spectatorsWaiting(watching) && (
         <p className="small muted">

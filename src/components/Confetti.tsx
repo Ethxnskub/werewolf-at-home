@@ -163,10 +163,10 @@ const RIGHT: Burst = { ...LEFT, from: [0.96, 0.94], angle: 118 };
 function colorsFor(winner: string): string[] {
   const names =
     winner === 'wolf' || winner === 'vampire'
-      ? ['--nw-danger', '--nw-accent', '--brass-light', '--nw-text']
+      ? ['--danger', '--accent', '--brass-light', '--text']
       : winner === 'village'
-        ? ['--nw-accent', '--brass-light', '--nw-ok', '--nw-text']
-        : ['--nw-accent', '--brass-light', '--nw-text', '--nw-ok'];
+        ? ['--accent', '--brass-light', '--ok', '--text']
+        : ['--accent', '--brass-light', '--text', '--ok'];
   const style = getComputedStyle(document.documentElement);
   return names.map((name) => style.getPropertyValue(name).trim() || '#d7a84b');
 }

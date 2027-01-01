@@ -22,7 +22,7 @@ export function HunterShot({
   return (
     <Panel
       title={pick(lang, 'Hunter shot', 'การยิงของนายพราน')}
-      badge={<span className="pill pill-danger">{pick(lang, 'Action needed', 'ต้องดำเนินการ')}</span>}
+      badge={<span className="pill">{pick(lang, 'Action needed', 'ต้องดำเนินการ')}</span>}
     >
       <p style={{ marginBottom: '12px' }}>
         {shot.hunterName} {pick(lang, 'may shoot one player.', 'สามารถยิงผู้เล่นหนึ่งคน')}
@@ -48,7 +48,7 @@ export function VampireMark({ targetName, lang }: { targetName: string; lang: La
   return (
     <Panel
       title={pick(lang, 'Pending vampire kill', 'การสังหารของแวมไพร์')}
-      badge={<span className="pill pill-danger">{pick(lang, 'Pending', 'รอดำเนินการ')}</span>}
+      badge={<span className="pill">{pick(lang, 'Pending', 'รอดำเนินการ')}</span>}
     >
       <p>{targetName}</p>
     </Panel>

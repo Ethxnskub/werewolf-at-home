@@ -118,7 +118,7 @@ export function VoteBars({
   const width = (n: number) => (ready ? pct(n) : 0);
 
   return (
-    <div className="vote-bars-wrap">
+    <div>
       <ul className="vote-bars" aria-label={pick(lang, 'Vote tally', 'ผลการโหวต')}>
         <VoteRow
           tone="live"

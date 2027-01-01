@@ -1,0 +1,367 @@
+/* The moderator's first page. */
+
+/* ---------- Welcome ---------- */
+
+.nw-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.nightwatch-home .nw-hero {
+  align-items: start;
+}
+
+.nw-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  animation: nw-rise 460ms var(--ease) both;
+}
+
+.nightwatch-home .nw-hero-copy {
+  padding-top: clamp(0px, 5vw, 56px);
+}
+
+.nw-eyebrow {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.hero-title {
+  font-weight: 600;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.02;
+  text-transform: none;
+  color: var(--heading);
+  text-shadow: none;
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+.hero-title-nowrap {
+  white-space: nowrap;
+}
+
+.lede {
+  max-width: 48ch;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.nw-hero-stats {
+  margin-top: var(--sp-4);
+}
+
+@media (max-width: 960px) {
+  .nw-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-title {
+    max-width: 16ch;
+  }
+}
+
+.nightwatch-home {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 42px 32px 80px;
+}
+
+@media (max-width: 640px) {
+  .nightwatch-home {
+    gap: 20px;
+    padding: 24px 16px 56px;
+  }
+
+  .nw-hero {
+    gap: 20px;
+  }
+
+  .hero-title {
+    max-width: none;
+    font-size: clamp(38px, 11vw, 48px);
+    line-height: 1.04;
+  }
+
+  .lede {
+    font-size: 15px;
+  }
+}
+
+/* ---------- New room ---------- */
+
+.setup-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.setup-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  right: 18px;
+  display: none;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lantern-rule);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.nw-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-top: 0;
+  padding: 24px;
+  animation: nw-rise 460ms var(--ease) both;
+  animation-delay: 100ms;
+}
+
+.nw-setup > .btn-block {
+  margin-top: 5px;
+}
+
+.nw-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+}
+
+.nw-card-head .section-label {
+  margin-bottom: 5px;
+}
+
+.nw-card-head h2 {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.nw-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(238, 127, 115, 0.35);
+  border-radius: var(--r-control);
+  background: rgba(238, 127, 115, 0.1);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .nw-setup {
+    padding: 16px;
+  }
+
+  .nw-card-head {
+    gap: 10px;
+  }
+}
+
+/* ---------- Rooms ---------- */
+
+.rooms-panel {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.rooms-panel::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  right: 18px;
+  display: none;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lantern-rule);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.nw-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  animation: nw-rise 460ms var(--ease) both;
+  animation-delay: 160ms;
+}
+
+.nw-rooms .nw-card-head {
+  margin-bottom: 0;
+}
+
+.room-list {
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nw-rooms .room-list {
+  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
+.room-item {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.nw-rooms .room-item {
+  align-items: stretch;
+}
+
+.room-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--line);
+  box-shadow: none;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+.room-item .room-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.room-row:hover {
+  transform: translateX(3px);
+}
+
+.nw-rooms .room-row {
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.nw-rooms .room-row:hover {
+  border-color: var(--accent-line);
+}
+
+.room-row .url-chip,
+.join-hint .url-chip {
+  font-size: 12px;
+}
+
+.room-code {
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.nw-rooms .room-code {
+  font-family: var(--font-body);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  color: var(--heading);
+}
+
+.nw-rooms .room-meta {
+  font-size: 13px;
+}
+
+.room-arrow {
+  margin-left: auto;
+  color: var(--faint);
+  transition:
+    transform var(--dur-2) var(--ease),
+    color var(--dur-2) var(--ease);
+}
+
+.room-row:hover .room-arrow {
+  color: var(--accent);
+  transform: translateX(4px);
+}
+
+.room-delete {
+  flex: none;
+}
+
+.nw-rooms .room-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  min-height: 44px;
+  min-width: 40px;
+  border-radius: var(--r-control);
+}
+
+.nw-rooms .room-status-live {
+  color: var(--ok);
+}
+
+.nw-rooms .room-status-ended,
+.nw-rooms .room-status-error {
+  color: var(--faint);
+}
+
+.join-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.nw-rooms .join-hint {
+  margin-top: 2px;
+}
+
+@media (hover: none) {
+  .room-row:hover,
+  .room-row:hover .room-arrow {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nw-rooms {
+    padding: 16px;
+  }
+}
+
+@keyframes nw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

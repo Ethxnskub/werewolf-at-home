@@ -30,7 +30,7 @@ export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
         <div>
           <h2 className="pl-title">{pick(lang, 'You are out', 'คุณออกจากเกมแล้ว')}</h2>
         </div>
-        <span className="pill pill-muted">
+        <span className="pill">
           {view.players.filter((player) => player.alive).length} {pick(lang, 'alive', 'คนที่มีชีวิต')}
         </span>
       </div>

@@ -1,0 +1,120 @@
+/* Moonlit Village: a town at night, framed in slate, with lantern brass. One set of colours and
+   sizes for the whole app. Brass is for what can be done; the other colours carry meaning. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from the page up */
+  --bg: #0e1216;
+  --bg-deep: #0a0e12;
+  --surface: #121a21;
+  --surface-2: #17212a;
+  --surface-3: #1d2934;
+
+  /* Frames, and the finer rules inside them: parchment at 9, 16, 10 and 20 percent */
+  --line: rgba(244, 239, 228, 0.09);
+  --line-strong: rgba(244, 239, 228, 0.16);
+  --rule: rgba(244, 239, 228, 0.1);
+  --rule-strong: rgba(244, 239, 228, 0.2);
+
+  /* Text */
+  --text: #f4efe4;
+  --heading: #e8d9b8;
+  --muted: #a9adb3;
+  --faint: #7c838b;
+
+  /* Brass: solid for an action, soft for what is chosen */
+  --accent: #d7a84b;
+  --accent-soft: rgba(215, 168, 75, 0.13);
+  --accent-line: rgba(215, 168, 75, 0.42);
+  --accent-ink: #171105;
+  --brass-light: #e8c987;
+  --brass-dark: #8c6221;
+
+  /* Meaning */
+  --ok: #7fd3a1;
+  --ok-soft: rgba(127, 211, 161, 0.14);
+  --danger: #ee7f73;
+  --danger-text: #f9aba3;
+  --danger-soft: rgba(238, 127, 115, 0.15);
+  --warn: #e5be62;
+  --info: #8fb6e0;
+
+  /* The two sides of a vote */
+  --live: var(--ok);
+  --live-soft: rgba(127, 211, 161, 0.12);
+  --die: var(--danger);
+  --die-soft: rgba(238, 127, 115, 0.12);
+
+  /* Teams */
+  --team-wolf: #eb9773;
+  --team-vampire: #c3a9f5;
+  --team-solo: #e2ac4a;
+  --team-village: #84d2c6;
+
+  /* Type. Bundled, so every phone at the table shows the same. Each Latin face has a Thai partner:
+     Trirong has Alegreya's pen-drawn strokes, and IBM Plex Sans Thai Looped is drawn to match IBM
+     Plex Sans. */
+  --font-serif:
+    'Alegreya Variable', 'Trirong', 'Iowan Old Style', 'Palatino Linotype', Palatino,
+    'Book Antiqua', Georgia, serif;
+  --font-body:
+    'IBM Plex Sans Variable', 'IBM Plex Sans Thai Looped', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'IBM Plex Sans Thai Looped', system-ui, sans-serif;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+
+  /* Space, in steps of 4px */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --page: 1200px;
+  --player: 560px;
+
+  /* Corners, by what they belong to: tags, small parts, tiles, controls, panels */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-control: 10px;
+  --r-lg: 12px;
+
+  /* Depth and texture */
+  --shadow: 0 18px 38px -28px rgba(0, 0, 0, 0.9);
+  --glass-fill: linear-gradient(
+    158deg,
+    rgba(244, 239, 228, 0.07),
+    rgba(244, 239, 228, 0.015) 46%,
+    rgba(244, 239, 228, 0.035)
+  );
+  --glass-edge: var(--line-strong);
+  --glass-blur: blur(18px) saturate(120%);
+  --lantern-rule: linear-gradient(
+    90deg,
+    transparent,
+    rgba(215, 168, 75, 0.55) 18%,
+    rgba(246, 214, 143, 0.75) 50%,
+    rgba(215, 168, 75, 0.55) 82%,
+    transparent
+  );
+  --grain-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.78 0 0 0 0 0.82 0 0 0 0 0.88 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Movement. Leaving is quicker than arriving. */
+  --dur-1: 140ms;
+  --dur-2: 200ms;
+  --dur-3: 360ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.45, 0.05, 0.2, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}

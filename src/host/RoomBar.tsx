@@ -65,7 +65,7 @@ export function RoomBar({
           {onUndo && (
             <button
               type="button"
-              className="btn btn-ghost btn-undo"
+              className="btn btn-ghost"
               title={pick(lang, 'Go back one step, on every screen', 'ย้อนกลับหนึ่งขั้นตอนในทุกหน้าจอ')}
               onClick={onUndo}
             >

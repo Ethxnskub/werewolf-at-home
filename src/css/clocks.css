@@ -1,0 +1,323 @@
+/* Time and progress. */
+
+/* ---------- Split-flap clock ---------- */
+
+.flip-countdown {
+  --flip-h: 48px;
+  --flip-w: calc(var(--flip-h) * 0.72);
+  /* The font draws digits a little below the middle of their line. Whole pixels keep the halves joined */
+  --flip-lift: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: calc(var(--flip-h) * 0.78);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.flip-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.flip-unit {
+  position: relative;
+  display: block;
+  width: var(--flip-w);
+  height: var(--flip-h);
+}
+
+/* The hinge through the middle of each card. */
+.flip-unit::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.5px);
+  z-index: 3;
+  height: 1px;
+  background: rgba(10, 14, 18, 0.82);
+  pointer-events: none;
+}
+
+.flip-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  height: 50%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--heading);
+  backface-visibility: hidden;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.flip-countdown.is-paused .flip-card {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.flip-countdown.is-urgent .flip-card {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.flip-card__top {
+  top: 0;
+  align-items: flex-start;
+  border-bottom: 0;
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  box-shadow: inset 0 1px 0 rgba(244, 239, 228, 0.08);
+  /* Both halves hold the same full-height digit, so they meet at the hinge */
+  line-height: calc(var(--flip-h) - 2px - 2 * var(--flip-lift));
+}
+
+.flip-card__bottom {
+  bottom: 0;
+  align-items: flex-end;
+  border-top: 0;
+  border-radius: 0 0 var(--r-control) var(--r-control);
+  line-height: calc(var(--flip-h) - 2px + 2 * var(--flip-lift));
+}
+
+.flipper {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  perspective: calc(var(--flip-h) * 4.5);
+}
+
+.flipper__top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  align-items: flex-start;
+  height: 50%;
+  border-bottom: 0;
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  box-shadow: inset 0 1px 0 rgba(244, 239, 228, 0.08);
+  /* Both halves hold the same full-height digit, so they meet at the hinge */
+  line-height: calc(var(--flip-h) - 2px - 2 * var(--flip-lift));
+  transform-origin: 50% 100%;
+}
+
+.flipper.is-flipping .flipper__top {
+  animation: flip-top 140ms ease-in forwards;
+}
+
+.flipper__bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  align-items: flex-end;
+  height: 50%;
+  border-top: 0;
+  border-radius: 0 0 var(--r-control) var(--r-control);
+  line-height: calc(var(--flip-h) - 2px + 2 * var(--flip-lift));
+  transform-origin: 50% 0;
+  transform: rotateX(90deg);
+}
+
+.flipper.is-flipping .flipper__bottom {
+  animation: flip-bottom 160ms 140ms ease-out forwards;
+}
+
+.flip-sep {
+  color: var(--accent);
+  transform: translateY(-0.13em);
+}
+
+.flip-countdown.is-paused .flip-sep {
+  opacity: 0.5;
+}
+
+.flip-extra,
+.flip-countdown.is-paused .flip-extra {
+  font-family: var(--font-display);
+  font-size: calc(var(--flip-h) * 0.78);
+  color: var(--heading);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .flip-countdown {
+    --flip-h: 40px;
+    --flip-lift: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper {
+    display: none;
+  }
+
+  .flipper.is-flipping .flipper__top,
+  .flipper.is-flipping .flipper__bottom {
+    animation: none;
+  }
+}
+
+@keyframes flip-top {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flip-bottom {
+  from {
+    transform: rotateX(90deg);
+  }
+  to {
+    transform: rotateX(0deg);
+  }
+}
+
+/* ---------- Timer ring ---------- */
+
+.timer-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 82px;
+  height: 82px;
+  color: var(--heading);
+}
+
+.timer-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.timer-ring-track {
+  fill: none;
+  stroke: rgba(244, 239, 228, 0.14);
+  stroke-width: 3;
+}
+
+.timer-ring-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke 220ms ease;
+}
+
+/* Small enough to clear the ring in the display font too. */
+.timer-ring-digits {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+}
+
+.timer-ring-compact {
+  width: 54px;
+  height: 54px;
+}
+
+.timer-ring-compact .timer-ring-track,
+.timer-ring-compact .timer-ring-progress {
+  stroke-width: 3.6;
+}
+
+.timer-ring-compact .timer-ring-digits {
+  font-size: 15px;
+}
+
+.timer-ring-paused .timer-ring-progress {
+  transition: none;
+}
+
+.timer-ring-urgent {
+  filter: drop-shadow(0 0 12px rgba(238, 127, 115, 0.22));
+}
+
+/* Gliding redraws the ring 60 times a second, so only the last seconds do it. */
+.timer-ring-urgent .timer-ring-progress {
+  stroke: var(--danger);
+  transition:
+    stroke-dashoffset 1s linear,
+    stroke 220ms ease;
+}
+
+.timer-ring-urgent .timer-ring-digits {
+  color: var(--danger);
+}
+
+/* ---------- Step progress ---------- */
+
+.nw-step-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.nw-step-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nw-step-progress-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.nw-step-progress-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.nw-step-progress-count strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.nw-step-progress-track {
+  --nw-step-pct: 0%;
+  position: relative;
+  flex: none;
+  height: 4px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface-3);
+}
+
+.nw-step-progress-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(0 calc(100% - var(--nw-step-pct)) 0 0 round 999px);
+  background: var(--accent);
+  transition: clip-path 420ms var(--ease);
+}

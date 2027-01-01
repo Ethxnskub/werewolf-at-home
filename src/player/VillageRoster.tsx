@@ -30,7 +30,7 @@ export function VillageRoster({
   }, [seated, phase, dawn]);
   const alive = players.filter((player) => player.alive).length;
   return (
-    <section className="pl-card village-roster" aria-label={pick(lang, 'Players in the village', 'ผู้เล่นในหมู่บ้าน')}>
+    <section className="pl-card" aria-label={pick(lang, 'Players in the village', 'ผู้เล่นในหมู่บ้าน')}>
       <div className="village-roster-head">
         <h3>{pick(lang, 'The village', 'หมู่บ้าน')}</h3>
         <span className="muted small tabular">

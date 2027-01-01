@@ -98,7 +98,7 @@ export function SpectatorRoom({
       <header className="pl-header">
         <BrandMark />
         <div className="pl-header-right">
-          <span className="pill pill-accent">{pick(lang, 'Spectating', 'กำลังรับชม')}</span>
+          <span className="pill">{pick(lang, 'Spectating', 'กำลังรับชม')}</span>
           <SoundToggle lang={lang} />
           <LangToggle lang={lang} onChange={setLang} />
         </div>

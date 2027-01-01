@@ -1,6 +1,5 @@
 // FlipCountdown — adapted from Moderato's FlipCountdown (21st.dev id 3809).
-// Split-flap digits driven by the server's remaining time instead of an internal
-// interval, styled with Nightwatch Console tokens (see glass.css).
+// Split-flap digits driven by the server's remaining time instead of an internal interval.
 import { useEffect, useState, type AnimationEvent } from 'react';
 import { prefersReducedMotion } from './motion';
 import { formatClock } from '../time';

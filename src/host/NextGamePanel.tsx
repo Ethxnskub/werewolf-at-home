@@ -73,7 +73,7 @@ export function NextGamePanel({
     <section className="panel next-game" aria-label={pick(lang, 'Next game', 'เกมถัดไป')}>
       <div className="panel-head">
         <h2>{pick(lang, 'Next game', 'เกมถัดไป')}</h2>
-        <span className="pill pill-accent">
+        <span className="pill">
           {playerCount} {pick(lang, 'players', 'ผู้เล่น')}
         </span>
       </div>

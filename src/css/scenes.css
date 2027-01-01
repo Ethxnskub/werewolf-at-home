@@ -1,0 +1,779 @@
+/* Short scenes that play over the page and then go. */
+
+/* ---------- Phase banner ---------- */
+
+/* Slides in, and sweeps a brass highlight across. */
+.phase-banner {
+  padding: 12px 16px;
+  overflow: hidden;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--brass-light);
+  font-family: var(--font-body);
+  font-size: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+  animation: banner-in 480ms var(--ease) both;
+}
+
+.phase-banner::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, rgba(215, 168, 75, 0.18), transparent);
+  pointer-events: none;
+  transform: translateX(-120%);
+  animation: banner-sweep 1000ms 200ms var(--ease) both;
+}
+
+/* Floats over the header, so the page never moves under people's fingers. */
+.pl-shell .phase-banner {
+  position: fixed;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  width: min(560px, calc(100vw - 24px));
+  margin: 0;
+  background: #2a2416;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+.host-phase-banner {
+  position: fixed;
+  top: calc(6px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 40;
+  align-self: flex-start;
+  gap: var(--sp-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(420px, calc(100vw - 24px));
+  min-height: 62px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: #2a2416;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.9);
+  color: var(--brass-light);
+  font-family: var(--font-body);
+  font-size: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  pointer-events: none;
+  animation: banner-in 480ms var(--ease) both;
+  translate: -50% 0;
+}
+
+.host-phase-banner .moon-mark {
+  animation: moon-bob 5s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phase-banner::after {
+    animation: none !important;
+  }
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes banner-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+/* ---------- Phase curtain ---------- */
+
+/* Closes fast enough to hide the change, and holds long enough to read. */
+.curtain {
+  --curtain-sky: #0b1017;
+  --curtain-glow: rgba(127, 167, 232, 0.2);
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.curtain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 50% 50%, var(--curtain-glow), transparent 70%);
+  animation: curtain-glow 1500ms both;
+}
+
+.curtain-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: var(--curtain-sky);
+}
+
+.curtain-panel-top {
+  --from: -101%;
+  top: 0;
+  animation: curtain-panel 1500ms both;
+}
+
+.curtain-panel-bottom {
+  --from: 101%;
+  bottom: 0;
+  animation: curtain-panel 1500ms both;
+}
+
+.curtain-emblem {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--accent);
+}
+
+/* The moon and the sun rise into place, then the words follow */
+.curtain-orb {
+  display: inline-flex;
+  animation: curtain-orb 1500ms both;
+}
+
+.curtain-label {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--heading);
+  animation: curtain-label 1500ms both;
+}
+
+.curtain-dawn {
+  --curtain-sky: #1d1620;
+  --curtain-glow: rgba(224, 138, 96, 0.34);
+}
+
+.curtain-day {
+  --curtain-sky: #1b1d1c;
+  --curtain-glow: rgba(215, 168, 75, 0.36);
+}
+
+.curtain-night .curtain-emblem {
+  color: var(--heading);
+}
+
+@keyframes curtain-panel {
+  0% {
+    transform: translateY(var(--from));
+    animation-timing-function: var(--ease);
+  }
+  17%,
+  78% {
+    transform: translateY(0);
+    animation-timing-function: var(--ease-move);
+  }
+  100% {
+    transform: translateY(var(--from));
+  }
+}
+
+@keyframes curtain-orb {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateY(38px) rotate(-14deg) scale(0.8);
+    animation-timing-function: var(--ease);
+  }
+  44% {
+    opacity: 1;
+    transform: none;
+  }
+  74% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: var(--ease-exit);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes curtain-label {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(12px);
+    animation-timing-function: var(--ease);
+  }
+  40%,
+  74% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: var(--ease-exit);
+  }
+  84%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes curtain-glow {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  45%,
+  72% {
+    opacity: 1;
+  }
+  88%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Entering a room ---------- */
+
+.room-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-exit);
+}
+
+.room-veil.is-leaving {
+  opacity: 0;
+}
+
+.room-veil-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  animation: veil-core-in 320ms var(--ease) backwards;
+}
+
+.room-veil-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  color: var(--accent);
+}
+
+.room-veil-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(215, 168, 75, 0.22);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: veil-spin 900ms linear infinite;
+}
+
+.room-veil-label {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.room-veil-code {
+  color: var(--accent);
+}
+
+@keyframes veil-core-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes veil-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Using a power ---------- */
+
+.skill-cast-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  animation: skill-layer-fade 1050ms ease-out both;
+}
+
+.skill-cast-layer[data-skill='hunter'] {
+  --skill-color: #c4573f;
+  --skill-color-2: #f0a27f;
+}
+
+.skill-cast-layer[data-skill='amulet'] {
+  --skill-color: #6fbf9b;
+  --skill-color-2: #bfebd5;
+}
+
+.skill-cast-layer[data-skill='cursed'] {
+  --skill-color: #b58ae0;
+  --skill-color-2: #e0ccf7;
+}
+
+.skill-ring {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 2px solid var(--skill-color, #d7a84b);
+  box-shadow:
+    0 0 32px var(--skill-color, #d7a84b),
+    inset 0 0 24px color-mix(in srgb, var(--skill-color, #d7a84b) 45%, transparent);
+  opacity: 0;
+  animation: skill-ring 920ms var(--ease) both;
+}
+
+.skill-ring-2 {
+  animation-delay: 150ms;
+}
+
+.skill-spark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--skill-color-2, #f2d58e);
+  box-shadow: 0 0 12px var(--skill-color, #d7a84b);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(-12px) scale(0.4);
+  animation: skill-spark 940ms var(--ease) 120ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-cast-layer {
+    animation: none !important;
+  }
+}
+
+@keyframes skill-layer-fade {
+  0% {
+    opacity: 0;
+  }
+  12%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes skill-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes skill-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg)) translateY(-12px) scale(0.3);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg + 14deg)) translateY(-104px) scale(1);
+  }
+}
+
+/* ---------- Dying ---------- */
+
+.beat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-4);
+  overflow: hidden;
+  background: rgba(6, 8, 10, 0.86);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+  animation: beat-veil 2300ms var(--ease) both;
+}
+
+.beat-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 28%,
+    rgba(120, 24, 18, 0.5) 76%,
+    rgba(54, 8, 6, 0.92) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: beat-vignette 950ms ease-out both;
+}
+
+.beat-day .beat-vignette {
+  background: radial-gradient(
+    circle at 50% 45%,
+    transparent 28%,
+    rgba(130, 34, 22, 0.52) 76%,
+    rgba(56, 10, 8, 0.94) 100%
+  );
+}
+
+.beat-embers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.beat-embers i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50% 0 50% 50%;
+  background: #e58a5a;
+  box-shadow: 0 0 10px rgba(229, 138, 90, 0.85);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 30deg)) translateY(18px) rotate(45deg) scale(0.5);
+  animation: beat-ember 1500ms ease-out calc(var(--i) * 70ms) both;
+}
+
+.beat-night .beat-embers i {
+  background: #9fb7d6;
+  box-shadow: 0 0 10px rgba(159, 183, 214, 0.85);
+}
+
+.beat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: min(360px, 100%);
+  padding: var(--sp-5) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.beat-overlay .beat-card {
+  position: relative;
+  z-index: 1;
+  animation:
+    beat-card-pop 2300ms var(--ease) both,
+    beat-shake 460ms cubic-bezier(0.36, 0.07, 0.19, 0.97) 420ms backwards;
+}
+
+.beat-seat {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid rgba(236, 122, 116, 0.5);
+  border-radius: 50%;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.beat-overlay .beat-seat {
+  animation: beat-seat-pop 800ms var(--ease-pop) 120ms both;
+}
+
+.beat-slash {
+  position: absolute;
+  width: 78px;
+  height: 2px;
+  background: var(--danger);
+  transform-origin: center;
+  animation: beat-slash 2300ms var(--ease) both;
+}
+
+.beat-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  font-family: var(--font-serif);
+}
+
+.beat-overlay .beat-title {
+  animation: beat-title-in 2300ms var(--ease) both;
+}
+
+.beat-role {
+  margin: 0;
+  color: var(--muted);
+}
+
+.beat-role strong {
+  color: var(--text);
+}
+
+.beat-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beat-vignette,
+  .beat-embers i,
+  .beat-overlay .beat-card,
+  .beat-overlay .beat-seat,
+  .beat-overlay .beat-title {
+    animation: none !important;
+  }
+}
+
+@keyframes beat-veil {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes beat-slash {
+  0%,
+  20% {
+    transform: rotate(-45deg) scaleX(0);
+  }
+  32%,
+  100% {
+    transform: rotate(-45deg) scaleX(1);
+  }
+}
+
+@keyframes beat-vignette {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes beat-ember {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(18px) rotate(45deg) scale(0.5);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg + 52deg)) translateY(-220px) rotate(45deg) scale(1);
+  }
+}
+
+@keyframes beat-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  18%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97) translateY(-10px);
+  }
+}
+
+/* Moves on its own properties, so it adds to the entrance instead of replacing it */
+@keyframes beat-shake {
+  0%,
+  100% {
+    translate: 0;
+    rotate: 0deg;
+  }
+  20% {
+    translate: -6px;
+    rotate: -0.6deg;
+  }
+  40% {
+    translate: 5px;
+    rotate: 0.5deg;
+  }
+  60% {
+    translate: -3px;
+  }
+  80% {
+    translate: 2px;
+  }
+}
+
+@keyframes beat-seat-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes beat-title-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  28%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* ---------- Winner embers ---------- */
+
+.ember-burst {
+  --ember: var(--heading);
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ember-flash {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ember), transparent 65%);
+  opacity: 0;
+  animation: ember-flash 900ms var(--ease) both;
+}
+
+.ember {
+  position: absolute;
+  width: var(--size, 5px);
+  height: var(--size, 5px);
+  border-radius: 50%;
+  background: var(--ember);
+  box-shadow: 0 0 8px var(--ember);
+  opacity: 0;
+  animation: ember-fly 1400ms var(--ease) var(--delay, 0ms) both;
+}
+
+.ember-village {
+  --ember: var(--accent);
+}
+
+.ember-fang {
+  --ember: var(--danger);
+}
+
+@keyframes ember-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes ember-fly {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle, 0deg)) translateY(0) scale(1);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle, 0deg)) translateY(calc(var(--dist, 160px) * -1)) scale(0.35);
+  }
+}

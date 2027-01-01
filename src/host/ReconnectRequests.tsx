@@ -17,7 +17,7 @@ export function ReconnectRequests({
     <section className="panel">
       <div className="panel-head">
         <h2>{pick(lang, 'Reconnect requests', 'คำขอ reconnect')}</h2>
-        <span className="pill pill-warn">{requests.length}</span>
+        <span className="pill">{requests.length}</span>
       </div>
       <ul className="list">
         {requests.map((r) => (

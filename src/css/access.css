@@ -1,0 +1,66 @@
+/* Changes for how someone uses the app. They come last, to have the last word. */
+
+/* ---------- Fingers ---------- */
+
+@media (pointer: coarse) {
+  .btn,
+  .btn-sm {
+    min-height: 44px;
+  }
+
+  .btn-icon {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    /* Off, not just short. A duration on every element makes each one ease its inherited colour in after its parent has finished, so nested text stayed black at first. */
+    transition: none !important;
+  }
+}
+
+/* ---------- Thai ---------- */
+
+/* Trirong stacks a vowel and a tone mark above a letter, and hangs others below it. The heading
+   lines are too tight for that in English, so Thai gets more room. */
+:lang(th)
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    .gate-title em,
+    .pl-title,
+    .pl-status-phase,
+    .pl-night-turn,
+    .beat-title,
+    .night-result-who,
+    .night-verdict,
+    .night-control-title,
+    .nom-name,
+    .vote-out-name
+  ),
+:lang(th)
+  :is(
+    .panel-head :is(h2, h3),
+    .nw-card-head h2,
+    .village-roster-head h3,
+    .lobby-round-title,
+    .nw-modal-title,
+    .pl-title
+  ) {
+  line-height: 1.4;
+  letter-spacing: 0;
+}

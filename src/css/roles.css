@@ -1,0 +1,663 @@
+/* The role card and everything around it: dealing it, reading it, showing it after a death. */
+
+/* ---------- Role card ---------- */
+
+.role-flip {
+  position: relative;
+  display: block;
+  width: min(100%, calc(360px * 296 / 402));
+  aspect-ratio: 296 / 402;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 2800px;
+  transform: perspective(1800px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition:
+    transform 200ms ease-out,
+    scale 140ms var(--ease);
+}
+
+.role-flip:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: var(--r-lg);
+  outline-offset: -4px;
+}
+
+/* `scale` leaves the card's tilt alone */
+.role-flip:active {
+  scale: 0.975;
+}
+
+/* Both faces turn with this. */
+.role-flip-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms var(--ease-move);
+}
+
+.role-flip.flipped .role-flip-inner {
+  transform: rotateY(180deg);
+  animation: flip-lift 640ms var(--ease-move);
+}
+
+.role-flip:not(.flipped):hover .role-flip-inner {
+  transform: translateY(-3px) rotateY(-6deg);
+}
+
+.role-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  overflow: hidden;
+  border: 1px solid rgba(215, 168, 75, 0.48);
+  border-radius: var(--r-lg);
+  text-align: center;
+  backface-visibility: hidden;
+}
+
+.role-back {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(215, 168, 75, 0.12), transparent 62%), var(--surface-2);
+  box-shadow:
+    inset 0 0 0 4px var(--surface),
+    inset 0 0 0 5px rgba(215, 168, 75, 0.42);
+  color: var(--muted);
+}
+
+.role-back .moon-mark {
+  color: var(--accent);
+}
+
+/* Only the visible face takes part in layout, so the hidden face never overlaps it */
+.role-flip .role-back,
+.role-flip .role-front {
+  visibility: visible;
+}
+
+.role-flip.flipped .role-back,
+.role-flip:not(.flipped) .role-front {
+  visibility: hidden;
+  transition: visibility 0s linear 320ms;
+}
+
+.role-back-hint {
+  max-width: 26ch;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  font-family: var(--font-body);
+  text-shadow: none;
+}
+
+.role-back-title {
+  text-shadow: none;
+  font-weight: 600;
+  color: var(--heading);
+  font-family: var(--font-serif);
+  font-size: 26px;
+  letter-spacing: 0;
+}
+
+.role-front {
+  padding: 5px;
+  background: var(--bg-deep);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  transform: rotateY(180deg);
+}
+
+.role-front::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(244, 239, 228, 0.3), transparent);
+  pointer-events: none;
+  transform: translateX(-120%) skewX(-12deg);
+}
+
+.role-flip.flipped .role-front::after {
+  animation: shine 900ms 280ms var(--ease) both;
+}
+
+.role-front-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 1px solid rgba(215, 168, 75, 0.6);
+  border-radius: 8px;
+}
+
+.role-front-fallback {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(215, 168, 75, 0.6);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.role-front-fallback::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+}
+
+.role-fallback-glyph {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 96px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.role-fallback-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-xl);
+  color: var(--heading);
+}
+
+.role-front-fallback .role-fallback-name {
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.role-fallback-team {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.role-pill.team-wolf {
+  color: var(--team-wolf);
+}
+
+.role-pill.team-vampire {
+  color: var(--team-vampire);
+}
+
+.role-pill.team-solo {
+  color: var(--team-solo);
+}
+
+.role-pill.team-village {
+  color: var(--muted);
+}
+
+@keyframes shine {
+  from {
+    transform: translateX(-120%) skewX(-12deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-12deg);
+  }
+}
+
+@keyframes flip-lift {
+  50% {
+    scale: 1.05;
+  }
+}
+
+/* ---------- Role sheet ---------- */
+
+.role-sheet {
+  max-height: calc(100vh - 32px);
+  perspective: none;
+}
+
+.role-sheet::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  right: 18px;
+  display: none;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lantern-rule);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.nw-modal-panel.role-sheet {
+  gap: 12px;
+  width: min(420px, 100%);
+  max-height: calc(100dvh - 32px);
+  padding: var(--sp-5);
+  overflow: hidden;
+  border-color: var(--accent-line);
+  animation: none;
+}
+
+.nw-modal-panel.role-sheet .nw-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.role-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: calc(360px * 296 / 402);
+  margin-inline: auto;
+  visibility: hidden;
+  text-align: center;
+  animation: none;
+}
+
+.is-open > .role-meta {
+  visibility: visible;
+  animation: role-meta-in 380ms var(--ease) 430ms backwards;
+}
+
+.role-meta-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.role-meta-head h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  animation: none;
+}
+
+.role-desc {
+  max-width: 34ch;
+  margin: 0;
+  font-size: var(--fs-md);
+  text-wrap: balance;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.role-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.nw-modal-panel.role-sheet .role-tab-panel {
+  flex-shrink: 0;
+}
+
+/* The words wait until the picture is facing the reader */
+.role-reading {
+  display: grid;
+}
+
+.role-reading > * {
+  grid-area: 1 / 1;
+}
+
+.role-privacy {
+  align-self: start;
+  margin: var(--sp-2) 0 0;
+  text-align: center;
+  transition: opacity 120ms var(--ease-exit);
+}
+
+.role-reading.is-open .role-privacy {
+  opacity: 0;
+}
+
+/* ---------- Role guide ---------- */
+
+.nw-modal-panel.role-sheet .role-guide {
+  max-height: none;
+  padding-right: 0;
+  overflow: visible;
+}
+
+.role-guide-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.role-guide-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  color: var(--heading);
+}
+
+.role-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-guide-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.role-guide-steps strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.role-guide-steps p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.role-guide-num {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.role-guide-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-guide-role {
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.role-guide-role p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+  font-size: 13px;
+}
+
+.role-guide-role + .role-guide-role {
+  border-top: 1px solid var(--line);
+}
+
+.role-guide-role-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.role-guide-role-head strong {
+  color: var(--heading);
+  font-size: 14px;
+}
+
+.role-guide-count {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Dealing ---------- */
+
+.role-sheet.is-dealing .role-flip:not(.flipped):hover .role-flip-inner {
+  transform: none;
+}
+
+.role-sheet.is-dealing .role-flip {
+  animation: deal-land 560ms 260ms var(--ease) backwards;
+}
+
+.deal-under {
+  position: absolute;
+  inset: 0;
+  display: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  pointer-events: none;
+}
+
+.role-sheet.is-dealing .deal-under {
+  display: block;
+  opacity: 0;
+}
+
+.role-flip.flipped .deal-under {
+  visibility: hidden;
+}
+
+.role-sheet.is-dealing .deal-under-1 {
+  animation: deck-fan-left 460ms 60ms var(--ease) both;
+}
+
+.deal-under-2 {
+  background: var(--surface);
+}
+
+.role-sheet.is-dealing .deal-under-2 {
+  animation: deck-fan-right 460ms 170ms var(--ease) both;
+}
+
+@keyframes deck-fan-left {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.88) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-8px, 2px) rotate(-4deg);
+  }
+}
+
+@keyframes deck-fan-right {
+  from {
+    opacity: 0;
+    transform: translateY(42px) scale(0.86) rotate(0deg);
+  }
+  to {
+    opacity: 0.85;
+    transform: translate(8px, 3px) rotate(4deg);
+  }
+}
+
+@keyframes deal-land {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+    scale: 0.88;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* ---------- Reveal ---------- */
+
+.role-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.role-reveal-ring {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 217, 184, 0.85);
+  box-shadow:
+    0 0 26px rgba(215, 168, 75, 0.55),
+    inset 0 0 24px rgba(215, 168, 75, 0.3);
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.role-flip.flipped .role-reveal-ring {
+  animation: role-reveal-ring 760ms var(--ease) 330ms both;
+}
+
+.role-flip.flipped .role-reveal-ring-2 {
+  border-color: rgba(215, 168, 75, 0.7);
+  animation-delay: 450ms;
+}
+
+.role-reveal-spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2d58e;
+  box-shadow: 0 0 10px rgba(215, 168, 75, 0.95);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(-30px) scale(0.4);
+}
+
+.role-flip.flipped .role-reveal-spark {
+  animation: role-reveal-spark 800ms var(--ease) 400ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-reveal {
+    display: none;
+  }
+}
+
+@keyframes role-reveal-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes role-reveal-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg)) translateY(-30px) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 36deg + 18deg)) translateY(-150px) scale(1);
+  }
+}
+
+/* ---------- Death announcement ---------- */
+
+.vote-out {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+
+.vote-out p {
+  margin: 0;
+}
+
+.vote-out-name {
+  overflow-wrap: anywhere;
+  color: var(--heading);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.1;
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+.role-flip.vote-out-card {
+  width: min(100%, calc(44dvh * 296 / 402), 260px);
+  margin-block: var(--sp-2);
+  cursor: default;
+}
+
+.role-flip.vote-out-card:active {
+  transform: none;
+}
+
+.vote-out-role {
+  visibility: hidden;
+  animation: none;
+}
+
+.vote-out-role h3 {
+  margin: 0;
+  color: var(--heading);
+  font-size: var(--fs-xl);
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+.vote-out-role.is-open {
+  visibility: visible;
+  animation: role-meta-in 380ms var(--ease) 430ms backwards;
+}
+
+/* Leaves room for the focus ring inside the scrolling dialog body */
+.vote-out-actions {
+  margin-top: var(--sp-3);
+  padding: 4px;
+}
+
+@keyframes role-meta-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

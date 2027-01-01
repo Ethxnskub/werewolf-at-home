@@ -71,7 +71,6 @@ export function InviteDialog({
       closeLabel={pick(lang, 'Close', 'ปิด')}
       initialFocusRef={shareRef}
       maxHeight="calc(100dvh - 32px)"
-      className="invite-dialog"
     >
       <div className="invite-qr">
         <QrCode

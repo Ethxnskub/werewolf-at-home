@@ -47,7 +47,7 @@ export default function SpectatorApp() {
     <main className="kicked-screen status-screen">
       <section className="kicked-card status-card" aria-live="polite">
         <BrandMark />
-        <p className="eyebrow status-eyebrow">
+        <p className="eyebrow">
           {pick(lang, `Checking room ${code}`, `กำลังตรวจสอบห้อง ${code}`)}
         </p>
       </section>

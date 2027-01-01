@@ -87,7 +87,7 @@ export default function HostApp() {
         <main className="kicked-screen status-screen">
           <section className="kicked-card status-card" aria-live="polite">
             <BrandMark />
-            <p className="eyebrow status-eyebrow">{pick(lang, 'Verifying moderator access', 'กำลังตรวจสอบสิทธิ์ผู้ดำเนินเกม')}</p>
+            <p className="eyebrow">{pick(lang, 'Verifying moderator access', 'กำลังตรวจสอบสิทธิ์ผู้ดำเนินเกม')}</p>
             <p className="muted">{pick(lang, 'One moment while we check your session with the server.', 'รอสักครู่ กำลังตรวจสอบเซสชันกับเซิร์ฟเวอร์')}</p>
           </section>
         </main>

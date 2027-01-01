@@ -63,7 +63,7 @@ export function LobbyPanel({
           <section className="panel">
             <div className="panel-head">
               <h2>{pick(lang, 'Players', 'ผู้เล่น')}</h2>
-              <span className={`pill ${playerCount >= 5 ? 'pill-ok' : 'pill-warn'}`}>
+              <span className={`pill ${playerCount >= 5 ? 'pill-ok' : ''}`}>
                 {playerCount} {pick(lang, 'players', 'ผู้เล่น')}
               </span>
             </div>
