@@ -42,14 +42,15 @@ export async function verifyPassword(password: string, stored: string | undefine
   return kind === 'scrypt' && given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-export const MODERATOR_PASSWORD = 'ModeratorNut';
-const MODERATOR_PASSPHRASES = [MODERATOR_PASSWORD, 'moonlit'];
+/** A setting and not part of the code, which anyone can read. Typed in Thai it can arrive in another form. */
+const moderatorPassword = () => (process.env.MODERATOR_PASSWORD ?? '').trim().normalize('NFKC');
+
+/** Without one the console stays shut. */
+export const hasModeratorPassword = (): boolean => moderatorPassword() !== '';
 
 export function verifyModeratorPassword(input: string): boolean {
-  const given = createHash('sha256').update(input).digest();
-  return MODERATOR_PASSPHRASES.some((passphrase) =>
-    timingSafeEqual(given, createHash('sha256').update(passphrase).digest())
-  );
+  const digest = (password: string) => createHash('sha256').update(password).digest();
+  return hasModeratorPassword() && timingSafeEqual(digest(input.normalize('NFKC')), digest(moderatorPassword()));
 }
 
 export const MODERATOR_SESSION_TTL_MS = 12 * 60 * 60 * 1000;

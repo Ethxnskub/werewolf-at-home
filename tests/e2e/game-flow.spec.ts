@@ -1,5 +1,6 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { io as connectClient, type Socket } from 'socket.io-client';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 interface JoinedPlayer {
   id: string;
@@ -40,7 +41,7 @@ function openPlayerSocket(code: string, token: string): Promise<Socket> {
 }
 
 test('moderator kicks a player, runs a night and a day vote in the browser', async ({ request, browser }) => {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   expect(auth.ok()).toBeTruthy();
   const { token } = (await auth.json()) as { token: string };
   const created = await request.post('/api/rooms', {
@@ -62,7 +63,7 @@ test('moderator kicks a player, runs a night and a day vote in the browser', asy
   const hostContext = await browser.newContext();
   const host = await hostContext.newPage();
   await host.goto(`/host/${room.code}`);
-  await host.fill('#moderator-password-host', 'ModeratorNut');
+  await host.fill('#moderator-password-host', MODERATOR_PASSWORD);
   await host.getByRole('button', { name: 'Unlock console' }).click();
   await expect(host.getByText(room.code).first()).toBeVisible();
 

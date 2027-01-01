@@ -12,7 +12,7 @@ import {
 } from '../lib/common.mjs';
 
 const AGENT = 'moderator';
-const PASSWORD = process.env.PLAYTEST_MODERATOR_PASSWORD || 'moonlit';
+const PASSWORD = process.env.PLAYTEST_MODERATOR_PASSWORD || '';
 const ROLE_COUNTS = JSON.parse(
   process.env.PLAYTEST_ROLE_COUNTS || JSON.stringify({ werewolf: 2, seer: 1, witch: 1, villager: 5 }),
 );

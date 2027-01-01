@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ModeratorView, PlayerView } from '../shared/views';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 /** Things that happen at a real table: people leave, come back, join late and change phones. */
 
@@ -54,7 +55,6 @@ beforeAll(async () => {
   server = createServer(createApp(createPollCapture().io));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const { MODERATOR_PASSWORD } = await import('../server/auth.js');
   host = { 'x-moderator-session': (await call<{ token: string }>('POST', '/api/moderator/auth', { password: MODERATOR_PASSWORD })).token };
 });
 

@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import type { ModeratorView } from '../shared/views';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-concurrent-${randomUUID()}`);
 
@@ -54,7 +55,7 @@ beforeAll(async () => {
   server = createServer(createApp(createPollCapture().io));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const { token } = await post<{ token: string }>('/api/moderator/auth', { password: 'ModeratorNut' });
+  const { token } = await post<{ token: string }>('/api/moderator/auth', { password: MODERATOR_PASSWORD });
   host = { 'x-moderator-session': token };
 });
 

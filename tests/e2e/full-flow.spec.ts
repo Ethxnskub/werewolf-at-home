@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 async function unlockModerator(request: import('@playwright/test').APIRequestContext): Promise<string> {
-  const response = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const response = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   expect(response.ok()).toBeTruthy();
   const body = (await response.json()) as { token: string };
   return body.token;
@@ -27,7 +28,7 @@ test('host creates a room, players join, spectator watches and refreshes keep st
   const hostContext = await browser.newContext();
   const host = await hostContext.newPage();
   await host.goto(`/host/${room.code}`);
-  await host.fill('#moderator-password-host', 'ModeratorNut');
+  await host.fill('#moderator-password-host', MODERATOR_PASSWORD);
   await host.getByRole('button', { name: 'Unlock console' }).click();
   await expect(host.getByText(room.code).first()).toBeVisible();
 

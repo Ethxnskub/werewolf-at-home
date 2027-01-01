@@ -6,6 +6,7 @@ import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openMailbox } from '../mailbox';
 import { phone } from './table';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 // Accounts are only on where the server can send mail, so these tests bring a server
 // and a mailbox of their own. All the others play without accounts.
@@ -28,7 +29,7 @@ test.beforeAll(async () => {
   const port = await freePort();
   site = `http://127.0.0.1:${port}`;
   server = spawn(process.execPath, ['dist-server/server/index.js'], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: String(port), DATA_DIR: data, MAIL_USER: 'village@gmail.com', MAIL_PASSWORD: 'x', MAIL_HOST: '127.0.0.1', MAIL_PORT: String(mail.port) },
+    env: { ...process.env, ENV_FILE: '', MODERATOR_PASSWORD, NODE_ENV: 'production', PORT: String(port), DATA_DIR: data, MAIL_USER: 'village@gmail.com', MAIL_PASSWORD: 'x', MAIL_HOST: '127.0.0.1', MAIL_PORT: String(mail.port) },
     stdio: 'ignore',
   });
   await expect.poll(() => fetch(`${site}/api/health`).then((answer) => answer.status, () => 0), { timeout: 20_000 }).toBe(200);
@@ -60,7 +61,7 @@ const post = async <T>(url: string, body: unknown, headers = {}) =>
   (await (await fetch(`${site}/api${url}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })).json()) as T;
 
 test('someone signs up with a code, plays as Nick (username), and finds their seat on another phone', async ({ browser }) => {
-  const host = { 'x-moderator-session': (await post<{ token: string }>('/moderator/auth', { password: 'ModeratorNut' })).token };
+  const host = { 'x-moderator-session': (await post<{ token: string }>('/moderator/auth', { password: MODERATOR_PASSWORD })).token };
   const { code } = await post<{ code: string }>('/rooms', {}, host);
   const page = await openJoin(browser, `/${code}`);
   await expect(page.getByRole('heading', { name: 'Log in to play' })).toBeVisible();

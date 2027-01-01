@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-http-${randomUUID()}`);
 
@@ -56,7 +57,7 @@ describe('HTTP polling transport', () => {
     const denied = await api('POST', '/api/rooms', { body: {} });
     expect(denied.status).toBe(403);
 
-    const auth = await api('POST', '/api/moderator/auth', { body: { password: 'ModeratorNut' } });
+    const auth = await api('POST', '/api/moderator/auth', { body: { password: MODERATOR_PASSWORD } });
     expect(auth.status).toBe(200);
     const moderatorSession = String(auth.data?.token ?? '');
     expect(moderatorSession.length).toBeGreaterThan(0);
@@ -142,7 +143,7 @@ describe('HTTP polling transport', () => {
   });
 
   async function openRoom(): Promise<{ code: string; host: Record<string, string>; player: Record<string, string> }> {
-    const auth = await api('POST', '/api/moderator/auth', { body: { password: 'ModeratorNut' } });
+    const auth = await api('POST', '/api/moderator/auth', { body: { password: MODERATOR_PASSWORD } });
     const host = { 'x-moderator-session': String(auth.data?.token) };
     const created = await api('POST', '/api/rooms', { headers: host, body: {} });
     const code = String(created.data?.code);

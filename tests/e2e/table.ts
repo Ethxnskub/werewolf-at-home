@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 export const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
@@ -9,7 +10,7 @@ interface Seat {
 
 /** A room with players in it, and a way to let anyone act without opening their screen. */
 export async function table(request: APIRequestContext, names: string[]) {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   const { token } = (await auth.json()) as { token: string };
   const host = { 'x-moderator-session': token };
   const { code } = (await (await request.post('/api/rooms', { headers: host, data: {} })).json()) as { code: string };

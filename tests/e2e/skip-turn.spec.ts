@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 interface Joined {
   playerId: string;
@@ -6,7 +7,7 @@ interface Joined {
 }
 
 test('skipping a night turn keeps the Amulet and saves the Troublemaker’s power', async ({ request, browser }) => {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   const moderator = { 'x-moderator-session': ((await auth.json()) as { token: string }).token };
   const created = await request.post('/api/rooms', { headers: moderator, data: { revealOnDeath: false, amuletOn: true } });
   const { code } = (await created.json()) as { code: string };

@@ -23,7 +23,7 @@ function runAgent(name, script, args = []) {
     env: {
       ...process.env,
       PLAYTEST_URL: BASE_URL,
-      PLAYTEST_MODERATOR_PASSWORD: process.env.PLAYTEST_MODERATOR_PASSWORD || 'moonlit',
+      PLAYTEST_MODERATOR_PASSWORD: process.env.PLAYTEST_MODERATOR_PASSWORD || process.env.MODERATOR_PASSWORD || '',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

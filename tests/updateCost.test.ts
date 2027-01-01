@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import { createServer, type Server } from 'node:http';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 // Every phone asks for an update each second, so what one update costs decides
 // how fast the whole game feels. This counts the trips to the database.
@@ -59,7 +60,7 @@ beforeAll(async () => {
   server = createServer(createApp(createPollCapture().io));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const { token } = await call('POST', '/api/moderator/auth', {}, { password: 'ModeratorNut' });
+  const { token } = await call('POST', '/api/moderator/auth', {}, { password: MODERATOR_PASSWORD });
   moderator = { 'x-moderator-session': token as string };
   ({ code } = (await call('POST', '/api/rooms', moderator, {})) as { code: string });
   for (const name of ['Ada', 'Ben', 'Cora', 'Dex', 'Eli']) {

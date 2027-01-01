@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { MODERATOR_PASSWORD } from './tests/moderatorPassword';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -11,6 +12,8 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run build && NODE_ENV=production PORT=3100 npm start',
+    // Without the .env file, which may lead to the real database.
+    env: { ENV_FILE: '', MODERATOR_PASSWORD },
     url: 'http://127.0.0.1:3100',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000

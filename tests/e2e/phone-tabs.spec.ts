@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MODERATOR_PASSWORD } from '../moderatorPassword';
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 
@@ -8,7 +9,7 @@ async function expectPageFits(page: Page): Promise<void> {
 }
 
 test('lobby shows whole names on the smallest phone', async ({ browser, request }) => {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   const { token } = (await auth.json()) as { token: string };
   const created = await request.post('/api/rooms', {
     headers: { 'x-moderator-session': token },
@@ -36,7 +37,7 @@ test('lobby shows whole names on the smallest phone', async ({ browser, request 
 });
 
 test('the back button closes what is open and never leaves the room', async ({ browser, request }) => {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   const { token } = (await auth.json()) as { token: string };
   const headers = { 'x-moderator-session': token };
   const { code } = (await (await request.post('/api/rooms', { headers, data: {} })).json()) as { code: string };
@@ -67,7 +68,7 @@ test('the back button closes what is open and never leaves the room', async ({ b
 });
 
 test('moderator sets up and starts a game from a phone', async ({ browser, request }) => {
-  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const auth = await request.post('/api/moderator/auth', { data: { password: MODERATOR_PASSWORD } });
   const { token } = (await auth.json()) as { token: string };
   const created = await request.post('/api/rooms', {
     headers: { 'x-moderator-session': token },
