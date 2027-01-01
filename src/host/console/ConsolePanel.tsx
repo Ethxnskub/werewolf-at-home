@@ -23,7 +23,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
   const { phase, night, day, pendingHunterShot, pendingVampireKill } = view;
   const players = bySeat(view.players);
   const [tab, setTab] = useState<'game' | 'players' | 'log'>('game');
-  useEffect(() => setTab('game'), [phase, view.round]);
+  useEffect(() => setTab('game'), [phase, view.round, pendingHunterShot?.hunterId]);
   const begin = useSecondTap();
   const startNight = () => {
     if (begin.press(true)) void send('game.beginNight');
@@ -41,6 +41,8 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
     <>
       <div className="host-grid" data-tab={tab}>
         <div className="col">
+          {/* Everything else waits for this. */}
+          {pendingHunterShot && <HunterShot shot={pendingHunterShot} players={players} lang={lang} send={send} />}
           {phase === 'DEALING' && (
             <RoleSeenPanel players={players} lang={lang}>
               <div className="role-seen-actions">
@@ -67,7 +69,6 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           <DeathSummaries view={view} lang={lang} />
           {inNight && night && <NightConsole view={view} night={night} lang={lang} send={send} />}
           {day && <DayPanel view={view} day={day} lang={lang} send={send} />}
-          {pendingHunterShot && <HunterShot shot={pendingHunterShot} players={players} lang={lang} send={send} />}
           {pendingVampireKill && <VampireMark targetName={pendingVampireKill.targetName} lang={lang} />}
           <EventLog view={view} lang={lang} send={send} defaultOpen shown={tab === 'log'} />
           <GhostChat chat={view.ghostChat} lang={lang} shown={tab === 'log'} />

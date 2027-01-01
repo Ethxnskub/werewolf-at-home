@@ -169,11 +169,12 @@ describe('status pages', () => {
 
 describe('vote bars', () => {
   it('leaves the counts to the bars and only adds the turnout', () => {
-    const props = { live: 1, die: 5, eligible: 9, voted: 6 };
+    const props = { live: 1, die: 5, total: 9, voted: { count: 6, of: 9 } };
     const html = renderToStaticMarkup(createElement(VoteBars, { ...props, lang: 'en' }));
     expect(html).toContain('6 of 9 voted');
     expect(html).not.toContain('Live 1, die 5');
     expect(renderToStaticMarkup(createElement(VoteBars, { ...props, lang: 'th' }))).toContain('โหวตแล้ว 6 จาก 9');
+    expect(renderToStaticMarkup(createElement(VoteBars, { live: 0, die: 4, total: 4, lang: 'en' }))).not.toContain('voted');
   });
 });
 

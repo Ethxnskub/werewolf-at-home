@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { GhostChat } from '../components/GhostChat';
+import { HunterAim } from '../components/HunterAim';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { toast, ToastViewport } from '../components/Toast';
@@ -90,7 +91,7 @@ export function PlayerRoom({
     toast.add({ key: 'player', variant: 'error', title, description, duration: 6000 })
   );
   useBackGuard(`/join/${code}`);
-  useScrollToTop(view?.phase, view?.round);
+  useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
   useEffect(() => {
     if (yourName) storage.rememberName(yourName, code);
   }, [yourName, code]);
@@ -254,6 +255,7 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
       {pendingHunterShot?.canShoot && (
         <HunterPanel players={players} targets={pendingHunterShot.legalTargets} lang={lang} send={send} />
       )}
+      {pendingHunterShot && !pendingHunterShot.canShoot && <HunterAim shot={pendingHunterShot} lang={lang} />}
       {!you.alive && !view.nightPrompt && (
         <>
           <OutPanel view={view} lang={lang} />
@@ -264,7 +266,7 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
       {phase === 'DEALING' && <DealingPanel ready={you.ready} lang={lang} onOpenRole={onOpenRole} />}
       {phase === 'NIGHT' && <NightPanel key={`night-${round}`} view={view} lang={lang} send={send} />}
       {phase === 'DAWN_REVIEW' && <DawnPanel key={`dawn-${round}`} view={view} lang={lang} />}
-      {(phase === 'DAY' || phase === 'VOTING') && (
+      {(phase === 'DAY' || phase === 'VOTING') && !pendingHunterShot && (
         <DayPanel key={`day-${phase}-${round}`} view={view} lang={lang} send={send} />
       )}
       {you.alive && ['DAWN_REVIEW', 'DAY', 'VOTING'].includes(phase) && roster}

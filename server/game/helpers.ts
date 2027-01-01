@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { GamePlayer, GameState, NightAction, NightState, NightStep } from './types.js';
+import type { GamePlayer, GameState, NightAction, NightState, NightStep, Nomination } from './types.js';
 
 const WOLVES = new Set(['werewolf', 'wolf_cub', 'lone_wolf', 'teenage_werewolf', 'alpha_wolf']);
 
@@ -40,14 +40,25 @@ export function canVoteToday(state: GameState, player: GamePlayer): boolean {
   return player.alive && !isBanished(state, player);
 }
 
-/** Whoever was just voted out is not alive any more, but did vote. */
-export function voterCount(state: GameState): number {
-  const able = state.players.filter((player) => canVoteToday(state, player)).length;
-  return Math.max(able, Object.keys(state.day?.nomination?.votes ?? {}).length);
-}
-
 export function voteWeight(player: GamePlayer): number {
   return player.role === 'mayor' ? 2 : 1;
+}
+
+/**
+ * How a vote stands. Once it is closed this is the result itself, because whoever
+ * was voted out would be missing from a new count. A Mayor's second vote shows in
+ * the result, and before that only to those who ask for `weight`.
+ */
+export function tallyOf(
+  state: GameState,
+  { votes, result }: Nomination,
+  weight: (player: GamePlayer) => number = () => 1,
+): { live: number; die: number; total: number } {
+  if (result) return { live: result.live, die: result.die, total: result.totalVotes };
+  const voters = state.players.filter((player) => canVoteToday(state, player));
+  const count = (who: GamePlayer[]) => who.reduce((sum, player) => sum + weight(player), 0);
+  const cast = (choice: string) => count(voters.filter((player) => votes[player.id] === choice));
+  return { live: cast('live'), die: cast('die'), total: count(voters) };
 }
 
 export function canSpeakToday(state: GameState, player: GamePlayer): boolean {

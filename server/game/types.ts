@@ -130,7 +130,7 @@ export interface NightState {
   privateResults?: Record<string, NightResult['inspected'][number]>;
 }
 
-interface Nomination {
+export interface Nomination {
   id: string;
   nomineeId: string;
   nominatorId: string;

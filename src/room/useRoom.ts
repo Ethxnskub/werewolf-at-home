@@ -69,9 +69,9 @@ export function useBackGuard(url: string): void {
   }, [url]);
 }
 
-/** Each part of the game starts at the top of the page. */
-export function useScrollToTop(phase: Phase | undefined, round: number | undefined): void {
+/** Each part of the game starts at the top of the page, and so does anything the game stops for. */
+export function useScrollToTop(phase: Phase | undefined, round: number | undefined, stopped = false): void {
   useEffect(() => {
     if (phase !== undefined) window.scrollTo(0, 0);
-  }, [phase, round]);
+  }, [phase, round, stopped]);
 }

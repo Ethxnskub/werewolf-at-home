@@ -63,11 +63,6 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         />
       </div>
       {day.paused && <p className="pl-banner warn">{pick(lang, 'The timer is paused.', 'หยุดเวลาไว้ชั่วคราว')}</p>}
-      {day.waiting && (
-        <p className="pl-banner" role="status">
-          {pick(lang, 'Hold on. Something has to happen before the day goes on.', 'รอสักครู่ มีบางอย่างต้องเกิดขึ้นก่อนเล่นต่อ')}
-        </p>
-      )}
       {you.isSilenced && <p className="pl-banner warn">{pick(lang, 'You cannot speak today.', 'วันนี้คุณไม่สามารถพูดได้')}</p>}
       {you.isBanished && <p className="pl-banner warn">{pick(lang, 'You are banished and cannot vote.', 'คุณถูกเนรเทศและไม่สามารถโหวตได้')}</p>}
 

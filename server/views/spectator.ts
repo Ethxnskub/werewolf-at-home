@@ -1,6 +1,6 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { RoleAccess, SpectatorView } from '../../shared/views.js';
-import { currentStep, voterCount } from '../game/helpers.js';
+import { currentStep, tallyOf } from '../game/helpers.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
@@ -9,6 +9,7 @@ import {
   buildDayDeaths,
   buildEndVote,
   buildGameOver,
+  buildHunterShot,
   buildPlayerList,
   buildVoteOut,
   nameLookup,
@@ -31,7 +32,7 @@ function buildDay(state: GameState, now: number): SpectatorView['day'] {
   if (!day) return null;
   const nameOf = nameLookup(state);
   const { nomination } = day;
-  const votes = Object.values(nomination?.votes ?? {});
+  const tally = nomination && tallyOf(state, nomination);
   return {
     ...buildDayBasics(state, day, now),
     endVote: buildEndVote(state),
@@ -41,10 +42,10 @@ function buildDay(state: GameState, now: number): SpectatorView['day'] {
       nominatorName: nameOf(nomination.nominatorId),
       seconderName: nomination.seconderId ? nameOf(nomination.seconderId) : null,
       status: nomination.status,
-      live: votes.filter((choice) => choice === 'live').length,
-      die: votes.filter((choice) => choice === 'die').length,
-      totalVotes: votes.length,
-      eligibleCount: voterCount(state),
+      live: tally!.live,
+      die: tally!.die,
+      totalVotes: tally!.live + tally!.die,
+      eligibleCount: tally!.total,
       result: nomination.result ?? null,
     },
   };
@@ -73,6 +74,7 @@ export function buildSpectatorView(
     dawn: buildDawnSummary(state),
     night: buildNight(state),
     day: buildDay(state, now),
+    pendingHunterShot: buildHunterShot(state, seesAllRoles),
     voteOut: buildVoteOut(state, seesAllRoles),
     dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),

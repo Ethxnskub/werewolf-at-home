@@ -39,7 +39,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
     return tell(event, payload);
   };
   useBackGuard(`/host/${code}`);
-  useScrollToTop(view?.phase, view?.round);
+  useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
   useGameSounds(useMemo(() => momentOf(view), [view]));
 
   useEffect(() => {

@@ -777,3 +777,79 @@
     transform: rotate(var(--angle, 0deg)) translateY(calc(var(--dist, 160px) * -1)) scale(0.35);
   }
 }
+
+/* ---------- Waiting for the Hunter's shot ---------- */
+
+.hunter-aim {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.pl-card.hunter-aim,
+.hunter-turn {
+  border-color: var(--accent-line);
+}
+
+.hunter-aim-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hunter-aim-copy > * {
+  margin: 0;
+}
+
+.hunter-sight {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 99px;
+}
+
+.hunter-sight img {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.hunter-sight svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  color: var(--heading);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
+  animation: hunter-sight 5s ease-in-out infinite;
+}
+
+/* Looking from one to the next, and resting on each. */
+@keyframes hunter-sight {
+  0%,
+  18%,
+  100% {
+    transform: translate(-16px, -20px);
+  }
+  34%,
+  52% {
+    transform: translate(18px, 4px);
+  }
+  68%,
+  84% {
+    transform: translate(-8px, 24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hunter-sight svg {
+    animation: none;
+  }
+}

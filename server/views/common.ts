@@ -5,6 +5,7 @@ import type {
   DawnSummaryView,
   DayDeathView,
   EndDayVoteView,
+  HunterShotView,
   LogEntry,
   PlayerGameOverView,
   PlayerListEntryView,
@@ -89,10 +90,14 @@ export interface DayBasics {
 }
 
 export function buildDayBasics(state: GameState, day: DayState, now: number): DayBasics {
-  const { timerEndsAt, remainingMs, paused, voteDeadline, doubleElimination, lastVoteResult } = day;
+  const { remainingMs, doubleElimination, lastVoteResult } = day;
+  const shot = state.pendingHunterShot;
+  // Every clock stands still until the Hunter has fired, and then gets this time back.
+  const paused = day.paused || Boolean(shot);
+  const voteDeadline = shot ? null : day.voteDeadline;
   return {
-    timerEndsAt,
-    remainingMs: paused || timerEndsAt === null ? remainingMs : Math.max(0, timerEndsAt - now),
+    timerEndsAt: shot ? null : day.timerEndsAt,
+    remainingMs: day.paused || day.timerEndsAt === null ? remainingMs : Math.max(0, day.timerEndsAt - (shot?.at ?? now)),
     timerTotalMs: timerMs(state.settings, state.phase === 'VOTING' && voteDeadline !== null ? 'vote' : 'day'),
     paused,
     voteDeadline,
@@ -138,6 +143,13 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
     live: out.live,
     die: out.die,
   };
+}
+
+/** The Hunter's name gives their role away, so it follows the same rule as the roles of the dead. */
+export function buildHunterShot(state: GameState, seesAllRoles: boolean): HunterShotView | null {
+  const shot = state.pendingHunterShot;
+  const named = seesAllRoles || state.settings.revealOnDeath;
+  return shot && { hunterName: (named && playerById(state, shot.hunterId)?.name) || null };
 }
 
 /** Everyone killed in daylight, by the Hunter for example. Votes are announced by `buildVoteOut`. */

@@ -182,6 +182,8 @@ export interface ModeratorNominationView {
   seconderId: string | null;
   seconderName: string | null;
   status: string;
+  /** How the vote stands, or ended. A Mayor counts twice. */
+  tally: { live: number; die: number; total: number };
   votes: Record<string, 'live' | 'die'>;
   voteWeights: Record<string, number>;
   result: VoteResultView | null;
@@ -387,8 +389,6 @@ export interface PlayerDayView {
   remainingMs: number;
   timerTotalMs: number;
   paused: boolean;
-  /** Nothing can happen until a Hunter has fired. */
-  waiting: boolean;
   /** Only for a Martyr who could die in the nominee's place. */
   sacrifice: { offered: boolean } | null;
   canSpeak: boolean;
@@ -406,7 +406,13 @@ export interface PlayerDayView {
   lastVoteResult: VoteResultView | null;
 }
 
-export interface PlayerPendingHunterView {
+/** Nothing can happen until a Hunter has fired. */
+export interface HunterShotView {
+  /** Null while the roles of the dead are kept secret. */
+  hunterName: string | null;
+}
+
+export interface PlayerPendingHunterView extends HunterShotView {
   canShoot: boolean;
   legalTargets: PlayerTargetView[];
 }
@@ -505,6 +511,7 @@ export interface SpectatorView {
     lastVoteResult: VoteResultView | null;
     doubleElimination: boolean;
   } | null;
+  pendingHunterShot: HunterShotView | null;
   voteOut: VoteOutView | null;
   dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;

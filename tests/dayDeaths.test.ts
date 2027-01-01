@@ -88,7 +88,16 @@ describe('a death in daylight', () => {
     const seer = rolePlayer(state, 'seer');
     voteOut(state, hunter.id);
     // The Hunter voted too, and is out while the vote is still on screen.
-    expect(playerView(state, seer.id).day?.nomination).toMatchObject({ eligibleCount: 7 });
+    const { live, die, totalVotes } = state.day!.lastVoteResult!;
+    expect(live + die).toBe(totalVotes);
+    expect(playerView(state, seer.id).day?.nomination).toMatchObject({ eligibleCount: totalVotes });
+    expect(buildSpectatorView(room, state, [], 'pending').day?.nomination).toMatchObject({ live, die, eligibleCount: totalVotes });
+    expect(buildModeratorView(room, state, [], [], false).day?.nomination?.tally).toEqual({ live, die, total: totalVotes });
+    // Everyone is told whom they are waiting for, and the clock waits with them.
+    expect(playerView(state, seer.id).pendingHunterShot).toMatchObject({ hunterName: hunter.name, canShoot: false });
+    expect(playerView(state, hunter.id).pendingHunterShot).toMatchObject({ canShoot: true });
+    expect(buildSpectatorView(room, state, [], 'pending').pendingHunterShot).toEqual({ hunterName: hunter.name });
+    expect(playerView(state, seer.id).day).toMatchObject({ paused: true, timerEndsAt: null });
     expect(hunterShoot(state, hunter.id, seer.id).ok).toBe(true);
     const everyone = [
       ...state.players.map((player) => playerView(state, player.id).dayDeaths),
@@ -104,6 +113,7 @@ describe('a death in daylight', () => {
     const state = dayWith(roles, false);
     const hunter = rolePlayer(state, 'hunter');
     voteOut(state, hunter.id);
+    expect(playerView(state, rolePlayer(state, 'seer').id).pendingHunterShot).toMatchObject({ hunterName: null });
     hunterShoot(state, hunter.id, rolePlayer(state, 'seer').id);
     const [living] = state.players.filter((player) => player.alive);
     const [death] = playerView(state, living!.id).dayDeaths;

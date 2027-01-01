@@ -1,7 +1,7 @@
 import type { ModeratorDayView, ModeratorNightActionView, ModeratorNightView, ModeratorView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { awakeIn, canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, targetsIn, voteWeight } from '../game/helpers.js';
+import { awakeIn, canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, tallyOf, targetsIn, voteWeight } from '../game/helpers.js';
 import type { GameState, NightAction } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
@@ -96,6 +96,7 @@ function buildDay(state: GameState, now: number): ModeratorDayView | null {
       seconderName: nomination.seconderId ? nameOf(nomination.seconderId) : null,
       status: nomination.status,
       votes: { ...nomination.votes },
+      tally: tallyOf(state, nomination, voteWeight),
       voteWeights: { ...nomination.voteWeights },
       result: nomination.result ?? null,
       eligibleVoters: seatOrder(state)

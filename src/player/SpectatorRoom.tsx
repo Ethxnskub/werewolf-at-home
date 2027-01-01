@@ -5,6 +5,7 @@ import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
+import { HunterAim } from '../components/HunterAim';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { StatsButton } from '../components/StatsDialog';
@@ -145,6 +146,7 @@ export function SpectatorRoom({
 
         {view && (
           <>
+            {view.pendingHunterShot && <HunterAim shot={view.pendingHunterShot} lang={lang} />}
             <NowPlaying view={view} lang={lang} />
             {view.game && (
               <>
@@ -237,9 +239,9 @@ function Day({
           <VoteBars
             live={nom.live}
             die={nom.die}
-            eligible={nom.eligibleCount}
+            total={nom.eligibleCount}
             lang={lang}
-            voted={nom.totalVotes}
+            voted={nom.result ? undefined : { count: nom.totalVotes, of: nom.eligibleCount }}
           />
         </>
       ) : (
