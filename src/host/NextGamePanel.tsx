@@ -6,6 +6,8 @@ import { LineupBar } from '../components/LineupBar';
 import { Icon } from '../components/ui';
 import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
+import type { Send } from '../room/useSend';
+import { Panel } from './Panel';
 
 const MIN_PLAYERS = 5;
 const MAX_PLAYERS = 20;
@@ -48,7 +50,7 @@ export function NextGamePanel({
 }: {
   view: Pick<ModeratorView, 'players' | 'spectators' | 'roleCounts'>;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const [choices, setChoices] = useState<Record<string, boolean>>({});
   const [picks, setPicks] = useState<Array<string | undefined>>([]);
@@ -69,14 +71,16 @@ export function NextGamePanel({
   };
 
   return (
-    <section className="panel next-game" aria-label={pick(lang, 'Next game', 'เกมถัดไป')}>
-      <div className="panel-head">
-        <h2>{pick(lang, 'Next game', 'เกมถัดไป')}</h2>
-        <span className="pill pill-accent">
+    <Panel
+      className="next-game"
+      aria-label={pick(lang, 'Next game', 'เกมถัดไป')}
+      title={pick(lang, 'Next game', 'เกมถัดไป')}
+      badge={
+        <span className="pill">
           {playerCount} {pick(lang, 'players', 'ผู้เล่น')}
         </span>
-      </div>
-
+      }
+    >
       {view.spectators.length > 0 && (
         <fieldset className="next-game-group">
           <legend>{pick(lang, 'New players waiting to join', 'ผู้เล่นใหม่ที่รอเข้าร่วม')}</legend>
@@ -166,6 +170,6 @@ export function NextGamePanel({
         {pick(lang, 'Start the next game', 'เริ่มเกมถัดไป')}
         <Icon name="arrow-right" size={18} className="arrow" />
       </button>
-    </section>
+    </Panel>
   );
 }

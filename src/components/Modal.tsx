@@ -30,7 +30,7 @@ const FOCUSABLE = [
   "[tabindex]:not([tabindex='-1'])"
 ].join(',');
 
-export function focusableWithin(root: HTMLElement) {
+function focusableWithin(root: HTMLElement) {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
     (el) =>
       el.tabIndex !== -1 &&
@@ -74,7 +74,7 @@ function unlockDocumentScroll() {
 
 const escapeStack: object[] = [];
 
-export function useModal({
+function useModal({
   open,
   onClose,
   closeOnEscape = true,
@@ -233,7 +233,7 @@ export function useModal({
   };
 }
 
-export type ModalProps = {
+type ModalProps = {
   open: boolean;
   onClose: () => void;
   title: ReactNode;

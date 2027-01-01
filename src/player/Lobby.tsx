@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
-import { saveAvatar, storage, type Language, type PlayerView, type SocketAuth } from '../api';
+import { saveAvatar, type Language, type PlayerView, type SocketAuth } from '../api';
 import { StatsButton } from '../components/StatsDialog';
 import { avatarUrl, Seat } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { pick } from '../i18n';
+import { bySeat } from '../players';
 import { Icon, type IconName } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
+import { storage } from '../storage';
 
 export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; auth: SocketAuth }) {
-  const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
+  const players = useMemo(() => bySeat(view.players), [view.players]);
   const savedAvatar = view.players.find((p) => p.id === view.you.id)?.avatar;
   // What was just chosen, until the room has it.
   const [picture, setPicture] = useState<string | null>();

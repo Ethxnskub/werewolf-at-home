@@ -102,7 +102,7 @@ export function DeathCard({
   return (
     <div className="vote-out" aria-live="polite">
       <p className="vote-out-name">{player.name}</p>
-      <p className="vote-out-line">{deathLine(death, lang, player.id === youId ? 'to-you' : 'after-name')}</p>
+      <p>{deathLine(death, lang, player.id === youId ? 'to-you' : 'after-name')}</p>
       <div className={`role-flip vote-out-card ${revealed && roleName ? 'flipped' : ''}`}>
         <RoleCardFaces
           lang={lang}
@@ -129,7 +129,7 @@ export function DeathCard({
         </p>
       )}
       {alsoDied.length > 0 && (
-        <p className="small vote-out-also">
+        <p className="small">
           {pick(lang, 'Also died', 'เสียชีวิตด้วย')}:{' '}
           {alsoDied
             .map((entry) => {
@@ -190,7 +190,7 @@ export function DeathReveal({
       closeLabel={pick(lang, 'Close', 'ปิด')}
       closeOnBackdrop={false}
       initialFocusRef={continueRef}
-      className="role-sheet vote-out-sheet"
+      className="role-sheet"
       maxWidth={420}
       maxHeight="calc(100dvh - 32px)"
     >

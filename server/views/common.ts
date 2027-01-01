@@ -1,68 +1,109 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { DawnPlayerView, DawnSummaryView, DayDeathView, PlayerRoleEntry, VoteOutView } from '../../shared/views.js';
 import { timerMs } from '../../shared/timers.js';
-import type { GamePlayer, GameState } from '../game/types.js';
+import type {
+  DawnPlayerView,
+  DawnSummaryView,
+  DayDeathView,
+  EndDayVoteView,
+  LogEntry,
+  PlayerGameOverView,
+  PlayerListEntryView,
+  PlayerRoleEntry,
+  VoteOutView,
+  VoteResultView,
+} from '../../shared/views.js';
+import { gameAwards } from '../game/awards.js';
+import { endDayTally } from '../game/engine.js';
+import { playerById, seatOrder } from '../game/helpers.js';
+import type { DayState, GamePlayer, GameState } from '../game/types.js';
+import { winningPlayerIds } from '../game/win.js';
+import type { PlayerRecord } from '../store.js';
 
-export function roleDisplay(roleKey: string): { en: string; th: string } {
-  const def = roleDefinition(roleKey);
-  return { en: def?.en ?? roleKey, th: def?.th ?? roleKey };
+// The pieces that players, watchers and the moderator are all shown.
+
+interface RoleNames {
+  roleKey: string;
+  roleNameEn: string;
+  roleNameTh: string;
 }
 
-export function buildGameRoles(counts: Record<string, number>): PlayerRoleEntry[] {
-  const rank = (team: string, key: string): number => {
-    if (team === 'wolf') return 0;
-    if (team === 'vampire') return 1;
-    if (team === 'solo') return 2;
-    return key === 'villager' ? 4 : 3;
-  };
-  const entries = Object.entries(counts)
-    .filter(([, count]) => count > 0)
-    .map(([key, count]) => {
-      const def = roleDefinition(key);
-      if (!def) return null;
-      return {
-        key,
-        en: def.en,
-        th: def.th,
-        team: def.team,
-        descriptionEn: def.descriptionEn,
-        descriptionTh: def.descriptionTh,
-        count
-      };
-    })
-    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
-    .sort((a, b) => rank(a.team, a.key) - rank(b.team, b.key));
-  return entries.map((entry) => ({
-    en: entry.en,
-    th: entry.th,
-    team: entry.team,
-    descriptionEn: entry.descriptionEn,
-    descriptionTh: entry.descriptionTh,
-    count: entry.count
-  }));
+export function roleNames(roleKey: string): RoleNames {
+  const role = roleDefinition(roleKey);
+  return { roleKey, roleNameEn: role?.en ?? roleKey, roleNameTh: role?.th ?? roleKey };
 }
 
-export function remainingForDay(day: NonNullable<GameState['day']>, now: number): number {
-  if (day.paused) return day.remainingMs;
-  if (day.timerEndsAt !== null) return Math.max(0, day.timerEndsAt - now);
-  return day.remainingMs;
+/** The role others may see. The Drunk passes for a Villager, also to themself, until they sober up. */
+export function apparentRole({ role, flags }: GamePlayer): string {
+  return role === 'drunk' && !flags.drunkRevealed ? 'villager' : role;
 }
 
-export function timerTotalForDay(state: GameState, day: NonNullable<GameState['day']>): number {
-  return timerMs(state.settings, state.phase === 'VOTING' && day.voteDeadline !== null ? 'vote' : 'day');
+/** Looks up names. Someone who left the room since has none. */
+export function nameLookup(state: GameState): (id: string | null | undefined) => string {
+  return (id) => playerById(state, id)?.name ?? 'Unknown';
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
-  const view: DawnPlayerView = { id: player.id, name: player.name, seatNo: player.seatNo };
-  if (withRole) {
-    let roleKey = player.role;
-    if (player.role === 'drunk' && !player.flags.drunkRevealed) roleKey = 'villager';
-    const names = roleDisplay(roleKey);
-    view.roleKey = roleKey;
-    view.roleNameEn = names.en;
-    view.roleNameTh = names.th;
-  }
-  return view;
+  const { id, name, seatNo } = player;
+  return { id, name, seatNo, ...(withRole && roleNames(apparentRole(player))) };
+}
+
+/** Everyone in their seats, with the roles this viewer may know. */
+export function buildPlayerList(state: GameState, records: PlayerRecord[], seesAllRoles: boolean): PlayerListEntryView[] {
+  return seatOrder(state).map((player) => {
+    const { id, name, seatNo, alive } = player;
+    const record = records.find((entry) => entry.id === id);
+    const isPublic = state.phase === 'ENDED' || (state.settings.revealOnDeath && !alive);
+    return {
+      id,
+      name,
+      seatNo,
+      connected: record?.connected ?? player.connected,
+      avatar: record?.avatar ?? null,
+      alive,
+      ...(seesAllRoles ? roleNames(player.role) : isPublic && roleNames(apparentRole(player))),
+    };
+  });
+}
+
+/** The roles in this game: wolves first, plain Villagers last. */
+export function buildGameRoles(counts: Record<string, number>): PlayerRoleEntry[] {
+  const teams = ['wolf', 'vampire', 'solo', 'village'];
+  const rank = ({ team, key }: { team: string; key: string }) => (key === 'villager' ? teams.length : teams.indexOf(team));
+  return Object.entries(counts)
+    .flatMap(([key, count]) => {
+      const role = roleDefinition(key);
+      return role && count > 0 ? { ...role, count } : [];
+    })
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ en, th, team, descriptionEn, descriptionTh, count }) => ({ en, th, team, descriptionEn, descriptionTh, count }));
+}
+
+export interface DayBasics {
+  timerEndsAt: number | null;
+  remainingMs: number;
+  timerTotalMs: number;
+  paused: boolean;
+  voteDeadline: number | null;
+  doubleElimination: boolean;
+  lastVoteResult: VoteResultView | null;
+}
+
+export function buildDayBasics(state: GameState, day: DayState, now: number): DayBasics {
+  const { timerEndsAt, remainingMs, paused, voteDeadline, doubleElimination, lastVoteResult } = day;
+  return {
+    timerEndsAt,
+    remainingMs: paused || timerEndsAt === null ? remainingMs : Math.max(0, timerEndsAt - now),
+    timerTotalMs: timerMs(state.settings, state.phase === 'VOTING' && voteDeadline !== null ? 'vote' : 'day'),
+    paused,
+    voteDeadline,
+    doubleElimination,
+    lastVoteResult,
+  };
+}
+
+export function buildEndVote(state: GameState): EndDayVoteView {
+  const { voterIds, needed } = endDayTally(state);
+  return { votes: voterIds.length, needed };
 }
 
 /** From the day it happened until the following night ends. */
@@ -73,11 +114,11 @@ function isRecent(state: GameState, round: number): boolean {
 function revealer(state: GameState, seesAllRoles: boolean) {
   const withRole = seesAllRoles || state.phase === 'ENDED' || state.settings.revealOnDeath;
   return (ids: string[]): DawnPlayerView[] =>
-    ids
-      .map((id) => state.players.find((player) => player.id === id))
+    ids.flatMap((id) => {
+      const player = playerById(state, id);
       // Someone who was revived or kicked since is no longer announced.
-      .filter((player): player is GamePlayer => Boolean(player && !player.alive))
-      .map((player) => publicPlayer(player, withRole));
+      return player && !player.alive ? publicPlayer(player, withRole) : [];
+    });
 }
 
 /** Stays once the game is over, because a vote may have ended it. */
@@ -92,7 +133,7 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
     at: out.at ?? 0,
     round: out.round,
     player,
-    savedName: state.players.find((entry) => entry.id === out.savedId)?.name ?? null,
+    savedName: playerById(state, out.savedId)?.name ?? null,
     alsoDied: reveal(out.alsoDied),
     live: out.live,
     die: out.die,
@@ -102,50 +143,47 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
 /** Everyone killed in daylight, by the Hunter for example. Votes are announced by `buildVoteOut`. */
 export function buildDayDeaths(state: GameState, seesAllRoles: boolean): DayDeathView[] {
   const reveal = revealer(state, seesAllRoles);
-  return (state.dayDeaths ?? [])
-    .filter((death) => isRecent(state, death.round))
-    .flatMap((death) => {
-      const [player] = reveal([death.playerId]);
-      if (!player) return [];
-      const [by] = death.byId ? reveal([death.byId]) : [];
-      return {
-        id: death.id,
-        at: death.at,
-        round: death.round,
-        cause: death.cause,
-        player,
-        // Naming the Hunter gives a role away, so it follows the same rule.
-        byName: by?.roleKey ? by.name : null,
-        alsoDied: reveal(death.alsoDied),
-      };
-    });
+  return (state.dayDeaths ?? []).flatMap(({ id, at, round, cause, playerId, byId, alsoDied }) => {
+    const [player] = isRecent(state, round) ? reveal([playerId]) : [];
+    if (!player) return [];
+    const [by] = byId ? reveal([byId]) : [];
+    // Naming the Hunter gives a role away, so it follows the same rule.
+    return { id, at, round, cause, player, byName: by?.roleKey ? by.name : null, alsoDied: reveal(alsoDied) };
+  });
 }
 
 export function buildDawnSummary(state: GameState): DawnSummaryView | null {
-  if (state.phase !== 'DAWN_REVIEW' || !state.night?.resolved) return null;
-  const resolved = state.night.resolved;
-  const deathIds = new Set(resolved.deaths);
-  const revealOnDeath = state.settings.revealOnDeath;
-  const playerMap = new Map(state.players.map((player) => [player.id, player]));
-  const bySeat = (a: GamePlayer, b: GamePlayer) => a.seatNo - b.seatNo;
-  const deaths = [...deathIds]
-    .map((id) => playerMap.get(id))
-    .filter((player): player is GamePlayer => Boolean(player))
-    .sort(bySeat)
-    .map((player) => publicPlayer(player, revealOnDeath));
-  const effectTargets = (flag: 'silencedRound' | 'banishedRound'): DawnPlayerView[] =>
-    state.players
-      .filter((player) => player.alive && !deathIds.has(player.id) && player.flags[flag] === state.round)
-      .sort(bySeat)
+  const resolved = state.night?.resolved;
+  if (state.phase !== 'DAWN_REVIEW' || !state.night || !resolved) return null;
+  const { steps, actions } = state.night;
+  const seats = seatOrder(state);
+  const dies = ({ id }: GamePlayer) => resolved.deaths.includes(id);
+  const affected = (flag: 'silencedRound' | 'banishedRound') =>
+    seats
+      .filter((player) => player.alive && !dies(player) && player.flags[flag] === state.round)
       .map((player) => publicPlayer(player, false));
-  const doubleElimination = state.night.steps.some((step) => {
-    if (step.kind !== 'troublemaker') return false;
-    return step.actorIds.some((id) => state.night?.actions[id]?.choice === 'use');
-  });
   return {
-    deaths,
-    silenced: effectTargets('silencedRound'),
-    sentAway: effectTargets('banishedRound'),
-    doubleElimination,
+    deaths: seats.filter(dies).map((player) => publicPlayer(player, state.settings.revealOnDeath)),
+    silenced: affected('silencedRound'),
+    sentAway: affected('banishedRound'),
+    doubleElimination: steps.some(({ kind, actorIds }) => kind === 'troublemaker' && actorIds.some((id) => actions[id]?.choice === 'use')),
+  };
+}
+
+export function buildLog(state: GameState): LogEntry[] {
+  return state.log.map(({ id, at, type, detail }) => ({ id, at, type, detail: { ...detail } }));
+}
+
+export function buildGameOver(state: GameState): PlayerGameOverView | null {
+  if (state.phase !== 'ENDED') return null;
+  return {
+    winner: state.winner,
+    winners: [...state.winners],
+    winnerPlayerIds: winningPlayerIds(state),
+    endedReasonEn: state.endedReason,
+    endedReasonTh: state.endedReasonTh,
+    awards: gameAwards(state),
+    allRoles: seatOrder(state).map(({ id, name, seatNo, alive, role }) => ({ id, name, seatNo, alive, ...roleNames(role) })),
+    log: buildLog(state),
   };
 }

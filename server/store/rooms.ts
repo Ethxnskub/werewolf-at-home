@@ -3,22 +3,20 @@ import { DEFAULT_TIMERS, type GameTimers } from '../../shared/timers.js';
 import { all, batch, get, run } from '../db.js';
 import { generateRoomCode, generateSecret, hashSecret, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
+import { clearAvatars } from './avatars.js';
 import {
   ROOM_TTL_MS,
   mapPlayer,
   mapRoom,
   mapSpectator,
   normalizeLanguage,
-} from './common.js';
-import { clearAvatars } from './avatars.js';
-import type {
-  PlayerRecord,
-  PlayerRow,
-  RoomRecord,
-  RoomRow,
-  SpectatorRecord,
-  SpectatorRow,
-  Statement,
+  type PlayerRecord,
+  type PlayerRow,
+  type RoomRecord,
+  type RoomRow,
+  type SpectatorRecord,
+  type SpectatorRow,
+  type Statement,
 } from './common.js';
 
 export async function getRoomById(id: string): Promise<RoomRecord | undefined> {
@@ -98,23 +96,6 @@ export async function updateRoomSettings(
   return getRoomById(roomId);
 }
 
-export async function updateRoomStatus(roomId: string, status: string): Promise<RoomRecord | undefined> {
-  const changes = await run('UPDATE rooms SET status = ? WHERE id = ?', status, roomId);
-  if (changes === 0) return undefined;
-  return getRoomById(roomId);
-}
-
-export async function listActiveRooms(options: { playingOnly?: boolean } = {}): Promise<RoomRecord[]> {
-  const now = Date.now();
-  const rows = options.playingOnly
-    ? await all<RoomRow>(
-        "SELECT * FROM rooms WHERE expires_at > ? AND status != 'LOBBY' ORDER BY created_at ASC",
-        now,
-      )
-    : await all<RoomRow>('SELECT * FROM rooms WHERE expires_at > ? ORDER BY created_at ASC', now);
-  return rows.map(mapRoom);
-}
-
 export async function listPlayers(roomId: string): Promise<PlayerRecord[]> {
   const rows = await all<PlayerRow>(
     'SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC, created_at ASC',
@@ -136,15 +117,7 @@ export async function findPlayerByName(roomId: string, name: string): Promise<Pl
 }
 
 export async function getPlayerByToken(roomId: string, token: string): Promise<PlayerRecord | undefined> {
-  if (!token) return undefined;
-  const rows = await all<PlayerRow>(
-    'SELECT * FROM players WHERE room_id = ? ORDER BY seat_no ASC',
-    roomId,
-  );
-  for (const row of rows) {
-    if (verifySecret(token, row.token_hash)) return mapPlayer(row);
-  }
-  return undefined;
+  return (await listPlayers(roomId)).find((player) => verifySecret(token, player.tokenHash));
 }
 
 export async function createPlayer(
@@ -182,35 +155,30 @@ export async function createSpectator(
   name: string,
   language: Language = 'en',
 ): Promise<{ spectator: SpectatorRecord; token: string }> {
-  const trimmed = name.trim() || 'Watcher';
-  const id = randomUUID();
   const token = generateSecret();
-  const tokenHash = hashSecret(token);
   const now = Date.now();
+  const spectator: SpectatorRecord = {
+    id: randomUUID(),
+    roomId,
+    name: (name.trim() || 'Watcher').slice(0, 24),
+    tokenHash: hashSecret(token),
+    language: normalizeLanguage(language),
+    roleAccess: 'pending',
+    createdAt: now,
+    lastSeenAt: now,
+  };
   await run(
     `INSERT INTO spectators (id, room_id, name, token_hash, language, created_at, last_seen_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    id,
+    spectator.id,
     roomId,
-    trimmed.slice(0, 24),
-    tokenHash,
-    normalizeLanguage(language),
+    spectator.name,
+    spectator.tokenHash,
+    spectator.language,
     now,
     now,
   );
-  return {
-    spectator: {
-      id,
-      roomId,
-      name: trimmed.slice(0, 24),
-      tokenHash,
-      language: normalizeLanguage(language),
-      roleAccess: 'pending',
-      createdAt: now,
-      lastSeenAt: now,
-    },
-    token,
-  };
+  return { spectator, token };
 }
 
 export async function listSpectators(roomId: string): Promise<SpectatorRecord[]> {
@@ -258,18 +226,9 @@ export function seatSpectator(spectator: SpectatorRecord, name: string, seatNo: 
 }
 
 export async function getSpectatorByToken(roomId: string, token: string): Promise<SpectatorRecord | undefined> {
-  if (!token) return undefined;
-  const rows = await all<SpectatorRow>(
-    'SELECT * FROM spectators WHERE room_id = ? ORDER BY created_at ASC',
-    roomId,
-  );
-  for (const row of rows) {
-    if (verifySecret(token, row.token_hash)) {
-      await run('UPDATE spectators SET last_seen_at = ? WHERE id = ?', Date.now(), row.id);
-      return mapSpectator(row);
-    }
-  }
-  return undefined;
+  const spectator = (await listSpectators(roomId)).find((entry) => verifySecret(token, entry.tokenHash));
+  if (spectator) await touchSpectator(spectator.id);
+  return spectator;
 }
 
 export async function setPlayerConnected(
@@ -286,51 +245,31 @@ export async function setPlayerConnected(
   return getPlayerById(playerId);
 }
 
-export async function setPlayerLanguage(
-  playerId: string,
-  language: Language,
-): Promise<PlayerRecord | undefined> {
-  const changes = await run(
-    'UPDATE players SET language = ? WHERE id = ?',
-    normalizeLanguage(language),
-    playerId,
-  );
-  if (changes === 0) return undefined;
-  return getPlayerById(playerId);
+/** Gives these players seats 1, 2, 3 and so on. */
+function seatStatements(roomId: string, orderedIds: string[]): Statement[] {
+  return orderedIds.map((id, index) => ({
+    sql: 'UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?',
+    args: [index + 1, id, roomId],
+  }));
 }
 
+/** False unless `orderedIds` names everyone in the room exactly once. */
 export async function reorderPlayers(roomId: string, orderedIds: string[]): Promise<boolean> {
-  const players = await listPlayers(roomId);
-  if (orderedIds.length !== players.length) return false;
-  const existing = new Set(players.map((player) => player.id));
-  const seen = new Set<string>();
-  for (const id of orderedIds) {
-    if (!existing.has(id) || seen.has(id)) return false;
-    seen.add(id);
-  }
-  if (seen.size !== existing.size) return false;
-
-  await batch(
-    orderedIds.map((id, index) => ({
-      sql: 'UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?',
-      args: [index + 1, id, roomId],
-    })),
-  );
+  const unplaced = new Set((await listPlayers(roomId)).map((player) => player.id));
+  if (orderedIds.length !== unplaced.size || !orderedIds.every((id) => unplaced.delete(id))) return false;
+  await batch(seatStatements(roomId, orderedIds));
   return true;
 }
 
 export async function removePlayer(playerId: string, roomId: string): Promise<boolean> {
   const deleted = await run('DELETE FROM players WHERE id = ? AND room_id = ?', playerId, roomId);
   if (deleted === 0) return false;
-  await batch([clearAvatars(roomId, playerId)]);
-  await run('DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', roomId, playerId);
   const remaining = await listPlayers(roomId);
-  await batch(
-    remaining.map((player, index) => ({
-      sql: 'UPDATE players SET seat_no = ? WHERE id = ? AND room_id = ?',
-      args: [index + 1, player.id, roomId],
-    })),
-  );
+  await batch([
+    clearAvatars(roomId, playerId),
+    { sql: 'DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', args: [roomId, playerId] },
+    ...seatStatements(roomId, remaining.map((player) => player.id)),
+  ]);
   return true;
 }
 

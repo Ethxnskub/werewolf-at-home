@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError, errorText, storage, verifyModeratorPassword, type Language } from '../api';
+import { ApiError, errorText, verifyModeratorPassword, type Language } from '../api';
 import { pick } from '../i18n';
 import { loadRoute } from '../routes';
 import { Icon } from './ui';
+import { storage } from '../storage';
 
 export function ModeratorPasswordForm({
   lang,
@@ -84,7 +85,7 @@ export function ModeratorPasswordForm({
   );
 }
 
-export function ModeratorPasswordDialog({
+function ModeratorPasswordDialog({
   lang,
   inputId,
   onClose,

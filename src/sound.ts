@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Phase } from '../shared/views';
-import { storage } from './api';
+import { storage } from './storage';
 
 /** In the order a game needs them. */
 const SOUNDS = ['night', 'dawn', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;

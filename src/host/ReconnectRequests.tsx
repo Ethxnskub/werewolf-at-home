@@ -1,5 +1,7 @@
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
+import type { Send } from '../room/useSend';
+import { Panel } from './Panel';
 
 /** Players who lost their session and want their seat back, in the lobby or mid-game. */
 export function ReconnectRequests({
@@ -9,15 +11,11 @@ export function ReconnectRequests({
 }: {
   requests: ModeratorView['reconnectRequests'] | undefined;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   if (!requests || requests.length === 0) return null;
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>{pick(lang, 'Reconnect requests', 'คำขอ reconnect')}</h2>
-        <span className="pill pill-warn">{requests.length}</span>
-      </div>
+    <Panel title={pick(lang, 'Reconnect requests', 'คำขอ reconnect')} badge={<span className="pill">{requests.length}</span>}>
       <ul className="list">
         {requests.map((r) => (
           <li key={r.id} className="list-item">
@@ -31,6 +29,6 @@ export function ReconnectRequests({
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

@@ -84,7 +84,7 @@ export function RadioCards({
             <span className="nw-radio-text">
               <span className="nw-radio-label">{option.label}</span>
               {option.description && <span className="nw-radio-desc">{option.description}</span>}
-              {option.addon && <span className="nw-radio-addon">{option.addon}</span>}
+              {option.addon && <span>{option.addon}</span>}
             </span>
             <span
               className={multiple ? 'nw-radio-indicator nw-radio-indicator--check' : 'nw-radio-indicator'}

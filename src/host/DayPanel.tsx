@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import type { DayView, Language, ModeratorView } from '../api';
-import { nominationStatusLabel, pick } from '../i18n';
+import type { Language, ModeratorDayView, ModeratorView } from '../api';
+import { useSecondTap } from '../hooks';
+import { lastVoteText, nominationStatusLabel, pick } from '../i18n';
+import { nameFinder } from '../players';
+import type { Send } from '../room/useSend';
 import { Icon, MoonMark } from '../components/ui';
 import { DayFlip } from '../components/clock';
 import { Kbd, useShortcut } from '../components/Kbd';
@@ -13,41 +15,35 @@ export function DayPanel({
   send
 }: {
   view: ModeratorView;
-  day: DayView;
+  day: ModeratorDayView;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
-  const nameOf = (id: string | undefined | null) => view.players.find((p) => p.id === id)?.name ?? id ?? '?';
   const nom = day.nomination;
-  const votes = nom?.votes ?? {};
-  const live = Object.values(votes).filter((v) => v === 'live').length;
-  const die = Object.values(votes).filter((v) => v === 'die').length;
-  const eligible = Math.max(1, (nom?.eligibleVoters ?? []).length);
-  const waiting = (nom?.eligibleVoters ?? []).filter((v) => !v.hasVoted).length;
-  const [confirmEnd, setConfirmEnd] = useState(false);
+  const votes = Object.values(nom?.votes ?? {});
+  const live = votes.filter((vote) => vote === 'live').length;
+  const die = votes.length - live;
+  const voters = nom?.eligibleVoters ?? [];
+  const waiting = voters.filter((voter) => !voter.hasVoted).length;
+  const end = useSecondTap();
   const togglePause = () => void send('day.pause', { paused: !day.paused });
   useShortcut('P', togglePause);
-  const askingToEnd = confirmEnd && Boolean(nom);
+  const askingToEnd = Boolean(end.armed && nom);
   const endDay = () => {
     // Ending the day closes an open nomination, so that one case asks first.
-    if (nom && !askingToEnd) {
-      setConfirmEnd(true);
-      window.setTimeout(() => setConfirmEnd(false), 3500);
-      return;
-    }
-    setConfirmEnd(false);
+    if (nom && !end.press(true)) return;
     void send('day.end');
   };
 
   return (
-    <section className="panel panel-day">
+    <section className="panel">
       <div className="day-top">
         <div>
           <h2>
             {pick(lang, 'Day', 'กลางวัน')} {view.round}
           </h2>
           {day.paused && (
-            <span className="pill pill-warn" style={{ marginTop: '8px' }}>
+            <span className="pill" style={{ marginTop: '8px' }}>
               {pick(lang, 'Timer paused', 'หยุดเวลาไว้')}
             </span>
           )}
@@ -84,18 +80,18 @@ export function DayPanel({
           <div className="nom-head">
             <div>
               <p className="section-label">{pick(lang, 'Nomination', 'การเสนอชื่อ')}</p>
-              <p className="nom-name">{nom.nomineeName ?? nameOf(nom.nomineeId)}</p>
+              <p className="nom-name">{nom.nomineeName}</p>
               <p className="muted small">
-                {pick(lang, 'nominated by', 'ถูกเสนอโดย')} {nom.nominatorName ?? nameOf(nom.nominatorId)}
+                {pick(lang, 'nominated by', 'ถูกเสนอโดย')} {nom.nominatorName}
                 {nom.seconderName ? ` · ${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconderName}` : ''}
               </p>
             </div>
-            <span className="pill pill-accent">{nominationStatusLabel(nom.status, lang)}</span>
+            <span className="pill">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
-          <VoteBars live={live} die={die} eligible={eligible} lang={lang} voted={live + die} />
-          {nom.status === 'voting' && nom.eligibleVoters && (
+          <VoteBars live={live} die={die} eligible={Math.max(1, voters.length)} lang={lang} voted={live + die} />
+          {nom.status === 'voting' && (
             <ul className="voter-grid" aria-label={pick(lang, 'Who has voted', 'ใครโหวตแล้ว')}>
-              {nom.eligibleVoters.map((v) => (
+              {voters.map((v) => (
                 <li key={v.id} className="voter" data-voted={v.hasVoted || undefined}>
                   <Icon name={v.hasVoted ? 'check' : 'clock'} size={14} />
                   <span className="voter-name">{v.name}</span>
@@ -136,11 +132,7 @@ export function DayPanel({
       )}
       {day.lastVoteResult && (
         <p className="small muted" style={{ marginTop: '12px' }}>
-          {pick(lang, 'Last vote', 'ผลโหวตล่าสุด')}: {day.lastVoteResult.eliminated
-            ? `${nameOf(day.lastVoteResult.nomineeId)} ${pick(lang, 'was voted out', 'ถูกโหวตให้ออก')}`
-            : day.lastVoteResult.princeSurvived
-              ? pick(lang, 'The Prince survived', 'เจ้าชายรอดชีวิต')
-              : pick(lang, 'No one was removed', 'ไม่มีใครถูกขับออก')}
+          {lastVoteText(day.lastVoteResult, nameFinder(view.players), lang)}
         </p>
       )}
     </section>

@@ -92,10 +92,10 @@ describe('TC-01, TC-07 room access and roles', () => {
 
 describe('TC-04 role setup validation', () => {
   it('rejects a role total that is one short and accepts an exact total', () => {
-    expect(validateRoleSetup(6, { werewolf: 1, seer: 1, villager: 3 }, false)).toMatch(/Role total/);
-    expect(validateRoleSetup(6, { werewolf: 1, seer: 1, villager: 4 }, false)).toBeNull();
-    expect(validateRoleSetup(4, { villager: 4 }, false)).toMatch(/5 and 20/);
-    expect(validateRoleSetup(6, { seer: 2, villager: 4 }, false)).toBeTruthy();
+    expect(validateRoleSetup(6, { werewolf: 1, seer: 1, villager: 3 })).toMatch(/Role total/);
+    expect(validateRoleSetup(6, { werewolf: 1, seer: 1, villager: 4 })).toBeNull();
+    expect(validateRoleSetup(4, { villager: 4 })).toMatch(/5 and 20/);
+    expect(validateRoleSetup(6, { seer: 2, villager: 4 })).toBeTruthy();
   });
 });
 
@@ -185,11 +185,11 @@ describe('TC-17 reconnect and TC-18 snapshot undo', () => {
     state.roomId = room.id;
     state.roomCode = room.code;
     await store.saveGameState(state);
-    const before = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
-    expect(before.canUndo).toBe(false);
-    await store.saveSnapshot(state);
-    const after = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
-    expect(after.canUndo).toBe(true);
+    const canUndo = async () => views.buildModeratorView(room, state, [], [], (await store.listSnapshots(state.id)).length > 0).canUndo;
+    expect(await canUndo()).toBe(false);
+    store.stageSnapshot(state);
+    await store.saveGameState(state);
+    expect(await canUndo()).toBe(true);
   });
 });
 

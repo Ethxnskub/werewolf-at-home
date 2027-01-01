@@ -164,16 +164,20 @@ House rules where groups differ: the Teenage Werewolf dies when the moderator ma
 shared/          Role definitions, constants and view types shared by both sides
 server/          Express + Socket.IO server
   game/          Pure game engine: phases, night steps, day, nominations, voting, win checks
-  handlers/      Socket handlers split by area (lobby, night, day, game, session)
+  handlers/      What a player or the moderator can do, split by area (lobby, night, day, game, voice, chat)
+  http/          Routes: playing, rooms, the moderator's password
   store/         SQLite persistence for rooms, games and reconnect requests
   views/         Role-safe state per viewer (player, moderator, spectator)
   auth.ts        Room codes, player session tokens, moderator passphrase
-  index.ts       HTTP, static client, API routes and Socket.IO bootstrap
+  app.ts         Express app with its routes; index.ts starts it, sockets.ts adds Socket.IO
 src/             React + Vite client
   host/          Moderator Console: home, lobby, night packs, day, voting, end screen
   player/        Player phone: join, role sheet, night prompts, day view, voting, results
+  room/          The connection to a room, shared by every screen in it
+  api/           Requests to the server and the room connection underneath
+  voice/         Voice chat
   components/    Shared UI, preload veil, motion helpers, village decor
-  nightwatch.css / css/*.css / overhaul.css / motion.css   Design tokens, layout and animation
+  css/           One stylesheet for each part of the app; index.css lists them in order
 public/          Role card art (cards/ + manifest.json), generated and stock imagery
 tests/           Vitest unit and integration suites
 tests/e2e/       Playwright end-to-end flows
@@ -203,14 +207,14 @@ The interface follows the **Nightwatch Console** direction: a calm, high-contras
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--nw-bg` | `#0E1216` | Page background |
-| `--nw-surface` | `#121A21` | Cards and panels |
-| `--nw-text` | `#F4EFE4` | Body text |
-| `--nw-heading` | `#E8D9B8` | Headings |
-| `--nw-accent` | `#D7A84B` | Primary actions, active states, timers |
-| `--nw-danger` | `#EE7F73` | Eliminations and destructive actions |
+| `--bg` | `#0E1216` | Page background |
+| `--surface` | `#121A21` | Cards and panels |
+| `--text` | `#F4EFE4` | Body text |
+| `--heading` | `#E8D9B8` | Headings |
+| `--accent` | `#D7A84B` | Primary actions, active states, timers |
+| `--danger` | `#EE7F73` | Eliminations and destructive actions |
 
-Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` styles the 21st.dev adaptations from those tokens, and `src/css/components.css` comes last and holds the shared look of headings, pills, buttons and lists: solid gold is the action to take, soft gold is the choice made, and a border means a tile can be tapped (the confetti canvas reads the same tokens at fire time).
+Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The tokens live in `src/css/tokens.css` (the confetti canvas reads the same ones). The other stylesheets go from general to particular: `base`, `layout`, `controls`, `surfaces` and `dialogs` hold what every screen shares, and each screen has its own file after them. Where two rules weigh the same, the later file wins, so a screen can adjust a shared part without `!important`. Solid gold is the action to take, soft gold is the choice made, and a border means a tile can be tapped.
 
 ## Scripts
 

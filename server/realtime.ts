@@ -1,10 +1,10 @@
 import type { Server, Socket } from 'socket.io';
 import {
+  deleteRoom,
   getPlayerByToken,
   getRoomByCode,
   getRoomById,
   getSpectatorByToken,
-  hasSnapshot,
   listGhostMessages,
   listPlayers,
   listReconnectRequests,
@@ -15,7 +15,7 @@ import {
   type RoomSnapshot,
 } from './store.js';
 import { ghostChatView } from './ghostChat.js';
-import { voiceView } from './voice.js';
+import { closeVoice, voiceView } from './voice.js';
 import { verifyModeratorSession } from './auth.js';
 import {
   buildLobbyModeratorView,
@@ -36,84 +36,57 @@ export interface SocketAuth {
   spectatorId?: string;
 }
 
-export interface AuthCredentials {
-  code?: unknown;
-  moderatorSession?: unknown;
-  playerToken?: unknown;
-  spectatorToken?: unknown;
-}
-
-export type AuthResult =
-  | { ok: true; auth: SocketAuth; room: RoomRecord }
-  | { ok: false; error: string };
+export type AuthResult = { ok: true; auth: SocketAuth } | { ok: false; error: string };
 
 export function roomChannel(roomId: string): string {
   return `room:${roomId}`;
 }
 
 export function readSocketAuth(socket: Socket): SocketAuth | undefined {
-  const data = socket.data as { auth?: SocketAuth } | undefined;
-  return data?.auth;
+  return (socket.data as { auth?: SocketAuth } | undefined)?.auth;
 }
 
-function nonEmptyString(value: unknown): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed ? trimmed : undefined;
+/** Everyone connected to a room by socket, or only those who match `who`. */
+export function socketsInRoom(io: Server, roomId: string, who: Partial<SocketAuth> = {}): Socket[] {
+  return [...io.sockets.sockets.values()].filter((socket) => {
+    const auth = readSocketAuth(socket);
+    return auth?.roomId === roomId && (Object.keys(who) as Array<keyof SocketAuth>).every((key) => auth[key] === who[key]);
+  });
 }
 
-export async function authenticateSocket(
-  socket: Socket,
-  raw: AuthCredentials | undefined,
-): Promise<AuthResult> {
-  const credentials = raw ?? {};
-  const codeRaw =
-    typeof credentials.code === 'number' ? String(credentials.code) : nonEmptyString(credentials.code);
-  if (!codeRaw) return { ok: false, error: 'Room code is required.' };
-  const room = await getRoomByCode(codeRaw);
+/** Works out who is behind a socket and lets them into their room. */
+export async function authenticateSocket(socket: Socket, credentials: Record<string, unknown> = {}): Promise<AuthResult> {
+  const read = (key: string) => {
+    const value = credentials[key];
+    return typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+  };
+  const code = read('code');
+  if (!code) return { ok: false, error: 'Room code is required.' };
+  const room = await getRoomByCode(code);
   if (!room) return { ok: false, error: 'Room not found.' };
 
-  const moderatorSession = nonEmptyString(credentials.moderatorSession);
-  const playerToken = nonEmptyString(credentials.playerToken);
-
-  let auth: SocketAuth | undefined;
-  if (moderatorSession) {
-    if (!(await verifyModeratorSession(moderatorSession))) {
-      return { ok: false, error: 'Invalid moderator session.' };
-    }
-    auth = { roomId: room.id, code: room.code, role: 'moderator' };
-  } else if (playerToken) {
-    const player = await getPlayerByToken(room.id, playerToken);
-    if (player) {
-      auth = {
-        roomId: room.id,
-        code: room.code,
-        role: 'player',
-        playerId: player.id,
-      };
-    } else {
-      return { ok: false, error: 'Invalid player token.' };
-    }
-  } else if (nonEmptyString(credentials.spectatorToken)) {
-    const spectator = await getSpectatorByToken(room.id, nonEmptyString(credentials.spectatorToken) as string);
+  const inRoom = { roomId: room.id, code: room.code };
+  let auth: SocketAuth;
+  if (read('moderatorSession')) {
+    if (!(await verifyModeratorSession(read('moderatorSession')))) return { ok: false, error: 'Invalid moderator session.' };
+    auth = { ...inRoom, role: 'moderator' };
+  } else if (read('playerToken')) {
+    const player = await getPlayerByToken(room.id, read('playerToken'));
+    if (!player) return { ok: false, error: 'Invalid player token.' };
+    auth = { ...inRoom, role: 'player', playerId: player.id };
+  } else if (read('spectatorToken')) {
+    const spectator = await getSpectatorByToken(room.id, read('spectatorToken'));
     if (!spectator) return { ok: false, error: 'Invalid spectator token.' };
-    auth = {
-      roomId: room.id,
-      code: room.code,
-      role: 'spectator',
-      spectatorId: spectator.id,
-    };
+    auth = { ...inRoom, role: 'spectator', spectatorId: spectator.id };
   } else {
     return { ok: false, error: 'Authentication required.' };
   }
 
   const previous = readSocketAuth(socket);
-  if (previous && previous.roomId !== room.id) {
-    socket.leave(roomChannel(previous.roomId));
-  }
+  if (previous && previous.roomId !== room.id) socket.leave(roomChannel(previous.roomId));
   socket.join(roomChannel(room.id));
   socket.data.auth = auth;
-  return { ok: true, auth, room };
+  return { ok: true, auth };
 }
 
 /** What a view is built from. A `RoomSnapshot` has all of it. */
@@ -122,30 +95,22 @@ export type RoomData = Pick<
   'room' | 'players' | 'state' | 'spectators' | 'ghostMessages' | 'requests' | 'history'
 >;
 
-export async function viewForAuth(
-  auth: SocketAuth,
-  room: RoomRecord,
-  now: number,
-): Promise<ModeratorView | PlayerView | SpectatorView | null> {
-  const moderator = auth.role === 'moderator';
+type RoomView = ModeratorView | PlayerView | SpectatorView;
+
+/** Reads table by table, for sockets. Requests over HTTP use `loadRoomSnapshot`. */
+async function loadRoomData(room: RoomRecord): Promise<RoomData> {
   const [players, state, spectators, requests] = await Promise.all([
     listPlayers(room.id),
     loadGameForRoom(room.id),
-    auth.role === 'player' ? [] : listSpectators(room.id),
-    moderator ? listReconnectRequests(room.id) : [],
+    listSpectators(room.id),
+    listReconnectRequests(room.id),
   ]);
-  const [ghostMessages, history] = await Promise.all([
-    state ? listGhostMessages(state.id) : [],
-    state && moderator ? listSnapshots(state.id) : [],
-  ]);
-  return buildView(auth, { room, players, state, spectators, ghostMessages, requests, history }, now);
+  const [ghostMessages, history] = state ? await Promise.all([listGhostMessages(state.id), listSnapshots(state.id)]) : [[], []];
+  return { room, players, state, spectators, ghostMessages, requests, history };
 }
 
-export function buildView(
-  auth: SocketAuth,
-  data: RoomData,
-  now: number,
-): ModeratorView | PlayerView | SpectatorView | null {
+/** What one person may see of a room, or null if they have no place in it. */
+export function buildView(auth: SocketAuth, data: RoomData, now: number): RoomView | null {
   const view = buildGameView(auth, data, now);
   if (!view) return null;
   const voice = voiceView(auth, data.room, data.state, data.players);
@@ -158,7 +123,7 @@ function buildGameView(
   auth: SocketAuth,
   { room, players: records, state, spectators, requests, history }: RoomData,
   now: number,
-): ModeratorView | PlayerView | SpectatorView | null {
+): RoomView | null {
   if (auth.role === 'moderator') {
     if (!state) return buildLobbyModeratorView(room, records, requests, spectators);
     return buildModeratorView(room, state, records, requests, history.length > 0, now, history, spectators);
@@ -178,90 +143,36 @@ function buildGameView(
 
 export async function sendStateSync(socket: Socket): Promise<boolean> {
   const auth = readSocketAuth(socket);
-  if (!auth) return false;
-  const room = await getRoomById(auth.roomId);
-  if (!room) return false;
-  const view = await viewForAuth(auth, room, Date.now());
+  const room = auth && (await getRoomById(auth.roomId));
+  const view = room && buildView(auth, await loadRoomData(room), Date.now());
   if (!view) return false;
   socket.emit('state.sync', { role: auth.role, view });
   return true;
 }
 
-export async function broadcastRoom(
-  io: Server,
-  roomId: string,
-  exceptSocketId?: string,
-): Promise<void> {
+/** Shows everyone connected by socket how the room looks now. */
+export async function broadcastRoom(io: Server, roomId: string, exceptSocketId?: string): Promise<void> {
   // Over HTTP nobody is listening here: each phone gets the change with its next update.
-  const roomSockets = io.sockets.adapter.rooms.get(roomChannel(roomId));
-  if (!roomSockets || roomSockets.size === 0) return;
-  const room = await getRoomById(roomId);
+  const sockets = socketsInRoom(io, roomId).filter((socket) => socket.id !== exceptSocketId);
+  const room = sockets.length > 0 ? await getRoomById(roomId) : undefined;
   if (!room) return;
-  const records = await listPlayers(roomId);
-  const state = await loadGameForRoom(roomId);
-  const requests = await listReconnectRequests(roomId);
-  const canUndo = state ? await hasSnapshot(state.id) : false;
+  const data = await loadRoomData(room);
   const now = Date.now();
-  let moderatorView: ModeratorView | null = null;
-  let history: Awaited<ReturnType<typeof listSnapshots>> | null = null;
-  const spectators = await listSpectators(roomId);
-  const playerViews = new Map<string, PlayerView | null>();
-
-  for (const socketId of roomSockets) {
-    if (socketId === exceptSocketId) continue;
-    const socket = io.sockets.sockets.get(socketId);
-    if (!socket) continue;
-    const auth = readSocketAuth(socket);
-    if (!auth || auth.roomId !== roomId) continue;
-    if (auth.role === 'moderator') {
-      if (!moderatorView) {
-        if (state) {
-          history ??= await listSnapshots(state.id);
-          moderatorView = buildModeratorView(room, state, records, requests, canUndo, now, history, spectators);
-        } else {
-          moderatorView = buildLobbyModeratorView(room, records, requests, spectators);
-        }
-      }
-      socket.emit('state.sync', { role: 'moderator', view: moderatorView });
-    } else if (auth.role === 'spectator') {
-      if (!state) continue;
-      const spectator = spectators.find((entry) => entry.id === auth.spectatorId);
-      if (!spectator) continue;
-      const view = buildSpectatorView(room, state, records, spectator.roleAccess, now);
-      socket.emit('state.sync', { role: 'spectator', view });
-    } else {
-      const playerId = auth.playerId;
-      if (!playerId) continue;
-      if (!playerViews.has(playerId)) {
-        let view: PlayerView | null = null;
-        if (state) {
-          view = buildPlayerView(room, state, playerId, records, now);
-        } else {
-          const player = records.find((entry) => entry.id === playerId);
-          view = player ? buildLobbyPlayerView(room, player, records) : null;
-        }
-        playerViews.set(playerId, view);
-      }
-      const view = playerViews.get(playerId);
-      if (view) socket.emit('state.sync', { role: 'player', view });
-    }
+  for (const socket of sockets) {
+    const auth = readSocketAuth(socket)!;
+    const view = buildView(auth, data, now);
+    if (view) socket.emit('state.sync', { role: auth.role, view });
   }
 }
 
-export async function broadcastLobbyUpdated(io: Server, roomId: string): Promise<void> {
-  const [room, state, players] = await Promise.all([getRoomById(roomId), loadGameForRoom(roomId), listPlayers(roomId)]);
-  if (!room) return;
-  io.to(roomChannel(roomId)).emit('lobby.updated', {
-    phase: state?.phase ?? 'LOBBY',
-    playerCount: players.length,
-  });
+/** Tells everyone in a room that it is gone, and lets them out. */
+export function closeRoomSockets(io: Server, roomId: string, why: { reason: string; code?: string }): void {
+  io.to(roomChannel(roomId)).emit('room.closed', why);
+  for (const socket of socketsInRoom(io, roomId)) socket.leave(roomChannel(roomId));
 }
 
-export function emitSafe(
-  io: Server,
-  roomId: string,
-  event: string,
-  payload: Record<string, unknown>,
-): void {
-  io.to(roomChannel(roomId)).emit(event, payload);
+export async function closeRoom(io: Server, room: RoomRecord): Promise<void> {
+  closeRoomSockets(io, room.id, { reason: 'moderator_left', code: room.code });
+  await deleteRoom(room.id);
+  await closeVoice(room);
 }

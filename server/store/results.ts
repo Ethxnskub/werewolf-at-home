@@ -1,7 +1,7 @@
 import { all, run } from '../db.js';
 import type { PastGame, PlayerStats, StatsView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
-import { winningPlayerIds } from '../game/helpers.js';
+import { winningPlayerIds } from '../game/win.js';
 import type { GameState } from '../game/types.js';
 import type { Statement } from './common.js';
 

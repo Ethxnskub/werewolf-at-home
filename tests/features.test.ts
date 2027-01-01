@@ -73,7 +73,7 @@ describe('card art', () => {
 describe('special role skills', () => {
   it('lets the ghost whisper a message on later nights after dying on night one', async () => {
     const { beginNight, confirmNight, advanceNightStep } = await import('../server/game/engine');
-    const { submitAction } = await import('../server/game/night');
+    const { submitNightAction } = await import('../server/game/engine');
     const { customGame, rolePlayer, finishToDawn } = await import('./testUtils');
     const state = customGame(['ghost', 'werewolf', 'seer', 'villager', 'villager', 'villager'], { start: 'night1' });
     const ghost = rolePlayer(state, 'ghost');
@@ -88,7 +88,7 @@ describe('special role skills', () => {
     expect(later?.actorIds).toContain(ghost.id);
     expect(later?.legalTargets).toEqual([]);
     state.night!.currentIndex = state.night!.steps.indexOf(later!);
-    expect(submitAction(state, ghost.id, { kind: 'ghost', text: 'trust the baker' }).ok).toBe(true);
+    expect(submitNightAction(state, ghost.id, { kind: 'ghost', text: 'trust the baker' }).ok).toBe(true);
     expect(state.night?.actions[ghost.id]?.text).toBe('trust the baker');
     expect(advanceNightStep).toBeTypeOf('function');
   });
@@ -107,7 +107,7 @@ describe('special role skills', () => {
   });
 
   it('lets the Witch heal and kill in the same night', async () => {
-    const { submitAction } = await import('../server/game/night');
+    const { submitNightAction } = await import('../server/game/engine');
     const { customGame, rolePlayer, setStep, resolveAndConfirm } = await import('./testUtils');
     const state = customGame(['witch', 'werewolf', 'villager', 'villager', 'seer'], { start: 'night2' });
     const witch = rolePlayer(state, 'witch');
@@ -115,9 +115,9 @@ describe('special role skills', () => {
     const victim = rolePlayer(state, 'villager', 0);
     const target = rolePlayer(state, 'seer');
     setStep(state, 'pack');
-    expect(submitAction(state, wolf.id, { kind: 'pack', targetId: victim.id }).ok).toBe(true);
+    expect(submitNightAction(state, wolf.id, { kind: 'pack', targetId: victim.id }).ok).toBe(true);
     setStep(state, 'witch');
-    expect(submitAction(state, witch.id, { kind: 'witch', choice: 'both', targetId: target.id }).ok).toBe(true);
+    expect(submitNightAction(state, witch.id, { kind: 'witch', choice: 'both', targetId: target.id }).ok).toBe(true);
     resolveAndConfirm(state);
     expect(victim.alive).toBe(true);
     expect(target.alive).toBe(false);
@@ -138,7 +138,7 @@ describe('special role skills', () => {
   });
 
   it('does not count the Lone Wolf as a winner while another wolf lives', async () => {
-    const { winningPlayerIds } = await import('../server/game/helpers');
+    const { winningPlayerIds } = await import('../server/game/win');
     const { customGame, rolePlayer } = await import('./testUtils');
     const state = customGame(['lone_wolf', 'werewolf', 'villager', 'villager', 'seer'], { start: 'night1' });
     state.phase = 'ENDED';

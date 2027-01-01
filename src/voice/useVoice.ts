@@ -3,10 +3,10 @@ import type { LocalAudioTrack, Room } from 'livekit-client';
 import { clearSpeakers, reportSpeakers } from './speaking';
 import { openVoice, requestVoiceTicket, type SocketAuth, type VoiceView } from '../api';
 
-export type VoiceStatus = 'idle' | 'connecting' | 'connected' | 'failed';
+type VoiceStatus = 'idle' | 'connecting' | 'connected' | 'failed';
 
 /** Someone connected to voice chat. Who is talking right now is in `speaking.tsx`. */
-export interface VoicePerson {
+interface VoicePerson {
   id: string;
   name: string;
 }

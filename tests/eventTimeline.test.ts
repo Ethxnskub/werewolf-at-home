@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { EventTimeline } from '../src/components/EventTimeline';
-import { groupLogByRound } from '../src/i18n';
+import { groupLogByRound } from '../src/gameLog';
 import type { LogEntry } from '../shared/views';
 
 const names: Record<string, string> = { p1: 'Player 1', p2: 'Player 2' };

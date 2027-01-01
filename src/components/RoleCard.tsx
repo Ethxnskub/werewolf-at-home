@@ -4,7 +4,7 @@ import { roleDefinition } from '../../shared/roles';
 import { pick, teamLabel } from '../i18n';
 import { MoonMark } from './ui';
 
-export const ROLE_CARD_KEYS = new Set([
+const ROLE_CARD_KEYS = new Set([
   'villager',
   'seer',
   'apprentice_seer',

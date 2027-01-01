@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError, checkRoom, createRoom, createRoomSocket, emitAck, errorText, storage, type Language } from '../api';
+import { ApiError, checkRoom, closeRoom, createRoom, errorText, type GameSettings, type Language } from '../api';
+import { useSecondTap } from '../hooks';
 import { phaseWord, pick } from '../i18n';
+import { storage } from '../storage';
 import { Icon } from '../components/ui';
 import { StatsButton } from '../components/StatsDialog';
+import { RoomOptions } from './RoomOptions';
 
 type SavedRoomStatus =
   | { state: 'checking' }
@@ -13,20 +16,13 @@ type SavedRoomStatus =
 
 export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: () => void }) {
   const navigate = useNavigate();
-  const [revealOnDeath, setReveal] = useState(true);
-  const [amuletOn, setAmulet] = useState(false);
+  const [options, setOptions] = useState<GameSettings>({ revealOnDeath: true, amuletOn: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<string[]>(() => storage.listHostCodes());
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const askDelete = useSecondTap<string>(5000);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState<Record<string, SavedRoomStatus>>({});
-
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const timer = window.setTimeout(() => setConfirmDelete(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [confirmDelete]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,47 +74,22 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
     setDeleting(roomCode);
     setError('');
     const moderatorSession = storage.getModeratorToken();
-    if (moderatorSession) {
-      const socket = createRoomSocket({ code: roomCode, moderatorSession });
-      await new Promise<void>((resolve) => {
-        if (socket.connected) {
-          resolve();
-          return;
-        }
-        let settled = false;
-        const done = () => {
-          if (settled) return;
-          settled = true;
-          resolve();
-        };
-        socket.once('connect', done);
-        socket.once('connect_error', done);
-        window.setTimeout(done, 4000);
-      });
-      try {
-        if (socket.connected) await emitAck(socket, 'room.leave', {});
-      } catch {
-        // The room may already be gone; still clear the local entry.
-      }
-      socket.disconnect();
-    }
+    if (moderatorSession) await closeRoom({ code: roomCode, moderatorSession });
     storage.clearHostRoom(roomCode);
     setSaved(storage.listHostCodes());
     setDeleting(null);
-    setConfirmDelete(null);
   };
 
   const create = async () => {
     setBusy(true);
     setError('');
     try {
-      const res = await createRoom({ revealOnDeath, amuletOn });
-      const roomCode = res.code ?? res.roomCode ?? '';
-      storage.saveHostRoom(roomCode);
+      const { code } = await createRoom(options);
+      storage.saveHostRoom(code);
       setSaved(storage.listHostCodes());
-      navigate(`/host/${roomCode}`);
+      navigate(`/host/${code}`);
     } catch (err) {
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+      if (err instanceof ApiError && err.refused) {
         onForbidden?.();
         return;
       }
@@ -129,7 +100,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
   };
 
   return (
-    <main className="home-grid nightwatch-home">
+    <main className="nightwatch-home">
       <section className="nw-hero" aria-labelledby="nw-hero-title">
         <div className="nw-hero-copy">
           <p className="eyebrow nw-eyebrow">{pick(lang, 'Game master console', 'คอนโซลผู้ดำเนินเกม')}</p>
@@ -163,48 +134,12 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               </p>
             </div>
           </div>
-          <div className="settings-group">
-            <label className="switch-row">
-              <span className="switch-copy">
-                <span id="home-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
-                <small>
-                  {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
-                </small>
-              </span>
-              <span className="switch-control">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-labelledby="home-switch-reveal"
-                  checked={revealOnDeath}
-                  onChange={(e) => setReveal(e.target.checked)}
-                />
-                <span className="switch-ui" aria-hidden="true" />
-              </span>
-            </label>
-            <label className="switch-row">
-              <span className="switch-copy">
-                <span id="home-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
-                <small>
-                  {pick(
-                    lang,
-                    'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
-                    'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
-                  )}
-                </small>
-              </span>
-              <span className="switch-control">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-labelledby="home-switch-amulet"
-                  checked={amuletOn}
-                  onChange={(e) => setAmulet(e.target.checked)}
-                />
-                <span className="switch-ui" aria-hidden="true" />
-              </span>
-            </label>
-          </div>
+          <RoomOptions
+            options={options}
+            idPrefix="home-switch"
+            lang={lang}
+            onChange={(change) => setOptions((before) => ({ ...before, ...change }))}
+          />
           <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={create}>
             {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
             {!busy && <Icon name="arrow-right" size={18} className="arrow" />}
@@ -247,28 +182,27 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
                 <li key={roomCode} className="room-item">
                   <button type="button" className="room-row" onClick={() => navigate(`/host/${roomCode}`)}>
                     <span className="room-code">{roomCode}</span>
-                    <span className={`room-meta room-status room-status-${status.state}`}>{meta}</span>
+                    <span className={`room-meta room-status-${status.state}`}>{meta}</span>
                     <Icon name="chevron-right" className="room-arrow" />
                   </button>
                   <button
                     type="button"
                     className={
-                      confirmDelete === roomCode
+                      askDelete.armed === roomCode || deleting === roomCode
                         ? 'btn btn-sm btn-danger room-delete'
                         : 'btn btn-sm btn-ghost btn-icon room-delete'
                     }
                     aria-label={
-                      confirmDelete === roomCode
+                      askDelete.armed === roomCode || deleting === roomCode
                         ? pick(lang, `Confirm delete room ${roomCode}`, `ยืนยันลบห้อง ${roomCode}`)
                         : pick(lang, `Delete room ${roomCode}`, `ลบห้อง ${roomCode}`)
                     }
                     disabled={deleting === roomCode}
                     onClick={() => {
-                      if (confirmDelete === roomCode) void removeRoom(roomCode);
-                      else setConfirmDelete(roomCode);
+                      if (askDelete.press(roomCode)) void removeRoom(roomCode);
                     }}
                   >
-                    {confirmDelete === roomCode ? (
+                    {askDelete.armed === roomCode || deleting === roomCode ? (
                       pick(lang, 'Delete?', 'ลบ?')
                     ) : (
                       <Icon name="trash" />

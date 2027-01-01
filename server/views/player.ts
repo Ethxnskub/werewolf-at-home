@@ -3,33 +3,43 @@ import type {
   NightWaitView,
   PlayerAllyView,
   PlayerDayView,
-  PlayerGameOverView,
-  PlayerListEntryView,
   PlayerNightPromptView,
   PlayerNightResultView,
-  PlayerNominationView,
   PlayerPendingHunterView,
+  PlayerSelfView,
+  PlayerTargetView,
   PlayerView,
 } from '../../shared/views.js';
-import type { GamePlayer, GameState, Phase } from '../game/types.js';
 import {
   canSpeakToday,
   canVoteToday,
-  voterCount,
   currentStep,
   isBanished,
-  isPackMember,
   isSilenced,
   isVampire,
+  isWolf,
+  playerById,
   seatOrder,
-  winningPlayerIds,
+  voterCount,
+  voteWeight,
 } from '../game/helpers.js';
-import { endDayTally } from '../game/engine.js';
-import { gameAwards } from '../game/awards.js';
-import type { PlayerRecord, RoomRecord } from '../store.js';
-import { buildDawnSummary, buildDayDeaths, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
-import { voteWeightFor } from './moderator.js';
+import type { GamePlayer, GameState } from '../game/types.js';
 import { ghostChatAccess } from '../ghostChat.js';
+import type { PlayerRecord, RoomRecord } from '../store.js';
+import { endDayTally } from '../game/engine.js';
+import {
+  apparentRole,
+  buildDawnSummary,
+  buildDayBasics,
+  buildDayDeaths,
+  buildEndVote,
+  buildGameOver,
+  buildGameRoles,
+  buildPlayerList,
+  buildVoteOut,
+  nameLookup,
+  roleNames,
+} from './common.js';
 
 /**
  * Players who are out follow the rest of the game like the moderator does. Not yet
@@ -39,258 +49,159 @@ function knowsAllRoles(state: GameState, self: GamePlayer): boolean {
   return ghostChatAccess(state, self.id) === 'open';
 }
 
-function selfDisplayRole(player: GamePlayer, phase: Phase): string | null {
-  if (phase === 'LOBBY') return null;
-  if (player.role === 'drunk' && !player.flags.drunkRevealed) return 'villager';
-  return player.role;
-}
-
+/** Whom this role knows from the first night on. */
 function buildAllies(state: GameState, self: GamePlayer): PlayerAllyView[] {
-  const role = self.role;
-  const allyIds: string[] = [];
-  if (isPackMember(role) || role === 'minion') {
-    for (const player of state.players) {
-      if (player.id !== self.id && isPackMember(player.role)) allyIds.push(player.id);
-    }
-  } else if (isVampire(role)) {
-    for (const player of state.players) {
-      if (player.id !== self.id && isVampire(player.role)) allyIds.push(player.id);
-    }
-  } else if (role === 'mason') {
-    for (const player of state.players) {
-      if (player.id !== self.id && player.role === 'mason') allyIds.push(player.id);
-    }
-  }
-  const unique = [...new Set(allyIds)];
-  const map = new Map(state.players.map((player) => [player.id, player]));
-  return unique
-    .map((id) => map.get(id))
-    .filter((player): player is GamePlayer => Boolean(player))
-    .sort((a, b) => a.seatNo - b.seatNo)
-    .map((player) => {
-      const names = roleDisplay(player.role);
-      return {
-        id: player.id,
-        name: player.name,
-        roleKey: player.role,
-        roleNameEn: names.en,
-        roleNameTh: names.th,
-      };
-    });
-}
-
-function buildPlayerNightWait(state: GameState, self: GamePlayer): NightWaitView | null {
-  if (state.phase !== 'NIGHT' || !state.night) return null;
-  const step = currentStep(state.night);
-  if (!step) return null;
-  if (step.actorIds.includes(self.id)) return null;
-  if (self.role === 'ghost' && step.kind === 'ghost') return null;
-  return {
-    labelEn: step.labelEn,
-    labelTh: step.labelTh,
-    scriptEn: step.scriptEn,
-    scriptTh: step.scriptTh,
+  const isAlly = (role: string): boolean => {
+    if (isWolf(self.role) || self.role === 'minion') return isWolf(role);
+    if (isVampire(self.role)) return isVampire(role);
+    return self.role === 'mason' && role === 'mason';
   };
+  return seatOrder(state)
+    .filter((player) => player.id !== self.id && isAlly(player.role))
+    .map(({ id, name, role }) => ({ id, name, ...roleNames(role) }));
 }
 
-function buildPlayerNightPrompt(
-  state: GameState,
-  self: GamePlayer,
-): PlayerNightPromptView | null {
-  if (state.phase !== 'NIGHT' || !state.night) return null;
-  const step = currentStep(state.night);
-  if (!step) return null;
-  const isGhost = self.role === 'ghost';
-  const isActor = step.actorIds.includes(self.id);
-  if (!isActor && !(isGhost && step.kind === 'ghost')) return null;
-  const playerMap = new Map(state.players.map((player) => [player.id, player]));
-  const legalTargets = step.legalTargets
-    .map((id) => playerMap.get(id))
-    .filter((player): player is GamePlayer => Boolean(player))
-    .map((player) => ({ id: player.id, name: player.name, seatNo: player.seatNo }));
-  const action = state.night.actions[self.id];
-  const showPackTargets = step.kind === 'witch' || step.kind === 'magician';
-  const packTargets = showPackTargets
-    ? state.night.packTargets
-        .map((id) => playerMap.get(id))
-        .filter((player): player is GamePlayer => Boolean(player))
-        .map((player) => ({ id: player.id, name: player.name }))
-    : [];
+const asTarget = ({ id, name, seatNo }: GamePlayer): PlayerTargetView => ({ id, name, seatNo });
+
+/** The step that is open now, as the player who is called sees it, or the one others wait for. */
+function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNightPromptView | null; nightWait: NightWaitView | null } {
+  const { night } = state;
+  const step = state.phase === 'NIGHT' ? currentStep(night) : null;
+  if (!night || !step) return { nightPrompt: null, nightWait: null };
+  const { kind, labelEn, labelTh, scriptEn, scriptTh } = step;
+  const text = { labelEn, labelTh, scriptEn, scriptTh };
+  const called = step.actorIds.includes(self.id) || (self.role === 'ghost' && kind === 'ghost');
+  if (!called) return { nightPrompt: null, nightWait: text };
+
+  const { flags } = self;
+  const players = (ids: string[]) => ids.flatMap((id) => playerById(state, id) ?? []);
+  const action = night.actions[self.id];
+  const [healUsed, killUsed] =
+    kind === 'witch'
+      ? [flags.witchHealUsed, flags.witchKillUsed]
+      : kind === 'magician'
+        ? [flags.magicianHealUsed, flags.magicianKillUsed]
+        : [true, true];
   return {
-    stepId: step.id,
-    kind: step.kind,
-    labelEn: step.labelEn,
-    labelTh: step.labelTh,
-    scriptEn: step.scriptEn,
-    scriptTh: step.scriptTh,
-    legalTargets,
-    pickCount: step.meta?.pickCount ?? 1,
-    identify: Boolean(step.meta?.identify),
-    packDouble: Boolean(step.meta?.packDouble),
-    alphaCanConvert: Boolean(step.meta?.alphaCanConvert),
-    packBlocked: Boolean(step.meta?.packBlocked),
-    optional: Boolean(step.optional),
-    submitted: Boolean(action),
-    submittedChoice: action?.choice ?? null,
-    packTargets,
-    canHeal:
-      (step.kind === 'witch' && !self.flags.witchHealUsed) ||
-      (step.kind === 'magician' && !self.flags.magicianHealUsed),
-    canKill:
-      (step.kind === 'witch' && !self.flags.witchKillUsed) ||
-      (step.kind === 'magician' && !self.flags.magicianKillUsed),
+    nightWait: null,
+    nightPrompt: {
+      ...text,
+      stepId: step.id,
+      kind,
+      legalTargets: players(step.legalTargets).map(asTarget),
+      pickCount: step.meta?.pickCount ?? 1,
+      identify: Boolean(step.meta?.identify),
+      packDouble: Boolean(step.meta?.packDouble),
+      alphaCanConvert: Boolean(step.meta?.alphaCanConvert),
+      packBlocked: Boolean(step.meta?.packBlocked),
+      optional: step.optional,
+      submitted: Boolean(action),
+      submittedChoice: action?.choice ?? null,
+      // Only whoever can save the victims learns who they are.
+      packTargets: kind === 'witch' || kind === 'magician' ? players(night.packTargets).map(({ id, name }) => ({ id, name })) : [],
+      canHeal: !healUsed,
+      canKill: !killUsed,
+    },
   };
 }
 
 function buildNightResult(state: GameState, self: GamePlayer): PlayerNightResultView | null {
   const resolved = state.night?.resolved;
-  const liveEntry = state.night?.privateResults?.[self.id];
-  const inspected = resolved
-    ? resolved.inspected.filter((entry) => entry.actorId === self.id)
-    : liveEntry
-      ? [liveEntry]
-      : [];
+  const live = state.night?.privateResults?.[self.id];
+  const inspected = resolved ? resolved.inspected.filter((entry) => entry.actorId === self.id) : live ? [live] : [];
   if (inspected.length === 0) return null;
-  const playerMap = new Map(state.players.map((player) => [player.id, player]));
+  const nameOf = nameLookup(state);
   return {
     round: state.round,
     live: !resolved,
-    inspected: inspected.map((entry) => ({
-      targetId: entry.targetId,
-      targetName: entry.targetId.includes(',')
-        ? entry.targetId
-            .split(',')
-            .map((id) => playerMap.get(id)?.name ?? 'Unknown')
-            .join(' & ')
-        : playerMap.get(entry.targetId)?.name ?? 'Unknown',
-      resultEn: entry.resultEn,
-      resultTh: entry.resultTh,
-      tone: entry.tone,
+    inspected: inspected.map(({ targetId, resultEn, resultTh, tone }) => ({
+      targetId,
+      // Two players are compared as one target, "id,id".
+      targetName: targetId.split(',').map(nameOf).join(' & '),
+      resultEn,
+      resultTh,
+      tone,
     })),
   };
 }
 
-function buildPlayerDay(state: GameState, self: GamePlayer, now: number): PlayerDayView | null {
-  const day = state.day;
+function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayView | null {
+  const { day, phase } = state;
   if (!day) return null;
-  const playerMap = new Map(state.players.map((player) => [player.id, player]));
-  const nomination = day.nomination;
+  const { nomination } = day;
+  const nameOf = nameLookup(state);
+  const person = (id: string) => ({ id, name: nameOf(id) });
   const canSpeak = canSpeakToday(state, self);
   const canVote = canVoteToday(state, self);
-  const votingOpen =
-    state.phase === 'VOTING' && nomination?.status === 'voting';
-  const canVoteLive = votingOpen && canVote && self.role !== 'idiot';
-  const canVoteDie = votingOpen && canVote && self.role !== 'pacifist';
-  const eligibleCount = voterCount(state);
-  let nominationView: PlayerNominationView | null = null;
-  if (nomination) {
-    const nominee = playerMap.get(nomination.nomineeId);
-    const nominator = playerMap.get(nomination.nominatorId);
-    const seconder = nomination.seconderId ? playerMap.get(nomination.seconderId) : undefined;
-    nominationView = {
+  const voting = phase === 'VOTING' && nomination?.status === 'voting' && canVote;
+  return {
+    ...buildDayBasics(state, day, now),
+    endVote: {
+      ...buildEndVote(state),
+      mine: endDayTally(state).voterIds.includes(self.id),
+      open: phase === 'DAY' && !nomination && canVote,
+    },
+    canSpeak,
+    canVote,
+    canNominate: phase === 'DAY' && canSpeak && !nomination,
+    canSecond:
+      phase === 'DAY' &&
+      canSpeak &&
+      nomination?.status === 'nominated' &&
+      self.id !== nomination.nominatorId &&
+      self.id !== nomination.nomineeId,
+    canVoteLive: voting && self.role !== 'idiot',
+    canVoteDie: voting && self.role !== 'pacifist',
+    silenced: isSilenced(state, self),
+    banished: isBanished(state, self),
+    nomination: nomination && {
       id: nomination.id,
-      nominee: { id: nomination.nomineeId, name: nominee?.name ?? 'Unknown' },
-      nominator: { id: nomination.nominatorId, name: nominator?.name ?? 'Unknown' },
-      seconder: seconder
-        ? { id: seconder.id, name: seconder.name }
-        : nomination.seconderId
-          ? { id: nomination.seconderId, name: 'Unknown' }
-          : null,
+      nominee: person(nomination.nomineeId),
+      nominator: person(nomination.nominatorId),
+      seconder: nomination.seconderId ? person(nomination.seconderId) : null,
       status: nomination.status,
       myVote: nomination.votes[self.id] ?? null,
       votesCast: Object.keys(nomination.votes).length,
-      eligibleCount,
-      myWeight: voteWeightFor(self),
-    };
-  }
-  const canNominate =
-    state.phase === 'DAY' && canSpeak && !nomination && self.alive;
-  const canSecond =
-    state.phase === 'DAY' &&
-    Boolean(nomination) &&
-    nomination?.status === 'nominated' &&
-    canSpeak &&
-    self.id !== nomination?.nominatorId &&
-    self.id !== nomination?.nomineeId;
-  const { voterIds, needed } = endDayTally(state);
-  return {
-    endVote: {
-      votes: voterIds.length,
-      needed,
-      mine: voterIds.includes(self.id),
-      open: state.phase === 'DAY' && !nomination && canVote,
+      eligibleCount: voterCount(state),
+      myWeight: voteWeight(self),
     },
-    timerEndsAt: day.timerEndsAt,
-    remainingMs: remainingForDay(day, now),
-    timerTotalMs: timerTotalForDay(state, day),
-    paused: day.paused,
-    canSpeak,
-    canVote,
-    canNominate,
-    canSecond,
-    canVoteLive,
-    canVoteDie,
-    silenced: isSilenced(state, self),
-    banished: isBanished(state, self),
-    nomination: nominationView,
     nominationDeadline: day.nominationDeadline ?? null,
-    voteDeadline: day.voteDeadline,
-    doubleElimination: day.doubleElimination,
-    lastVoteResult: day.lastVoteResult,
   };
 }
 
-function buildPendingHunterShot(
-  state: GameState,
-  self: GamePlayer,
-): PlayerPendingHunterView | null {
+function buildHunterShot(state: GameState, self: GamePlayer): PlayerPendingHunterView | null {
   const pending = state.pendingHunterShot;
-  if (!pending) return null;
-  const legalTargets = seatOrder(state)
-    .filter((player) => player.alive && player.id !== pending.hunterId)
-    .map((player) => ({ id: player.id, name: player.name, seatNo: player.seatNo }));
+  return (
+    pending && {
+      canShoot: pending.hunterId === self.id,
+      legalTargets: seatOrder(state)
+        .filter((player) => player.alive && player.id !== pending.hunterId)
+        .map(asTarget),
+    }
+  );
+}
+
+function buildSelf(state: GameState, self: GamePlayer, roleKey: string): PlayerSelfView {
+  const role = roleDefinition(roleKey);
+  const { id, name, seatNo, alive, ready } = self;
   return {
-    canShoot: pending.hunterId === self.id,
-    legalTargets,
+    id,
+    name,
+    seatNo,
+    alive,
+    ready,
+    ...roleNames(roleKey),
+    team: role?.team ?? null,
+    descriptionEn: role?.descriptionEn ?? null,
+    descriptionTh: role?.descriptionTh ?? null,
+    isSilenced: isSilenced(state, self),
+    isBanished: isBanished(state, self),
+    voteWeight: voteWeight(self),
   };
 }
 
-export function buildGameOver(state: GameState): PlayerGameOverView | null {
-  if (state.phase !== 'ENDED') return null;
-  return {
-    winner: state.winner,
-    winners: [...state.winners],
-    winnerPlayerIds: winningPlayerIds(state),
-    endedReasonEn: state.endedReason,
-    endedReasonTh: state.endedReasonTh,
-    awards: gameAwards(state),
-    allRoles: seatOrder(state).map((player) => {
-      const names = roleDisplay(player.role);
-      return {
-        id: player.id,
-        name: player.name,
-        seatNo: player.seatNo,
-        alive: player.alive,
-        roleKey: player.role,
-        roleNameEn: names.en,
-        roleNameTh: names.th,
-      };
-    }),
-    log: state.log.map((entry) => ({
-      id: entry.id,
-      at: entry.at,
-      type: entry.type,
-      detail: { ...entry.detail },
-    })),
-  };
-}
-
-export function buildLobbyPlayerView(
-  room: RoomRecord,
-  player: PlayerRecord,
-  records: PlayerRecord[],
-): PlayerView {
-  const ordered = [...records].sort((a, b) => a.seatNo - b.seatNo);
+export function buildLobbyPlayerView(room: RoomRecord, self: PlayerRecord, records: PlayerRecord[]): PlayerView {
+  const { id, name, seatNo } = self;
   return {
     role: 'player',
     roomCode: room.code,
@@ -299,9 +210,9 @@ export function buildLobbyPlayerView(
     settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn },
     gameRoles: [],
     you: {
-      id: player.id,
-      name: player.name,
-      seatNo: player.seatNo,
+      id,
+      name,
+      seatNo,
       alive: true,
       ready: false,
       roleKey: null,
@@ -314,14 +225,16 @@ export function buildLobbyPlayerView(
       isBanished: false,
       voteWeight: 1,
     },
-    players: ordered.map((entry) => ({
-      id: entry.id,
-      name: entry.name,
-      seatNo: entry.seatNo,
-      connected: entry.connected,
-      avatar: entry.avatar,
-      alive: true,
-    })),
+    players: [...records]
+      .sort((a, b) => a.seatNo - b.seatNo)
+      .map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        seatNo: entry.seatNo,
+        connected: entry.connected,
+        avatar: entry.avatar,
+        alive: true,
+      })),
     allies: [],
     dawn: null,
     nightWait: null,
@@ -341,35 +254,11 @@ export function buildPlayerView(
   state: GameState,
   playerId: string,
   records: PlayerRecord[],
-  now: number = Date.now(),
+  now = Date.now(),
 ): PlayerView | null {
-  const self = state.players.find((player) => player.id === playerId);
+  const self = playerById(state, playerId);
   if (!self) return null;
-  const recordMap = new Map(records.map((record) => [record.id, record]));
   const seesAllRoles = knowsAllRoles(state, self);
-  const displayKey = seesAllRoles ? self.role : selfDisplayRole(self, state.phase);
-  const def = displayKey ? roleDefinition(displayKey) : undefined;
-  const revealOnDeath = state.settings.revealOnDeath;
-  const players: PlayerListEntryView[] = seatOrder(state).map((player) => {
-    const record = recordMap.get(player.id);
-    const entry: PlayerListEntryView = {
-      id: player.id,
-      name: player.name,
-      seatNo: player.seatNo,
-      connected: record?.connected ?? player.connected,
-      avatar: record?.avatar ?? null,
-      alive: player.alive,
-    };
-    if (seesAllRoles || state.phase === 'ENDED' || (revealOnDeath && !player.alive)) {
-      let roleKey = player.role;
-      if (!seesAllRoles && player.role === 'drunk' && !player.flags.drunkRevealed) roleKey = 'villager';
-      const names = roleDisplay(roleKey);
-      entry.roleKey = roleKey;
-      entry.roleNameEn = names.en;
-      entry.roleNameTh = names.th;
-    }
-    return entry;
-  });
   return {
     role: 'player',
     roomCode: room.code,
@@ -377,30 +266,14 @@ export function buildPlayerView(
     round: state.round,
     settings: { ...state.settings },
     gameRoles: buildGameRoles(state.roleCounts),
-    you: {
-      id: self.id,
-      name: self.name,
-      seatNo: self.seatNo,
-      alive: self.alive,
-      ready: self.ready,
-      roleKey: displayKey,
-      roleNameEn: displayKey ? roleDisplay(displayKey).en : null,
-      roleNameTh: displayKey ? roleDisplay(displayKey).th : null,
-      team: def?.team ?? null,
-      descriptionEn: def?.descriptionEn ?? null,
-      descriptionTh: def?.descriptionTh ?? null,
-      isSilenced: isSilenced(state, self),
-      isBanished: isBanished(state, self),
-      voteWeight: voteWeightFor(self),
-    },
-    players,
+    you: buildSelf(state, self, seesAllRoles ? self.role : apparentRole(self)),
+    players: buildPlayerList(state, records, seesAllRoles),
     allies: buildAllies(state, self),
     dawn: buildDawnSummary(state),
-    nightWait: buildPlayerNightWait(state, self),
-    nightPrompt: buildPlayerNightPrompt(state, self),
+    ...buildNight(state, self),
     nightResult: buildNightResult(state, self),
-    day: buildPlayerDay(state, self, now),
-    pendingHunterShot: buildPendingHunterShot(state, self),
+    day: buildDay(state, self, now),
+    pendingHunterShot: buildHunterShot(state, self),
     voteOut: buildVoteOut(state, seesAllRoles),
     dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),

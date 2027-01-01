@@ -1,0 +1,175 @@
+/* Talking: voice, and the chat for those who are out. */
+
+/* ---------- Voice chat ---------- */
+
+/* One row on every screen, and for the moderator a mute for each player. */
+.voice-dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.pl-main .voice-dock {
+  margin-bottom: 0;
+}
+
+.voice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.voice-icon {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.voice-dock[data-live] .voice-icon {
+  color: var(--ok);
+}
+
+.voice-copy {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.voice-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voice-person {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  max-width: 100%;
+  min-height: 36px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  animation: pop-in 280ms var(--ease) backwards;
+  transition: border-color 160ms var(--ease);
+}
+
+.voice-person:has(> .btn) {
+  padding-right: 0;
+}
+
+.voice-person-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- Ghost chat ---------- */
+
+.ghost-chat .panel-head {
+  margin: 0;
+  padding-bottom: 6px;
+}
+
+.ghost-chat > p {
+  margin: 0;
+}
+
+.ghost-chat .panel-head .icon {
+  color: var(--muted);
+}
+
+.ghost-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 280px;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.ghost-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  max-width: 85%;
+}
+
+.ghost-message[data-mine] {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+
+.ghost-text {
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-3);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ghost-message[data-mine] .ghost-text {
+  border-radius: 14px 14px 4px;
+  background: var(--accent-soft);
+  color: var(--heading);
+}
+
+.ghost-chat > .ghost-empty {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.ghost-form {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: 14px;
+}
+
+.ghost-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .host-grid[data-tab='game'] > .col > :is(.event-log, .ghost-chat) {
+    display: none !important;
+  }
+}

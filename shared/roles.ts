@@ -1,6 +1,6 @@
-export type RoleTeam = 'village' | 'wolf' | 'vampire' | 'solo';
+type RoleTeam = 'village' | 'wolf' | 'vampire' | 'solo';
 
-export type WakeRule =
+type WakeRule =
   | 'never'
   | 'first_night'
   | 'later_nights'
@@ -70,7 +70,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
   { key: 'alpha_wolf', en: 'Alpha Wolf', th: 'มนุษย์หมาป่าจ่าฝูง', team: 'wolf', wake: 'later_nights', value: -9, maxCount: 1, descriptionEn: 'Once, on the night after a Werewolf dies by day, turn the pack’s target into a Werewolf.', descriptionTh: 'หนึ่งครั้ง ในคืนหลังมนุษย์หมาป่าถูกโหวตตาย เปลี่ยนเหยื่อของฝูงให้เป็นมนุษย์หมาป่า' }
 ];
 
-export const ROLE_MAP = new Map(ROLE_DEFINITIONS.map((role) => [role.key, role]));
+const ROLE_MAP = new Map(ROLE_DEFINITIONS.map((role) => [role.key, role]));
 
 export function roleDefinition(key: string): RoleDefinition | undefined {
   return ROLE_MAP.get(key);

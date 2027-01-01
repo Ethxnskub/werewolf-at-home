@@ -4,6 +4,7 @@ import type { DawnSummaryView, PlayerListEntryView } from '../../shared/views';
 import type { Language, PlayerView } from '../api';
 import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
+import { bySeat, roleNameOf } from '../players';
 import { TalkRing } from '../voice/speaking';
 
 /** Everyone in the village, with the roles this person may know. */
@@ -25,13 +26,11 @@ export function VillageRoster({
   const players = useMemo(() => {
     // At dawn the deaths are announced before the moderator confirms them.
     const fallen = new Map(phase === 'DAWN_REVIEW' ? (dawn?.deaths ?? []).map((death) => [death.id, death] as const) : []);
-    return seated
-      .map((player) => (fallen.has(player.id) ? { ...player, ...fallen.get(player.id), alive: false } : player))
-      .sort((a, b) => a.seatNo - b.seatNo);
+    return bySeat(seated.map((player) => (fallen.has(player.id) ? { ...player, ...fallen.get(player.id), alive: false } : player)));
   }, [seated, phase, dawn]);
   const alive = players.filter((player) => player.alive).length;
   return (
-    <section className="pl-card village-roster" aria-label={pick(lang, 'Players in the village', 'ผู้เล่นในหมู่บ้าน')}>
+    <section className="pl-card" aria-label={pick(lang, 'Players in the village', 'ผู้เล่นในหมู่บ้าน')}>
       <div className="village-roster-head">
         <h3>{pick(lang, 'The village', 'หมู่บ้าน')}</h3>
         <span className="muted small tabular">
@@ -41,7 +40,7 @@ export function VillageRoster({
       {children}
       <ul className="seat-grid">
         {players.map((player) => {
-          const role = lang === 'th' ? player.roleNameTh ?? player.roleNameEn : player.roleNameEn;
+          const role = roleNameOf(player, lang);
           const you = player.id === youId;
           return (
             <li key={player.id} className="seat-tile" data-you={you || undefined} data-dead={!player.alive || undefined}>

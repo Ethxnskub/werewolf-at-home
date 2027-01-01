@@ -1,0 +1,124 @@
+import type { Language, StoredSession } from './api';
+
+const LANG_KEY = 'moonlit.lang';
+const SOUND_KEY = 'moonlit.sound';
+const RELOAD_KEY = 'moonlit.reloaded';
+const PICTURE_KEY = 'moonlit.picture';
+const HOST_PREFIX = 'moonlit.host.';
+const PLAYER_PREFIX = 'moonlit.player.';
+const SPECTATOR_PREFIX = 'moonlit.spectator.';
+const MODERATOR_ACCESS_KEY = 'moonlit.moderator.access';
+
+function safeGet(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSet(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function safeRemove(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function listCodes(prefix: string): string[] {
+  const codes: string[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(prefix)) codes.push(key.slice(prefix.length));
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return codes;
+}
+
+/** Undefined fields or broken text count as no session. */
+function readSession(key: string): StoredSession | null {
+  try {
+    const { playerId, token } = JSON.parse(safeGet(key) ?? '{}') as Partial<StoredSession>;
+    return typeof token === 'string' && typeof playerId === 'string' ? { playerId, token } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Everything this app remembers on a device. Works without storage, it just forgets. */
+export const storage = {
+  /** True at most once a minute, so a page that cannot load its files does not reload for ever. */
+  claimReload(): boolean {
+    const now = Date.now();
+    if (now - Number(safeGet(RELOAD_KEY) ?? 0) < 60_000) return false;
+    safeSet(RELOAD_KEY, String(now));
+    return true;
+  },
+  getLang(): Language {
+    return safeGet(LANG_KEY) === 'th' ? 'th' : 'en';
+  },
+  setLang(lang: Language): void {
+    safeSet(LANG_KEY, lang);
+    document.documentElement.lang = lang;
+  },
+  /** The player's picture, kept on this device for the next room. */
+  getPicture(): string | null {
+    return safeGet(PICTURE_KEY);
+  },
+  setPicture(picture: string | null): void {
+    if (picture) safeSet(PICTURE_KEY, picture);
+    else safeRemove(PICTURE_KEY);
+  },
+  getSound(): boolean {
+    return safeGet(SOUND_KEY) !== 'off';
+  },
+  setSound(on: boolean): void {
+    safeSet(SOUND_KEY, on ? 'on' : 'off');
+  },
+  getModeratorToken(): string | null {
+    const token = safeGet(MODERATOR_ACCESS_KEY);
+    if (!token || token === '1') return null;
+    return token;
+  },
+  unlockModerator(token: string): void {
+    safeSet(MODERATOR_ACCESS_KEY, token);
+  },
+  lockModerator(): void {
+    safeRemove(MODERATOR_ACCESS_KEY);
+  },
+  saveHostRoom(code: string): void {
+    safeSet(`${HOST_PREFIX}${code}`, '1');
+  },
+  markHostRoomEnded(code: string): void {
+    safeSet(`${HOST_PREFIX}${code}`, 'ended');
+  },
+  isHostRoomEnded(code: string): boolean {
+    return safeGet(`${HOST_PREFIX}${code}`) === 'ended';
+  },
+  clearHostRoom(code: string): void {
+    safeRemove(`${HOST_PREFIX}${code}`);
+  },
+  getPlayerSession: (code: string) => readSession(PLAYER_PREFIX + code),
+  savePlayerSession: (code: string, session: StoredSession) => safeSet(PLAYER_PREFIX + code, JSON.stringify(session)),
+  clearPlayerSession: (code: string) => safeRemove(PLAYER_PREFIX + code),
+  getSpectatorSession: (code: string) => readSession(SPECTATOR_PREFIX + code),
+  saveSpectatorSession: (code: string, session: StoredSession) => safeSet(SPECTATOR_PREFIX + code, JSON.stringify(session)),
+  clearSpectatorSession: (code: string) => safeRemove(SPECTATOR_PREFIX + code),
+  listHostCodes(): string[] {
+    return listCodes(HOST_PREFIX).filter((code) => Boolean(safeGet(`${HOST_PREFIX}${code}`)));
+  },
+  listPlayerCodes(): string[] {
+    return listCodes(PLAYER_PREFIX).filter((code) => Boolean(storage.getPlayerSession(code)));
+  }
+};

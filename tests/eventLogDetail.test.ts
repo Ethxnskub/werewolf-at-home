@@ -10,7 +10,7 @@ import {
 import type { GameState } from '../server/game/types';
 import { buildModeratorView, buildPlayerView, buildSpectatorView } from '../server/views';
 import type { RoomRecord } from '../server/store/common';
-import { logEntryText } from '../src/i18n';
+import { logEntryText } from '../src/gameLog';
 import { ROLE_DEFINITIONS } from '../shared/roles';
 import { customGame, resolveAndConfirm, rolePlayer, setStep } from './testUtils';
 

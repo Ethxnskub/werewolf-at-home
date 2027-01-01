@@ -3,6 +3,7 @@ import { GHOST_MESSAGE_LENGTH } from '../../shared/constants';
 import type { GhostChatView, Language } from '../api';
 import { pick } from '../i18n';
 import { Icon } from './ui';
+import type { Send } from '../room/useSend';
 
 function closedText(access: 'letters' | 'shot', lang: Language): string {
   return access === 'letters'
@@ -21,7 +22,7 @@ export function GhostChat({
   chat: GhostChatView | null | undefined;
   lang: Language;
   youId?: string;
-  send?: (event: string, payload?: unknown) => Promise<boolean>;
+  send?: Send;
   /** False while a phone tab hides the chat; it scrolls to the newest message when it returns. */
   shown?: boolean;
 }) {

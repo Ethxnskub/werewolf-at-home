@@ -1,7 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import type { SocketAuth } from './realtime.js';
 
-export interface CapturedEvent {
+interface CapturedEvent {
   event: string;
   payload: unknown;
 }
@@ -20,7 +20,6 @@ export function createPollCapture(): PollCapture {
   const io = {
     sockets: {
       sockets: new Map(),
-      adapter: { rooms: new Map() },
     },
     to: (_channel: string) => ({ emit: record }),
   } as unknown as Server;

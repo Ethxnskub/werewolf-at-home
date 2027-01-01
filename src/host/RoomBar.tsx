@@ -1,0 +1,109 @@
+import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { Language, ModeratorView } from '../api';
+import { Icon } from '../components/ui';
+import { pick } from '../i18n';
+import { PhaseTrack } from './PhaseTrack';
+
+function Bar({ children, lang, actions, track }: { children: ReactNode; lang: Language; actions?: ReactNode; track?: ReactNode }) {
+  const navigate = useNavigate();
+  return (
+    <div className="room-bar">
+      <div className="room-bar-main">{children}</div>
+      {track}
+      <div className="room-bar-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          title={pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
+          onClick={() => navigate('/host')}
+        >
+          <Icon name="arrow-left" size={16} />
+          <span className="room-bar-back">{pick(lang, 'Dashboard', 'แดชบอร์ด')}</span>
+        </button>
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+/** Until the room has answered: its code, and the way back. */
+export function WaitingRoomBar({ code, lang }: { code: string; lang: Language }) {
+  return (
+    <Bar lang={lang}>
+      <div className="room-code-block">
+        <span className="room-code-label">{pick(lang, 'Room code', 'รหัสห้อง')}</span>
+        <span className="room-code-value">{code}</span>
+      </div>
+    </Bar>
+  );
+}
+
+/** Always on top of the console: the code, where the game is, and the big steps back or out. */
+export function RoomBar({
+  view: { roomCode: code, phase, round },
+  lang,
+  askingToLeave,
+  onInvite,
+  onUndo,
+  onLeave
+}: {
+  view: ModeratorView;
+  lang: Language;
+  askingToLeave: boolean;
+  onInvite: () => void;
+  /** Missing when there is nothing to undo. */
+  onUndo?: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <Bar
+      lang={lang}
+      track={<PhaseTrack phase={phase} round={round} lang={lang} />}
+      actions={
+        <>
+          {onUndo && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              title={pick(lang, 'Go back one step, on every screen', 'ย้อนกลับหนึ่งขั้นตอนในทุกหน้าจอ')}
+              onClick={onUndo}
+            >
+              <Icon name="undo" size={16} />
+              <span className="room-bar-back">{pick(lang, 'Undo', 'ย้อนกลับ')}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className={askingToLeave ? 'btn btn-danger' : 'btn btn-ghost'}
+            title={pick(lang, 'Leave room', 'ออกจากห้อง')}
+            onClick={onLeave}
+          >
+            {askingToLeave ? (
+              pick(lang, 'Confirm?', 'ยืนยัน?')
+            ) : (
+              <>
+                <Icon name="leave" size={16} />
+                <span className="room-bar-back">{pick(lang, 'Leave room', 'ออกจากห้อง')}</span>
+              </>
+            )}
+          </button>
+        </>
+      }
+    >
+      <button
+        type="button"
+        className="room-code-block room-code-button"
+        aria-haspopup="dialog"
+        title={pick(lang, 'Show the invite', 'แสดงคำเชิญ')}
+        onClick={onInvite}
+      >
+        <span className="room-code-label">{pick(lang, 'Room code', 'รหัสห้อง')}</span>
+        <span className="room-code-value">
+          {code}
+          <Icon name="qr" size={18} />
+        </span>
+      </button>
+    </Bar>
+  );
+}

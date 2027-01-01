@@ -1,5 +1,7 @@
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
+import type { Send } from '../room/useSend';
+import { Panel } from './Panel';
 
 type Spectators = ModeratorView['spectators'];
 
@@ -15,17 +17,13 @@ export function SpectatorsPanel({
 }: {
   spectators: Spectators;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const watching = spectators.filter((s) => s.connected);
   if (watching.length === 0) return null;
   const decide = (spectatorId: string, approve: boolean) => void send('spectator.decide', { spectatorId, approve });
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>{pick(lang, 'Spectators', 'ผู้ชม')}</h2>
-        <span className={`pill ${spectatorsWaiting(watching) ? 'pill-warn' : ''}`}>{watching.length}</span>
-      </div>
+    <Panel title={pick(lang, 'Spectators', 'ผู้ชม')} badge={<span className="pill">{watching.length}</span>}>
       {spectatorsWaiting(watching) && (
         <p className="small muted">
           {pick(
@@ -64,6 +62,6 @@ export function SpectatorsPanel({
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

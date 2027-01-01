@@ -1,39 +1,25 @@
 import { randomUUID } from 'node:crypto';
 import { timerMs } from '../../shared/timers.js';
-import type { GamePlayer, GameState, VoteResult } from './types.js';
-import {
-  addLog,
-  announceDayDeath,
-  canSpeakToday,
-  canVoteToday,
-  isBanished,
-  playerById,
-} from './helpers.js';
-import {
-  applyDeaths,
-  beginNight,
-  checkWinAndEnd,
-  makeDayState,
-} from './engine.js';
+import type { DayState, GamePlayer, GameState, VoteResult } from './types.js';
+import { announceDayDeath, applyDeaths, type DeathOutcome } from './deaths.js';
+import { addLog, canSpeakToday, canVoteToday, isBanished, playerById, voteWeight } from './helpers.js';
+import { DONE, refuse, type Outcome } from './outcome.js';
+import { beginNight, checkWinAndEnd, makeDayState } from './phases.js';
 
-export function eligibleVoters(state: GameState): GamePlayer[] {
+function eligibleVoters(state: GameState): GamePlayer[] {
   return state.players.filter((player) => canVoteToday(state, player));
 }
 
-export function voteWeight(player: GamePlayer): number {
-  return player.role === 'mayor' ? 2 : 1;
-}
-
-export function nominate(state: GameState, actorId: string, nomineeId: string): { ok: boolean; error?: string } {
-  if (state.phase !== 'DAY' || !state.day) return { ok: false, error: 'Nominations only happen during the day.' };
-  if (state.day.nomination) return { ok: false, error: 'A nomination is already open.' };
+export function nominate(state: GameState, actorId: string, nomineeId: string): Outcome {
+  if (state.phase !== 'DAY' || !state.day) return refuse('Nominations only happen during the day.');
+  if (state.day.nomination) return refuse('A nomination is already open.');
   const actor = playerById(state, actorId);
   const nominee = playerById(state, nomineeId);
-  if (!actor || !nominee) return { ok: false, error: 'Unknown player.' };
-  if (!canSpeakToday(state, actor)) return { ok: false, error: 'You cannot nominate right now.' };
-  if (!nominee.alive) return { ok: false, error: 'That player is already out.' };
-  if (isBanished(state, nominee)) return { ok: false, error: 'That player is away today.' };
-  if (actor.id === nominee.id) return { ok: false, error: 'You cannot nominate yourself.' };
+  if (!actor || !nominee) return refuse('Unknown player.');
+  if (!canSpeakToday(state, actor)) return refuse('You cannot nominate right now.');
+  if (!nominee.alive) return refuse('That player is already out.');
+  if (isBanished(state, nominee)) return refuse('That player is away today.');
+  if (actor.id === nominee.id) return refuse('You cannot nominate yourself.');
   state.day.nomination = {
     id: randomUUID(),
     nomineeId,
@@ -46,7 +32,7 @@ export function nominate(state: GameState, actorId: string, nomineeId: string): 
   };
   state.day.nominationDeadline = Date.now() + timerMs(state.settings, 'nomination');
   addLog(state, 'nomination.make', { actorId, nomineeId });
-  return { ok: true };
+  return DONE;
 }
 
 function resetDayForSecondElimination(state: GameState): void {
@@ -73,15 +59,39 @@ export function afterElimination(state: GameState): void {
   beginNight(state, state.round + 1);
 }
 
-export function secondNomination(state: GameState, actorId: string): { ok: boolean; error?: string } {
-  if (state.phase !== 'DAY' || !state.day?.nomination) return { ok: false, error: 'There is no nomination to second.' };
+/** Whoever the Vampires marked dies once a day: at the first seconded nomination, or else when it ends. */
+function killVampireVictim(state: GameState): DeathOutcome | null {
+  const { day, pendingVampireKill: marked } = state;
+  if (!day || !marked || day.vampireKillTriggered) return null;
+  day.vampireKillTriggered = true;
+  state.pendingVampireKill = null;
+  if (!playerById(state, marked.targetId)?.alive) return null;
+  const outcome = applyDeaths(state, [marked.targetId], { source: 'vampire', byIds: marked.byIds });
+  announceDayDeath(state, outcome.deaths);
+  addLog(state, 'vampire.kill', { targetId: marked.targetId });
+  return outcome;
+}
+
+/** Ends a nomination that never came to a vote. */
+function dropNomination(state: GameState, skipReason: string): VoteResult | null {
+  const nomination = state.day?.nomination;
+  if (!state.day || !nomination) return null;
+  const { nomineeId } = nomination;
+  state.day.nomination = null;
+  state.day.nominationDeadline = null;
+  state.day.voteDeadline = null;
+  return { nomineeId, live: 0, die: 0, totalVotes: 0, eliminated: false, skipReason };
+}
+
+export function secondNomination(state: GameState, actorId: string): Outcome {
+  if (state.phase !== 'DAY' || !state.day?.nomination) return refuse('There is no nomination to second.');
   const nomination = state.day.nomination;
-  if (nomination.status !== 'nominated') return { ok: false, error: 'This nomination is no longer open.' };
+  if (nomination.status !== 'nominated') return refuse('This nomination is no longer open.');
   const actor = playerById(state, actorId);
-  if (!actor) return { ok: false, error: 'Unknown player.' };
-  if (!canSpeakToday(state, actor)) return { ok: false, error: 'You cannot second right now.' };
-  if (actor.id === nomination.nominatorId) return { ok: false, error: 'The nominator cannot second their own nomination.' };
-  if (actor.id === nomination.nomineeId) return { ok: false, error: 'The nominee cannot second their own nomination.' };
+  if (!actor) return refuse('Unknown player.');
+  if (!canSpeakToday(state, actor)) return refuse('You cannot second right now.');
+  if (actor.id === nomination.nominatorId) return refuse('The nominator cannot second their own nomination.');
+  if (actor.id === nomination.nomineeId) return refuse('The nominee cannot second their own nomination.');
 
   nomination.seconderId = actorId;
   nomination.status = 'voting';
@@ -89,50 +99,29 @@ export function secondNomination(state: GameState, actorId: string): { ok: boole
   state.day.voteDeadline = Date.now() + timerMs(state.settings, 'vote');
   addLog(state, 'nomination.second', { actorId, nomineeId: nomination.nomineeId });
 
-  if (state.pendingVampireKill && !state.day.vampireKillTriggered) {
-    state.day.vampireKillTriggered = true;
-    const target = playerById(state, state.pendingVampireKill.targetId);
-    const byIds = state.pendingVampireKill.byIds;
-    state.pendingVampireKill = null;
-    if (target?.alive) {
-      announceDayDeath(state, applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds }).deaths);
-      addLog(state, 'vampire.kill', { targetId: target.id });
-      if (checkWinAndEnd(state)) return { ok: true };
-      if (!state.pendingHunterShot) {
-        const nominee = playerById(state, nomination.nomineeId);
-        if (!nominee?.alive) {
-          nomination.status = 'failed';
-          nomination.result = {
-            nomineeId: nomination.nomineeId,
-            live: 0,
-            die: 0,
-            totalVotes: 0,
-            eliminated: false,
-            skipReason: 'nominee_died',
-          };
-          state.day.nomination = null;
-          state.day.voteDeadline = null;
-          state.phase = 'DAY';
-          addLog(state, 'vote.failed', { reason: 'nominee_died' });
-          return { ok: true };
-        }
-      }
+  if (killVampireVictim(state)) {
+    if (checkWinAndEnd(state)) return DONE;
+    if (!state.pendingHunterShot && !playerById(state, nomination.nomineeId)?.alive) {
+      dropNomination(state, 'nominee_died');
+      state.phase = 'DAY';
+      addLog(state, 'vote.failed', { reason: 'nominee_died' });
+      return DONE;
     }
   }
   state.phase = 'VOTING';
-  return { ok: true };
+  return DONE;
 }
 
 export function castVote(state: GameState, voterId: string, choice: 'live' | 'die'): { ok: boolean; error?: string; resolved?: boolean } {
   if (state.phase !== 'VOTING' || !state.day?.nomination || state.day.nomination.status !== 'voting') {
-    return { ok: false, error: 'Voting is not open.' };
+    return refuse('Voting is not open.');
   }
   const nomination = state.day.nomination;
   const voter = playerById(state, voterId);
-  if (!voter) return { ok: false, error: 'Unknown player.' };
-  if (!canVoteToday(state, voter)) return { ok: false, error: 'You cannot vote right now.' };
-  if (voter.role === 'pacifist' && choice === 'die') return { ok: false, error: 'The Pacifist may only vote live.' };
-  if (voter.role === 'idiot' && choice === 'live') return { ok: false, error: 'The Village Idiot may only vote die.' };
+  if (!voter) return refuse('Unknown player.');
+  if (!canVoteToday(state, voter)) return refuse('You cannot vote right now.');
+  if (voter.role === 'pacifist' && choice === 'die') return refuse('The Pacifist may only vote live.');
+  if (voter.role === 'idiot' && choice === 'live') return refuse('The Village Idiot may only vote die.');
   nomination.votes[voterId] = choice;
   nomination.voteWeights[voterId] = voteWeight(voter);
   addLog(state, 'vote.cast', { voterId, choice });
@@ -142,7 +131,7 @@ export function castVote(state: GameState, voterId: string, choice: 'live' | 'di
     resolveVote(state);
     return { ok: true, resolved: true };
   }
-  return { ok: true };
+  return DONE;
 }
 
 function recordVoteOut(
@@ -167,63 +156,51 @@ function recordVoteOut(
 export function resolveVote(
   state: GameState,
   options: { martyrSacrifice?: boolean } = {},
-): { ok: boolean; error?: string; result?: VoteResult } {
-  if (state.phase !== 'VOTING' || !state.day?.nomination) return { ok: false, error: 'Voting is not open.' };
+): Outcome & { result?: VoteResult } {
+  if (state.phase !== 'VOTING' || !state.day?.nomination) return refuse('Voting is not open.');
   const nomination = state.day.nomination;
-  if (nomination.status !== 'voting') return { ok: false, error: 'This vote is already closed.' };
-  const eligible = eligibleVoters(state);
-  const totalWeight = eligible.reduce((sum, player) => sum + voteWeight(player), 0);
-  const dieWeight = eligible.reduce((sum, player) => {
-    const vote = nomination.votes[player.id];
-    return vote === 'die' ? sum + voteWeight(player) : sum;
-  }, 0);
-  const liveWeight = totalWeight - dieWeight;
-  const majority = dieWeight > totalWeight / 2;
-  const result: VoteResult = {
-    nomineeId: nomination.nomineeId,
-    live: liveWeight,
-    die: dieWeight,
-    totalVotes: totalWeight,
-    eliminated: false,
-  };
+  if (nomination.status !== 'voting') return refuse('This vote is already closed.');
+  const weigh = (voters: GamePlayer[]) => voters.reduce((sum, player) => sum + voteWeight(player), 0);
+  const voters = eligibleVoters(state);
+  const total = weigh(voters);
+  const die = weigh(voters.filter((player) => nomination.votes[player.id] === 'die'));
+  const live = total - die;
+  const result: VoteResult = { nomineeId: nomination.nomineeId, live, die, totalVotes: total, eliminated: false };
   nomination.result = result;
   state.day.lastVoteResult = result;
   state.day.voteDeadline = null;
-  addLog(state, 'vote.result', { nominationId: nomination.id, live: liveWeight, die: dieWeight, total: totalWeight });
+  addLog(state, 'vote.result', { nominationId: nomination.id, live, die, total });
 
-  if (!majority) {
-    nomination.status = 'failed';
-    result.skipReason = 'half_or_less';
+  const backToDay = (day: DayState, { resumeTimer }: { resumeTimer: boolean }) => {
     state.phase = 'DAY';
-    state.day.nomination = null;
-    if (state.day.timerEndsAt === null) state.day.timerEndsAt = Date.now() + state.day.remainingMs;
+    day.nomination = null;
+    if (resumeTimer) day.timerEndsAt ??= Date.now() + day.remainingMs;
+  };
+  if (die <= total / 2) {
+    result.skipReason = 'half_or_less';
+    backToDay(state.day, { resumeTimer: true });
     addLog(state, 'vote.failed', { nomineeId: nomination.nomineeId, reason: 'not_majority' });
     return { ok: true, result };
   }
 
   const nominee = playerById(state, nomination.nomineeId);
   if (!nominee?.alive) {
-    nomination.status = 'failed';
     result.skipReason = 'already_dead';
-    state.phase = 'DAY';
-    state.day.nomination = null;
+    backToDay(state.day, { resumeTimer: false });
     return { ok: true, result };
   }
 
   if (nominee.role === 'prince' && !nominee.flags.princeUsed) {
     nominee.flags.princeUsed = true;
-    nomination.status = 'failed';
     result.princeSurvived = true;
-    state.phase = 'DAY';
-    state.day.nomination = null;
-    if (state.day.timerEndsAt === null) state.day.timerEndsAt = Date.now() + state.day.remainingMs;
+    backToDay(state.day, { resumeTimer: true });
     addLog(state, 'prince.survive', { playerId: nominee.id });
     return { ok: true, result };
   }
 
   if (options.martyrSacrifice) {
     const martyr = state.players.find((player) => player.alive && player.role === 'martyr' && !player.flags.martyrUsed);
-    if (!martyr) return { ok: false, error: 'No living Martyr can take this death.' };
+    if (!martyr) return refuse('No living Martyr can take this death.');
     martyr.flags.martyrUsed = true;
     result.martyrSaved = true;
     nomination.status = 'passed';
@@ -239,10 +216,6 @@ export function resolveVote(
   const outcome = applyDeaths(state, [nominee.id], { source: 'vote', byDay: true });
   recordVoteOut(state, nominee.id, outcome.deaths, result);
   addLog(state, 'vote.eliminated', { playerId: nominee.id, deaths: outcome.deaths });
-  if (outcome.pendingHunter) {
-    state.phase = 'VOTING';
-    return { ok: true, result };
-  }
   afterElimination(state);
   return { ok: true, result };
 }
@@ -254,23 +227,12 @@ export function endDay(state: GameState): void {
     if ((state.phase as string) !== 'DAY') return;
   }
   if (!state.day) return;
-  if (state.pendingVampireKill && !state.day.vampireKillTriggered) {
-    state.day.vampireKillTriggered = true;
-    const target = playerById(state, state.pendingVampireKill.targetId);
-    const byIds = state.pendingVampireKill.byIds;
-    state.pendingVampireKill = null;
-    if (target?.alive) {
-      const outcome = applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds });
-      announceDayDeath(state, outcome.deaths);
-      addLog(state, 'vampire.kill', { targetId: target.id });
-      if (outcome.pendingHunter) {
-        state.phase = 'DAWN_REVIEW';
-        if (state.pendingHunterShot) state.pendingHunterShot.source = 'night';
-        state.day = makeDayState(false, state);
-        if (state.day) state.day.paused = true;
-        return;
-      }
-    }
+  if (killVampireVictim(state)?.pendingHunter) {
+    // The night waits for the Hunter's shot.
+    state.phase = 'DAWN_REVIEW';
+    if (state.pendingHunterShot) state.pendingHunterShot.source = 'night';
+    state.day = { ...makeDayState(state, false), paused: true };
+    return;
   }
   if (checkWinAndEnd(state)) return;
   beginNight(state, state.round + 1);
@@ -303,20 +265,20 @@ export function voteToEndDay(
   playerId: string,
   end: boolean,
   beforeEnd: () => void = () => undefined,
-): { ok: boolean; error?: string } {
-  if (state.phase !== 'DAY' || !state.day) return { ok: false, error: 'The day is not open.' };
-  if (state.day.nomination) return { ok: false, error: 'Finish the nomination first.' };
+): Outcome {
+  if (state.phase !== 'DAY' || !state.day) return refuse('The day is not open.');
+  if (state.day.nomination) return refuse('Finish the nomination first.');
   const player = playerById(state, playerId);
-  if (!player || !canVoteToday(state, player)) return { ok: false, error: 'You cannot vote right now.' };
+  if (!player || !canVoteToday(state, player)) return refuse('You cannot vote right now.');
   const others = (state.day.endVotes ?? []).filter((id) => id !== playerId);
   const votes = end ? [...others, playerId] : others;
-  if (votes.length === (state.day.endVotes ?? []).length) return { ok: true };
+  if (votes.length === (state.day.endVotes ?? []).length) return DONE;
   const passes = end && dayEndPasses(state, votes);
   if (passes) beforeEnd();
   state.day.endVotes = votes;
   addLog(state, end ? 'day.endVote' : 'day.endVote.withdrawn', { playerId });
   if (passes) endDayByVote(state);
-  return { ok: true };
+  return DONE;
 }
 
 export function pauseDay(state: GameState, paused: boolean): void {
@@ -339,33 +301,19 @@ export function extendDay(state: GameState, additionalMs: number): void {
   addLog(state, 'day.extend', { additionalMs });
 }
 
+/** Moves the game on when one of its timers has run out. Returns whether anything changed. */
 export function tickGame(state: GameState, now = Date.now()): boolean {
-  if (
-    state.phase === 'DAY' &&
-    state.day &&
-    !state.day.paused &&
-    state.day.nomination?.status === 'nominated' &&
-    typeof state.day.nominationDeadline === 'number' &&
-    state.day.nominationDeadline <= now
-  ) {
-    const nomination = state.day.nomination;
-    nomination.status = 'failed';
-    nomination.result = {
-      nomineeId: nomination.nomineeId,
-      live: 0,
-      die: 0,
-      totalVotes: 0,
-      eliminated: false,
-      skipReason: 'not_seconded',
-    };
-    state.day.lastVoteResult = nomination.result;
-    state.day.nomination = null;
-    state.day.nominationDeadline = null;
-    state.day.voteDeadline = null;
-    addLog(state, 'nomination.expired', { nomineeId: nomination.nomineeId });
+  const { day, phase } = state;
+  if (!day) return false;
+  const ranOut = (deadline: number | null | undefined) => typeof deadline === 'number' && deadline <= now;
+  const nominated = phase === 'DAY' && !day.paused && day.nomination?.status === 'nominated';
+  if (nominated && ranOut(day.nominationDeadline)) {
+    const nomineeId = day.nomination?.nomineeId;
+    day.lastVoteResult = dropNomination(state, 'not_seconded');
+    addLog(state, 'nomination.expired', { nomineeId });
     return true;
   }
-  if (state.phase === 'VOTING' && state.day && state.day.voteDeadline !== null && state.day.voteDeadline <= now) {
+  if (phase === 'VOTING' && ranOut(day.voteDeadline)) {
     resolveVote(state);
     return true;
   }
@@ -374,22 +322,8 @@ export function tickGame(state: GameState, now = Date.now()): boolean {
     endDayByVote(state);
     return true;
   }
-  if (state.phase === 'DAY' && state.day && !state.day.paused && state.day.timerEndsAt !== null && state.day.timerEndsAt <= now) {
-    if (state.day.nomination?.status === 'nominated') {
-      state.day.nomination.status = 'failed';
-      state.day.nomination.result = {
-        nomineeId: state.day.nomination.nomineeId,
-        live: 0,
-        die: 0,
-        totalVotes: 0,
-        eliminated: false,
-        skipReason: 'day_ended',
-      };
-      state.day.lastVoteResult = state.day.nomination.result;
-      state.day.nomination = null;
-      state.day.nominationDeadline = null;
-      state.day.voteDeadline = null;
-    }
+  if (phase === 'DAY' && !day.paused && ranOut(day.timerEndsAt)) {
+    if (nominated) day.lastVoteResult = dropNomination(state, 'day_ended');
     endDay(state);
     return true;
   }

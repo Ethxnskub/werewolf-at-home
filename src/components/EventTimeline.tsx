@@ -1,5 +1,5 @@
 import type { Language } from '../api';
-import { logEntryText, type LogRoundGroup } from '../i18n';
+import { logEntryText, type LogRoundGroup } from '../gameLog';
 import type { LogEntry } from '../../shared/views';
 import { Icon, type IconName } from './ui';
 

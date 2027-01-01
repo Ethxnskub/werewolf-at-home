@@ -1,15 +1,20 @@
 import { useMemo, useState } from 'react';
-import { type Language, type ModeratorView } from '../api';
+import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
 import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
+import { useSecondTap } from '../hooks';
+import { bySeat } from '../players';
+import type { Send } from '../room/useSend';
 import { TabBar } from '../components/TabBar';
 import { joinUrlFor, kickNotice } from './helpers';
 import { LastSeen } from './LastSeen';
+import { Panel } from './Panel';
 import { ReconnectRequests } from './ReconnectRequests';
 import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
+import { RoomOptions } from './RoomOptions';
 
 export function LobbyPanel({
   view,
@@ -19,10 +24,10 @@ export function LobbyPanel({
 }: {
   view: ModeratorView;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
   onInvite: () => void;
 }) {
-  const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
+  const players = useMemo(() => bySeat(view.players), [view.players]);
   const playerCount = players.length;
   const joinUrl = joinUrlFor(view.roomCode);
   const [tab, setTab] = useState<'players' | 'roles' | 'settings'>('players');
@@ -37,49 +42,33 @@ export function LobbyPanel({
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2200);
   };
-  const [confirmKick, setConfirmKick] = useState<string | null>(null);
+  const kick = useSecondTap<string>(3000);
   const [dragId, setDragId] = useState<string | null>(null);
 
-  const move = (index: number, delta: number) => {
+  /** Takes someone out of their seat and puts them in another. Everyone in between moves up. */
+  const seatAt = (from: number, to: number) => {
     const ids = players.map((p) => p.id);
-    const target = index + delta;
-    if (target < 0 || target >= ids.length) return;
-    [ids[index], ids[target]] = [ids[target], ids[index]];
-    void send('lobby.reorder', { playerIds: ids });
-  };
-
-  const dropOn = (targetIndex: number) => {
-    if (!dragId) return;
-    const ids = players.map((p) => p.id);
-    const from = ids.indexOf(dragId);
-    setDragId(null);
-    if (from < 0 || from === targetIndex) return;
-    ids.splice(from, 1);
-    ids.splice(targetIndex, 0, dragId);
+    if (from === to || !(from in ids) || !(to in ids)) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
     void send('lobby.reorder', { playerIds: ids });
   };
 
   const askKick = (playerId: string) => {
-    if (confirmKick === playerId) {
-      setConfirmKick(null);
-      void send('player.kick', { playerId });
-      return;
-    }
-    setConfirmKick(playerId);
-    window.setTimeout(() => setConfirmKick((cur) => (cur === playerId ? null : cur)), 3000);
+    if (kick.press(playerId)) void send('player.kick', { playerId });
   };
 
   return (
     <>
       <div className="host-grid host-grid-lobby" data-tab={tab}>
         <div className="col">
-          <section className="panel">
-            <div className="panel-head">
-              <h2>{pick(lang, 'Players', 'ผู้เล่น')}</h2>
-              <span className={`pill ${playerCount >= 5 ? 'pill-ok' : 'pill-warn'}`}>
+          <Panel
+            title={pick(lang, 'Players', 'ผู้เล่น')}
+            badge={
+              <span className={`pill ${playerCount >= 5 ? 'pill-ok' : ''}`}>
                 {playerCount} {pick(lang, 'players', 'ผู้เล่น')}
               </span>
-            </div>
+            }
+          >
             <div className="join-strip nw-join-strip">
               <div className="nw-join-copy">
                 <span className="section-label">{pick(lang, 'Players join here', 'ผู้เล่นเข้าที่นี่')}</span>
@@ -114,9 +103,9 @@ export function LobbyPanel({
                 />
               </button>
             </div>
-            {(view.spectators ?? []).length > 0 && (
+            {view.spectators.length > 0 && (
               <p className="small muted">
-                {pick(lang, 'Watching', 'ผู้ชม')}: {(view.spectators ?? []).map((s) => s.name).join(', ')}
+                {pick(lang, 'Watching', 'ผู้ชม')}: {view.spectators.map((s) => s.name).join(', ')}
               </p>
             )}
             {players.length === 0 ? (
@@ -149,7 +138,10 @@ export function LobbyPanel({
                 dragId={dragId}
                 onDragStart={setDragId}
                 onDragEnd={() => setDragId(null)}
-                onDropOn={dropOn}
+                onDropOn={(index) => {
+                  setDragId(null);
+                  seatAt(players.findIndex((p) => p.id === dragId), index);
+                }}
                 renderActions={(p, index) => (
                   <>
                     <button
@@ -157,7 +149,7 @@ export function LobbyPanel({
                       className="btn btn-sm btn-ghost btn-icon"
                       aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
                       disabled={index === 0}
-                      onClick={() => move(index, -1)}
+                      onClick={() => seatAt(index, index - 1)}
                     >
                       <Icon name="chevron-up" size={14} />
                     </button>
@@ -166,80 +158,41 @@ export function LobbyPanel({
                       className="btn btn-sm btn-ghost btn-icon"
                       aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
                       disabled={index === players.length - 1}
-                      onClick={() => move(index, 1)}
+                      onClick={() => seatAt(index, index + 1)}
                     >
                       <Icon name="chevron-down" size={14} />
                     </button>
                     <button
                       type="button"
-                      className={`btn btn-sm btn-icon kick-btn ${confirmKick === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
-                      aria-label={kickNotice(lang, confirmKick === p.id, p.name)}
-                      title={confirmKick === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                      className={`btn btn-sm btn-icon kick-btn ${kick.armed === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
+                      aria-label={kickNotice(lang, kick.armed === p.id, p.name)}
+                      title={kick.armed === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
                       onClick={() => askKick(p.id)}
                     >
-                      {confirmKick === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
+                      {kick.armed === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
                     </button>
                   </>
                 )}
               />
             )}
-          </section>
+          </Panel>
 
           <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
 
-          <section className="panel room-settings">
-            <div className="panel-head">
-              <h2>{pick(lang, 'Room settings', 'ตั้งค่าห้อง')}</h2>
-            </div>
-            <div className="settings-group">
-              <label className="switch-row">
-                <span className="switch-copy">
-                  <span id="lobby-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
-                  <small>
-                    {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
-                  </small>
-                </span>
-                <span className="switch-control">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-labelledby="lobby-switch-reveal"
-                    checked={view.settings.revealOnDeath}
-                    onChange={(e) => send('settings.update', { revealOnDeath: e.target.checked })}
-                  />
-                  <span className="switch-ui" aria-hidden="true" />
-                </span>
-              </label>
-              <label className="switch-row">
-                <span className="switch-copy">
-                  <span id="lobby-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
-                  <small>
-                    {pick(
-                      lang,
-                      'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
-                      'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
-                    )}
-                  </small>
-                </span>
-                <span className="switch-control">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-labelledby="lobby-switch-amulet"
-                    checked={view.settings.amuletOn}
-                    onChange={(e) => send('settings.update', { amuletOn: e.target.checked })}
-                  />
-                  <span className="switch-ui" aria-hidden="true" />
-                </span>
-              </label>
-            </div>
+          <Panel className="room-settings" title={pick(lang, 'Room settings', 'ตั้งค่าห้อง')}>
+            <RoomOptions
+              options={view.settings}
+              idPrefix="lobby-switch"
+              lang={lang}
+              onChange={(change) => void send('settings.update', change)}
+            />
             <div className="settings-section">
               <span className="settings-label" aria-hidden="true">
                 {pick(lang, 'Timers', 'ตัวจับเวลา')}
               </span>
               <TimerSettings settings={view.settings} lang={lang} send={send} />
             </div>
-          </section>
+          </Panel>
         </div>
 
         <RoleSetup view={view} lang={lang} send={send} onMissing={setMissingRoles} />

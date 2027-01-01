@@ -2,7 +2,6 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
-import { storage } from './api';
 import { loadRoute } from './routes';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
@@ -13,6 +12,7 @@ import '@fontsource/ibm-plex-sans-thai-looped/thai-500.css';
 import '@fontsource/ibm-plex-sans-thai-looped/thai-600.css';
 import '@fontsource/trirong/thai-600.css';
 import './css/index.css';
+import { storage } from './storage';
 
 document.documentElement.lang = storage.getLang();
 

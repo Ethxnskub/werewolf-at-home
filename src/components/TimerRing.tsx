@@ -1,4 +1,4 @@
-import { formatClock } from '../api';
+import { formatClock } from '../time';
 
 export function TimerRing({
   remainingMs,

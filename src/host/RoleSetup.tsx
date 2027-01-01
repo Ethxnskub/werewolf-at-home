@@ -8,6 +8,7 @@ import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
 import { BalanceMeter, signed } from './BalanceMeter';
 import { lineupWarnings, lineupsForCount, loadLineup, saveLineup, summarizeLineup, type RoleCounts } from './lineups';
+import type { Send } from '../room/useSend';
 
 type RoleFilter = 'all' | 'play' | 'village' | 'wolf' | 'vampire' | 'solo';
 
@@ -20,7 +21,7 @@ export function RoleSetup({
 }: {
   view: ModeratorView;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
   /** How many seats still need a role; negative when there are too many. */
   onMissing?: (missing: number) => void;
 }) {

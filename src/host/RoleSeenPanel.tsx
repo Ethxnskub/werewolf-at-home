@@ -4,6 +4,7 @@ import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
+import { Panel } from './Panel';
 
 /** Role cards matter to the host only from the deal until the first night ends. */
 export function showsRoleSeen(view: Pick<ModeratorView, 'phase' | 'round'>): boolean {
@@ -22,13 +23,14 @@ export function RoleSeenPanel({
   const seen = players.filter((p) => p.ready).length;
   const allSeen = seen === players.length;
   return (
-    <section className="panel role-seen">
-      <div className="panel-head">
-        <h2>{pick(lang, 'Role cards', 'การ์ดบทบาท')}</h2>
-        <span className={`pill ${allSeen ? 'pill-ok' : 'pill-accent'}`} role="status" aria-live="polite">
+    <Panel
+      title={pick(lang, 'Role cards', 'การ์ดบทบาท')}
+      badge={
+        <span className={`pill ${allSeen ? 'pill-ok' : ''}`} role="status" aria-live="polite">
           {pick(lang, `${seen}/${players.length} seen`, `ดูแล้ว ${seen}/${players.length}`)}
         </span>
-      </div>
+      }
+    >
       <ul className="role-seen-grid">
         {players.map((p) => {
           const status = p.ready ? 'seen' : p.connected ? 'sent' : 'offline';
@@ -50,6 +52,6 @@ export function RoleSeenPanel({
         })}
       </ul>
       {children}
-    </section>
+    </Panel>
   );
 }

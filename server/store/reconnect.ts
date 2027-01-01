@@ -92,40 +92,11 @@ export async function getReconnectRequest(
     roomId,
   );
   if (!row) return undefined;
-  let playerId = row.player_id ?? undefined;
-  if (!playerId) {
-    const player = await findPlayerByName(roomId, row.name);
-    playerId = player?.id;
-  }
-  let token: string | undefined;
-  if (row.status === 'approved' && row.issued_token) {
-    token = row.issued_token;
-    await run('UPDATE reconnect_requests SET issued_token = NULL WHERE id = ?', requestId);
-  }
-  const result: { id: string; status: ReconnectStatus; playerId?: string; token?: string } = {
-    id: row.id,
-    status: row.status as ReconnectStatus,
-  };
-  if (playerId) result.playerId = playerId;
-  if (token !== undefined) result.token = token;
-  return result;
-}
-
-export async function rotatePlayerToken(
-  roomId: string,
-  name: string,
-): Promise<{ player: PlayerRecord; token: string } | undefined> {
-  const player = await findPlayerByName(roomId, name);
-  if (!player) return undefined;
-  const token = generateSecret();
-  const now = Date.now();
-  await run(
-    'UPDATE players SET token_hash = ?, last_seen_at = ? WHERE id = ?',
-    hashSecret(token),
-    now,
-    player.id,
-  );
-  return { player: (await getPlayerById(player.id)) ?? player, token };
+  const playerId = row.player_id ?? (await findPlayerByName(roomId, row.name))?.id;
+  const token = (row.status === 'approved' && row.issued_token) || undefined;
+  // Shown once, to whoever asked.
+  if (token) await run('UPDATE reconnect_requests SET issued_token = NULL WHERE id = ?', requestId);
+  return { id: row.id, status: row.status as ReconnectStatus, ...(playerId && { playerId }), ...(token && { token }) };
 }
 
 export async function pruneExpiredRooms(): Promise<string[]> {
