@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AccountView, ModeratorView, PlayerView, SpectatorView, StatsView } from '../shared/views';
 import { openMailbox } from './mailbox';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-accounts-${randomUUID()}`);
 type Headers = Record<string, string>;
@@ -39,7 +40,7 @@ beforeAll(async () => {
   server = createServer(createApp(createPollCapture().io));
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  host = { 'x-moderator-session': (await call<{ token: string }>('POST', '/moderator/auth', {}, { password: 'ModeratorNut' })).body.token };
+  host = { 'x-moderator-session': (await call<{ token: string }>('POST', '/moderator/auth', {}, { password: MODERATOR_PASSWORD })).body.token };
 });
 
 afterAll(async () => {

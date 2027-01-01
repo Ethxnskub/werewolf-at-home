@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { io as connectClient, type Socket } from 'socket.io-client';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-sockets-${randomUUID()}`);
 
@@ -43,7 +44,7 @@ beforeAll(async () => {
   const auth = await fetch(`${baseUrl}/api/moderator/auth`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ password: 'ModeratorNut' }),
+    body: JSON.stringify({ password: MODERATOR_PASSWORD }),
   });
   moderatorToken = ((await auth.json()) as { token: string }).token;
 });

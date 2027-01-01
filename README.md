@@ -59,7 +59,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000, click **Moderator access** and enter the moderator passphrase (`ModeratorNut` by default in `server/auth.ts`), then **Create room**. Players join from the room's join link or QR code. The dev server runs Vite in middleware mode, so client edits hot-reload.
+Before the first start, copy `.env.example` to `.env` and choose a `MODERATOR_PASSWORD`. Git leaves `.env` alone.
+
+Open http://localhost:3000, click **Moderator access** and enter that password, then **Create room**. Players join from the room's join link or QR code. The dev server runs Vite in middleware mode, so client edits hot-reload.
 
 For a production-style run:
 
@@ -70,6 +72,7 @@ npm start
 
 | Environment variable | Default | Purpose |
 | --- | --- | --- |
+| `MODERATOR_PASSWORD` | unset | What the moderator types to open the console. **Required**: without it nobody gets in |
 | `PORT` | `3000` | HTTP and Socket.IO port |
 | `DATA_DIR` | `./data` | Folder for the local SQLite database, used when `TURSO_DATABASE_URL` is unset |
 | `TURSO_DATABASE_URL` | unset | URL of a shared Turso (libSQL) database. **Required on Vercel** |
@@ -85,7 +88,7 @@ npm start
 Vercel runs the API on several short-lived instances that do not share a disk, so the app needs a shared database there:
 
 1. Create a [Turso](https://turso.tech) database and an auth token for it.
-2. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` under **Settings > Environment Variables** in the Vercel project, for every environment you deploy (Production, and Preview if you use it).
+2. Add `MODERATOR_PASSWORD`, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` under **Settings > Environment Variables** in the Vercel project, for every environment you deploy (Production, and Preview if you use it).
 3. Set `regions` in `vercel.json` to the [Vercel region](https://vercel.com/docs/regions) closest to the database. It is `hnd1` (Tokyo) for a database in `aws-ap-northeast-1`. Each action makes several database calls, so a distant region makes the whole game slow.
 4. Redeploy, then open `/api/health`. `{"ok":true}` means the database is reachable.
 
@@ -185,7 +188,7 @@ server/          Express + Socket.IO server
   http/          Routes: playing, rooms, the moderator's password
   store/         SQLite persistence for rooms, games and reconnect requests
   views/         Role-safe state per viewer (player, moderator, spectator)
-  auth.ts        Room codes, player session tokens, moderator passphrase
+  auth.ts        Room codes, player session tokens, the moderator's password
   app.ts         Express app with its routes; index.ts starts it, sockets.ts adds Socket.IO
 src/             React + Vite client
   host/          Moderator Console: home, lobby, night packs, day, voting, end screen
@@ -252,4 +255,4 @@ The wolves are real, and both recordings are in the public domain. At nightfall 
 - **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
 - **Whole games at random:** `tests/playthrough.test.ts` plays four games for every role and checks after each move that the game can go on, nobody reads a role they should not, and the right players win. After changing a rule, play more: `GAMES=50 npx vitest run tests/playthrough.test.ts`.
 - **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
-- **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server, saving screenshots and a JSON timeline.
+- **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server with the same `MODERATOR_PASSWORD`, saving screenshots and a JSON timeline.

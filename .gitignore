@@ -3,6 +3,9 @@ dist/
 dist-server/
 .vite/
 *.log
+.env
+.env.*
+!.env.example
 data/*.sqlite
 data/*.sqlite-journal
 data/*.sqlite-wal

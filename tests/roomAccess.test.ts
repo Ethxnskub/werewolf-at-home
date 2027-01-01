@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-access-${randomUUID()}`);
 
@@ -63,7 +64,7 @@ describe('room access and moderator authorization', () => {
     const auth = await fetch(`${baseUrl}/api/moderator/auth`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password: 'ModeratorNut' }),
+      body: JSON.stringify({ password: MODERATOR_PASSWORD }),
     });
     expect(auth.status).toBe(200);
     const { token } = (await auth.json()) as { token: string };
@@ -89,11 +90,27 @@ describe('room access and moderator authorization', () => {
     expect(afterLogout.status).toBe(403);
   });
 
+  it('stays shut, and says why, on a server without a moderator password', async () => {
+    const signIn = (password: string) =>
+      fetch(`${baseUrl}/api/moderator/auth`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password }) });
+    process.env.MODERATOR_PASSWORD = '';
+    try {
+      for (const password of ['', MODERATOR_PASSWORD]) {
+        const answer = await signIn(password);
+        expect(answer.status).toBe(503);
+        expect(await answer.json()).toEqual({ error: 'moderator_password_unset' });
+      }
+    } finally {
+      process.env.MODERATOR_PASSWORD = MODERATOR_PASSWORD;
+    }
+    expect((await signIn(MODERATOR_PASSWORD)).status).toBe(200);
+  });
+
   it('looks up existing rooms and reports unknown codes as 404', async () => {
     const auth = await fetch(`${baseUrl}/api/moderator/auth`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password: 'moonlit' }),
+      body: JSON.stringify({ password: MODERATOR_PASSWORD }),
     });
     const { token } = (await auth.json()) as { token: string };
     const created = await createRoom(token);

@@ -1,5 +1,5 @@
 import type { Response, Router } from 'express';
-import { createModeratorSession, revokeModeratorSession, verifyModeratorPassword } from '../auth.js';
+import { createModeratorSession, hasModeratorPassword, revokeModeratorSession, verifyModeratorPassword } from '../auth.js';
 import { loadStats, removeResult } from '../store.js';
 import { moderatorToken, readBody, requireModerator, requireRoomAccess } from './access.js';
 import { fail, route } from './errors.js';
@@ -9,6 +9,7 @@ export function moderatorRoutes(router: Router): void {
   router.post(
     '/moderator/auth',
     route(async (req, res) => {
+      if (!hasModeratorPassword()) fail(503, 'moderator_password_unset');
       const { password } = readBody(req);
       if (typeof password !== 'string' || !verifyModeratorPassword(password)) fail(401, 'invalid_password');
       res.json({ ok: true, ...(await createModeratorSession()) });

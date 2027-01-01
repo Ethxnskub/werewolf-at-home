@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 const dataDir = path.join(os.tmpdir(), `moonlit-village-vercel-${randomUUID()}`);
 
@@ -43,7 +44,7 @@ describe('storage on Vercel', () => {
     const login = await call('/api/moderator/auth', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ password: 'ModeratorNut' }),
+      body: JSON.stringify({ password: MODERATOR_PASSWORD }),
     });
     expect(login).toEqual({ status: 503, body: { error: 'storage_not_configured' } });
     expect(await call('/api/health')).toEqual({ status: 503, body: { error: 'storage_not_configured' } });

@@ -8,6 +8,7 @@ import { roleName } from '../server/game/helpers';
 import { ROLE_DEFINITIONS } from '../shared/roles';
 import type { GameState } from '../server/game/types';
 import { customGame, rolePlayer } from './testUtils';
+import { MODERATOR_PASSWORD } from './moderatorPassword';
 
 /*
  * Acceptance coverage for the BA test table (TC-01 to TC-27).
@@ -215,11 +216,23 @@ describe('TC-21 and TC-27 language and Drunk timing', () => {
     expect(drunkStep?.actorIds).toContain(drunk.id);
   });
 
-  it('Acceptance: moderator console password accepts only the fixed password', () => {
-    const { verifyModeratorPassword } = authModule;
-    expect(verifyModeratorPassword('ModeratorNut')).toBe(true);
-    expect(verifyModeratorPassword('moderatornut')).toBe(false);
-    expect(verifyModeratorPassword('ModeratorNut ')).toBe(false);
-    expect(verifyModeratorPassword('')).toBe(false);
+  it('Acceptance: the moderator console opens only with the password of this server', () => {
+    const { hasModeratorPassword, verifyModeratorPassword } = authModule;
+    const was = process.env.MODERATOR_PASSWORD;
+    try {
+      // People paste a line break along with it.
+      process.env.MODERATOR_PASSWORD = ' Full Moon ก้ำ\n';
+      expect(verifyModeratorPassword('Full Moon ก้ำ')).toBe(true);
+      for (const wrong of ['full moon ก้ำ', 'Full Moon ก้ำ ', 'Full Moon', '', MODERATOR_PASSWORD]) expect(verifyModeratorPassword(wrong), wrong).toBe(false);
+      // Forgotten, it is no open door.
+      for (const unset of [undefined, '', '  ']) {
+        if (unset === undefined) delete process.env.MODERATOR_PASSWORD;
+        else process.env.MODERATOR_PASSWORD = unset;
+        expect(hasModeratorPassword()).toBe(false);
+        for (const guess of ['', ' ', 'undefined', MODERATOR_PASSWORD]) expect(verifyModeratorPassword(guess), guess).toBe(false);
+      }
+    } finally {
+      process.env.MODERATOR_PASSWORD = was;
+    }
   });
 });

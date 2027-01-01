@@ -1,9 +1,12 @@
+// First, as the others read their settings when they load.
+import './env.js';
 import express from 'express';
 import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { installApp } from './app.js';
+import { hasModeratorPassword } from './auth.js';
 import { registerSocketHandlers } from './sockets.js';
 
 const app = express();
@@ -43,6 +46,7 @@ export async function startServer(): Promise<void> {
   const port = Number(process.env.PORT) || 3000;
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`Moonlit Village server listening on http://localhost:${port}`);
+    if (!hasModeratorPassword()) console.warn('Nobody can open the moderator console yet: copy .env.example to .env and choose a MODERATOR_PASSWORD.');
   });
 
   let shuttingDown = false;
