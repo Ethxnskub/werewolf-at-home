@@ -9,6 +9,7 @@ import { RoleCardFaces } from '../components/RoleCard';
 import { SegmentedTabs, type SegmentedTabItem } from '../components/SegmentedTabs';
 import { prefersReducedMotion } from '../components/motion';
 import type { Send } from '../room/useSend';
+import { RoleLineup } from './RoleLineup';
 
 export type RoleSheetTab = 'card' | 'guide';
 
@@ -30,13 +31,17 @@ export function RoleSheet({
   const [flipped, setFlipped] = useState(false);
   const [tab, setTab] = useState<RoleSheetTab>(initialTab);
   const [revealed, setRevealed] = useState(false);
+  const [lineupSeen, setLineupSeen] = useState(false);
   const [readyAttempt, setReadyAttempt] = useState(0);
   const latestSend = useLatest(send);
   const cardRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const you = view.you;
   const roleName = ownRoleName(you, lang);
   const description = lang === 'th' ? you.descriptionTh : you.descriptionEn;
   const rolesInGame = view.gameRoles;
+  // Before their own card, everyone learns what they may be up against. Once the night has begun there is no time for it.
+  const showLineup = tab === 'card' && view.phase === 'DEALING' && !lineupSeen && !you.ready && rolesInGame.length > 0;
   const guideSteps = [
     {
       title: pick(lang, 'Talk and nominate', 'พูดคุยและเสนอชื่อ'),
@@ -86,6 +91,12 @@ export function RoleSheet({
     };
   }, [needsReady, readyAttempt, latestSend]);
 
+  const showCard = () => {
+    setLineupSeen(true);
+    // The button that had the focus is gone with the list.
+    window.requestAnimationFrame(() => cardRef.current?.focus());
+  };
+
   const resetTilt = () => {
     const el = cardRef.current;
     if (!el) return;
@@ -123,26 +134,44 @@ export function RoleSheet({
       open={open}
       onClose={onClose}
       title={
-        tab === 'guide'
-          ? pick(lang, 'How to play', 'วิธีเล่น')
-          : pick(lang, 'Your role card', 'การ์ดบทบาทของคุณ')
+        showLineup
+          ? pick(lang, 'Roles in this game', 'บทบาทในเกมนี้')
+          : tab === 'guide'
+            ? pick(lang, 'How to play', 'วิธีเล่น')
+            : pick(lang, 'Your role card', 'การ์ดบทบาทของคุณ')
+      }
+      description={
+        showLineup &&
+        pick(lang, 'Everyone sees this list. Who has which role stays secret.', 'ทุกคนเห็นรายการนี้ แต่ใครได้บทบาทใดเป็นความลับ')
+      }
+      footer={
+        showLineup && (
+          <button ref={nextRef} type="button" className="btn btn-primary btn-lg btn-block" onClick={showCard}>
+            {pick(lang, 'See my role card', 'ดูการ์ดบทบาทของฉัน')}
+            <Icon name="arrow-right" size={18} className="arrow" />
+          </button>
+        )
       }
       closeLabel={pick(lang, 'Close', 'ปิด')}
       closeOnEscape={flipped || tab === 'guide'}
       closeOnBackdrop={false}
-      initialFocusRef={cardRef}
+      initialFocusRef={showLineup ? nextRef : cardRef}
       className={`role-sheet ${view.phase === 'DEALING' ? 'is-dealing' : ''}`}
       maxWidth={420}
       maxHeight="calc(100dvh - 32px)"
     >
-      <SegmentedTabs
-        items={tabItems}
-        value={tab}
-        onChange={setTab}
-        label={pick(lang, 'Role sheet sections', 'ส่วนของการ์ดบทบาท')}
-        idPrefix="role"
-      />
-      {tab === 'card' ? (
+      {showLineup ? (
+        <RoleLineup roles={rolesInGame} lang={lang} />
+      ) : (
+        <SegmentedTabs
+          items={tabItems}
+          value={tab}
+          onChange={setTab}
+          label={pick(lang, 'Role sheet sections', 'ส่วนของการ์ดบทบาท')}
+          idPrefix="role"
+        />
+      )}
+      {showLineup ? null : tab === 'card' ? (
         <div id="role-panel-card" role="tabpanel" aria-labelledby="role-tab-card" className="role-tab-panel">
           <button
             ref={cardRef}

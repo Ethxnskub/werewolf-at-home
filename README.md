@@ -26,7 +26,7 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | Phase | What happens |
 | --- | --- |
 | Lobby | Moderator creates a room, players join by code or QR link, roles are set from quick lineups with balance checks |
-| Dealing | Each player taps their face-down card to reveal their role in secret |
+| Dealing | Every phone first shows which roles are in the game and how many of each. Then each player taps their face-down card to reveal their role in secret |
 | Night | Roles wake one at a time in fixed order and submit actions from their phone |
 | Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
 | Day | 10 minutes of discussion, nominations (45 seconds) and a 60-second public vote with a live tally. More than half of the living players can vote to end the day early |

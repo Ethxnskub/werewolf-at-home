@@ -52,6 +52,7 @@ test('the back button closes what is open and never leaves the room', async ({ b
   await page.goto(`/join/${code}`);
   // The card opens by itself when roles are dealt, and stays until it has been looked at.
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'See my role card' }).click();
   await dialog.getByRole('button', { name: 'Tap to reveal your role' }).click();
   await page.evaluate(() => history.back());
   await expect(dialog).toBeHidden();

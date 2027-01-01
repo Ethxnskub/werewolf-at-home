@@ -68,3 +68,32 @@ test('everyone sees that the Hunter is choosing, and the vote adds up', async ({
   await other.context().close();
   await host.context().close();
 });
+
+test('players see which roles are in the game before their own card', async ({ browser, request }) => {
+  const { moderate, as, openSeat } = await table(request, names);
+  const player = await openSeat(browser, 2);
+  await expect(player.getByRole('heading', { name: 'Lobby', exact: true })).toBeVisible();
+  await moderate('game.start', { roleCounts: { werewolf: 2, seer: 1, villager: 3 } });
+
+  const dialog = player.getByRole('dialog', { name: 'Roles in this game' });
+  await expect(dialog.locator('.role-lineup-card')).toHaveText(['×2Werewolf', '×1Seer', '×3Villager']);
+  const card = player.getByRole('button', { name: 'Tap to reveal your role' });
+  await expect(card).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'See my role card' }).click();
+  await expect(card).toBeFocused();
+  await card.click();
+  await player.getByRole('button', { name: 'Hide and close' }).click();
+
+  // Whoever has seen their card gets straight to it from then on.
+  await player.reload();
+  await expect(card).toBeVisible();
+  await player.context().close();
+
+  // When the night has already begun there is no time for the list.
+  const late = await openSeat(browser, 4);
+  await expect(late.getByRole('dialog', { name: 'Roles in this game' })).toBeVisible();
+  for (const seat of [0, 1, 3, 5]) await as(seat, 'player.ready');
+  await moderate('game.beginNight');
+  await expect(late.getByRole('button', { name: 'Tap to reveal your role' })).toBeVisible();
+  await late.context().close();
+});

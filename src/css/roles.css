@@ -435,6 +435,82 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- The roles in the game, before the own card ---------- */
+
+.role-lineup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.role-lineup-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-lineup-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  text-align: center;
+  animation: card-in 360ms calc(var(--i) * 45ms) var(--ease) backwards;
+}
+
+.role-lineup-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(76px, 78%);
+  aspect-ratio: 296 / 402;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
+.role-lineup-art img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9px;
+  object-fit: cover;
+}
+
+.role-lineup-count {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  min-width: 34px;
+  padding: 3px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--heading);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.role-lineup-name {
+  max-width: 100%;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-lineup-card {
+    animation: none;
+  }
+}
+
 /* ---------- Dealing ---------- */
 
 .role-sheet.is-dealing .role-flip:not(.flipped):hover .role-flip-inner {
