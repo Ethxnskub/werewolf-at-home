@@ -19,10 +19,20 @@ export function readBody(req: Request): Record<string, unknown> {
   return (req.body ?? {}) as Record<string, unknown>;
 }
 
+const MAX_NAME = 24;
+/** Characters nobody can see, which would leave a seat without a name or turn the text around it. */
+const INVISIBLE = /[\p{Cc}\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu;
+
+function readName(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const clean = value.replace(INVISIBLE, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(clean).slice(0, MAX_NAME).join('').trim();
+}
+
 /** The name and language someone joins, watches or returns with. */
 export function readVisitor(req: Request): { name: string; language: Language } {
   const { name, language } = readBody(req);
-  return { name: typeof name === 'string' ? name.trim() : '', language: language === 'th' ? 'th' : 'en' };
+  return { name: readName(name), language: language === 'th' ? 'th' : 'en' };
 }
 
 export function moderatorToken(req: Request): string | undefined {

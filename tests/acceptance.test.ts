@@ -84,7 +84,7 @@ describe('TC-01, TC-07 room access and roles', () => {
   it('TC-02 refuses a duplicate name and reports an unknown room code', async () => {
     const { room } = await store.createRoom();
     await store.createPlayer(room.id, 'Bob', 'en');
-    await expect(store.createPlayer(room.id, 'Bob', 'en')).rejects.toThrow(/NAME_TAKEN/);
+    await expect(store.createPlayer(room.id, 'Bob', 'en')).rejects.toThrow(/name_taken/);
     expect(await store.getRoomByCode('999999')).toBeUndefined();
     expect((await store.createPlayer(room.id, '  Carol  ', 'th')).player.name).toBe('Carol');
   });

@@ -10,6 +10,7 @@ import {
   findPlayerByName,
   getAvatar,
   getReconnectRequest,
+  NoSeatError,
   loadGameForRoom,
   loadRoomSnapshot,
   parseAvatar,
@@ -60,9 +61,8 @@ export function roomRoutes(router: Router, io: Server): void {
       const taken = players.some((player) => player.name.trim().toLowerCase() === name.toLowerCase());
       // A player who lost their session asks for their seat back; anyone else watches.
       if (state && state.phase !== 'LOBBY') fail(409, taken ? 'name_taken' : 'already_started');
-      if (players.length >= 20) fail(409, 'room_full');
       const { player, token } = await createPlayer(room.id, name, language).catch((error: unknown) => {
-        if (error instanceof Error && error.message === 'NAME_TAKEN') return fail(409, 'name_taken');
+        if (error instanceof NoSeatError) return fail(409, error.reason);
         throw error;
       });
       res.status(201).json({ playerId: player.id, token, code: room.code, seatNo: player.seatNo });

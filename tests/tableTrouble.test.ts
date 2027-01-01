@@ -1,0 +1,143 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ModeratorView, PlayerView } from '../shared/views';
+
+/** Things that happen at a real table: people leave, come back, join late and change phones. */
+
+const tempDir = path.join(os.tmpdir(), `moonlit-village-trouble-${randomUUID()}`);
+type Headers = Record<string, string>;
+let server: Server;
+let baseUrl = '';
+let host: Headers = {};
+
+async function call<T = Record<string, never>>(method: string, url: string, body?: unknown, headers: Headers = {}): Promise<T & { status: number }> {
+  const res = await fetch(`${baseUrl}${url}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...headers },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+  });
+  return { ...((await res.json()) as T), status: res.status };
+}
+
+interface Seat {
+  id: string;
+  name: string;
+  headers: Headers;
+}
+
+async function table(count: number) {
+  const { code } = await call<{ code: string }>('POST', '/api/rooms', {}, host);
+  const join = async (name: string): Promise<Seat & { status: number; error?: string }> => {
+    const joined = await call<{ playerId: string; token: string; error?: string }>('POST', `/api/rooms/${code}/join`, { name });
+    return { id: joined.playerId, name, headers: { 'x-player-token': joined.token }, status: joined.status, error: joined.error };
+  };
+  const seats: Seat[] = [];
+  for (let n = 1; n <= count; n += 1) seats.push(await join(`P${n}`));
+  const act = async (headers: Headers, event: string, payload: unknown = {}) =>
+    (await call<{ ack: { ok: boolean; error?: string } }>('POST', `/api/rooms/${code}/action`, { event, payload }, headers)).ack;
+  const look = async () => (await call<{ view: ModeratorView }>('GET', `/api/rooms/${code}/state`, undefined, host)).view;
+  const see = (headers: Headers) => call<{ view: PlayerView; error?: string }>('GET', `/api/rooms/${code}/state`, undefined, headers);
+  const deal = () => act(host, 'game.start', { roleCounts: { werewolf: 1, villager: count - 1 } });
+  return { code, seats, join, act, look, see, deal };
+}
+
+beforeAll(async () => {
+  fs.mkdirSync(tempDir, { recursive: true });
+  process.env.DATA_DIR = tempDir;
+  const { createApp } = await import('../server/app.js');
+  const { createPollCapture } = await import('../server/httpTransport.js');
+  server = createServer(createApp(createPollCapture().io));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const { MODERATOR_PASSWORD } = await import('../server/auth.js');
+  host = { 'x-moderator-session': (await call<{ token: string }>('POST', '/api/moderator/auth', { password: MODERATOR_PASSWORD })).token };
+});
+
+afterAll(async () => {
+  server.closeAllConnections();
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await (await import('../server/db.js')).db.close();
+  fs.rmSync(tempDir, { recursive: true, force: true });
+});
+
+describe('undo', () => {
+  it('does not bring back a player who was removed', async () => {
+    const { seats, act, look, deal } = await table(7);
+    await deal();
+    await act(host, 'game.beginNight');
+    await act(host, 'night.next', {});
+    const villager = (await look()).players.find(({ role }) => role === 'villager')!;
+    expect((await act(host, 'player.kick', { playerId: villager.id })).ok).toBe(true);
+    expect((await act(host, 'moderator.override', { action: 'undo' })).ok).toBe(true);
+    const view = await look();
+    expect(view.phase).toBe('NIGHT');
+    expect(view.players.map(({ id }) => id)).toEqual(seats.map(({ id }) => id).filter((id) => id !== villager.id));
+    expect(view.players.map(({ seatNo }) => seatNo)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('joining', () => {
+  it('gives everyone who joins at once their own seat and name', async () => {
+    const { join, look } = await table(0);
+    const joined = await Promise.all(Array.from({ length: 24 }, (_, n) => join(n % 6 === 0 ? 'Twin' : `G${n}`)));
+    const seated = (await look()).players;
+    expect(new Set(seated.map(({ seatNo }) => seatNo)).size).toBe(seated.length);
+    expect(seated.filter(({ name }) => name === 'Twin')).toHaveLength(1);
+    expect(seated.length).toBeLessThanOrEqual(20);
+    expect(joined.filter(({ status }) => status === 201)).toHaveLength(seated.length);
+    expect(new Set(joined.filter(({ status }) => status !== 201).map(({ error }) => error))).toEqual(new Set(['name_taken', 'room_full'].filter((error) => joined.some((seat) => seat.error === error))));
+  });
+
+  it('keeps names short enough to read, and never invisible', async () => {
+    const { join, look } = await table(0);
+    expect((await join('\u200b\u202e \n')).error).toBe('name_required');
+    await join(`  ${'Ada '.repeat(50)}`);
+    await join('👨‍👩‍👧'.repeat(30));
+    for (const { name } of (await look()).players) expect(Array.from(name).length).toBeLessThanOrEqual(24);
+  });
+
+  it('while roles are being dealt ends up either in the game or told that it started', async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const { deal, join, look, see } = await table(5);
+      const [late, dealt] = await Promise.all([join('Late'), deal()]);
+      if (!dealt.ok) continue;
+      const inGame = (await look()).players.some(({ name }) => name === 'Late');
+      expect([late.status, inGame]).toEqual(late.status === 201 ? [201, true] : [409, false]);
+      if (late.status === 201) expect((await see(late.headers)).status).toBe(200);
+    }
+  });
+});
+
+describe('a seat', () => {
+  it('is not given away once the game has started, whatever the phone believed', async () => {
+    const { code, deal } = await table(5);
+    await deal();
+    const { createPlayer, getRoomByCode } = await import('../server/store.js');
+    const { id } = (await getRoomByCode(code))!;
+    await expect(createPlayer(id, 'Late')).rejects.toThrow('already_started');
+    await expect(createPlayer(id, ' p1 ')).rejects.toThrow('name_taken');
+  });
+});
+
+describe('changing phones', () => {
+  it('keeps the new phone for the next game too', async () => {
+    const { code, seats, act, look, see, deal } = await table(5);
+    await deal();
+    await act(host, 'game.beginNight');
+    const request = await call<{ requestId: string }>('POST', `/api/rooms/${code}/reconnect-requests`, { name: 'P2' });
+    expect((await act(host, 'reconnect.decide', { requestId: request.requestId, approve: true })).ok).toBe(true);
+    const { token } = await call<{ token: string }>('GET', `/api/rooms/${code}/reconnect-requests/${request.requestId}`);
+    const phone = { 'x-player-token': token };
+    expect((await see(seats[1]!.headers)).error).toBe('player_removed');
+    expect((await see(phone)).view.you.name).toBe('P2');
+    await act(host, 'moderator.override', { action: 'endGame', winner: 'village' });
+    expect((await act(host, 'game.playAgain')).ok).toBe(true);
+    expect((await look()).phase).toBe('DEALING');
+    expect((await see(phone)).view.you.name).toBe('P2');
+  });
+});
