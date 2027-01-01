@@ -387,6 +387,10 @@ export interface PlayerDayView {
   remainingMs: number;
   timerTotalMs: number;
   paused: boolean;
+  /** Nothing can happen until a Hunter has fired. */
+  waiting: boolean;
+  /** Only for a Martyr who could die in the nominee's place. */
+  sacrifice: { offered: boolean } | null;
   canSpeak: boolean;
   canVote: boolean;
   canNominate: boolean;

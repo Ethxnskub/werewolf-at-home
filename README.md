@@ -123,7 +123,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Lycan | Village | No night action | The Seer reads you as a Werewolf. |
 | Cupid | Village | Night 1 | Link two lovers. If one dies, both die. |
 | Mason | Village | Night 1 | Masons see each other on the first night. |
-| Priest | Village | Once | Block the next death of one player. You may choose yourself. |
+| Priest | Village | Once | Bless one player. The next attack on them at night fails. You may choose yourself. |
 | P.I. | Village | Once | Learn whether a player or either living neighbour is a Werewolf or Vampire. |
 | Tough Guy | Village | No night action | A pack attack kills you one night later. |
 | Diseased | Village | On death | If the pack kills you, they cannot kill the next night. |

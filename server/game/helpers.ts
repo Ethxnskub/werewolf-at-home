@@ -82,6 +82,20 @@ export function choicesOf(night: NightState, step: NightStep): NightAction[] {
   return step.actorIds.flatMap((id) => choiceOf(night, step, id) ?? []);
 }
 
+/** Who is awake in a turn. Someone who died or left since nightfall is not; the Ghost writes from beyond. */
+export function awakeIn(state: GameState, { kind, actorIds }: NightStep): string[] {
+  return actorIds.filter((id) => kind === 'ghost' ? playerById(state, id) : playerById(state, id)?.alive);
+}
+
+/** Whom a turn can still choose. The list was made at nightfall, and players may have gone since. */
+export function targetsIn(state: GameState, step: NightStep): string[] {
+  return step.legalTargets.filter((id) => playerById(state, id)?.alive);
+}
+
+export function hasEveryoneChosen(state: GameState, step: NightStep): boolean {
+  return awakeIn(state, step).every((id) => choiceOf(state.night!, step, id));
+}
+
 /** Keeps a choice. The Alpha Wolf may choose again, which replaces the first. */
 export function keepChoice(night: NightState, action: NightAction): void {
   const earlier = choiceOf(night, action, action.actorId);

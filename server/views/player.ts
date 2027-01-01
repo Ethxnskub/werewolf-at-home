@@ -11,6 +11,7 @@ import type {
   PlayerView,
 } from '../../shared/views.js';
 import {
+  awakeIn,
   canSpeakToday,
   canVoteToday,
   choiceOf,
@@ -21,12 +22,14 @@ import {
   isWolf,
   playerById,
   seatOrder,
+  targetsIn,
   voteWeight,
   voterCount,
 } from '../game/helpers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
 import { ghostChatAccess } from '../ghostChat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
+import { canSacrifice } from '../game/day.js';
 import { endDayTally } from '../game/engine.js';
 import {
   apparentRole,
@@ -71,7 +74,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
   if (!night || !step) return { nightPrompt: null, nightWait: null };
   const { kind, labelEn, labelTh, scriptEn, scriptTh } = step;
   const text = { labelEn, labelTh, scriptEn, scriptTh };
-  const called = step.actorIds.includes(self.id) || (self.role === 'ghost' && kind === 'ghost');
+  const called = awakeIn(state, step).includes(self.id);
   if (!called) return { nightPrompt: null, nightWait: text };
 
   const { flags } = self;
@@ -89,7 +92,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       ...text,
       stepId: step.id,
       kind,
-      legalTargets: players(step.legalTargets).map(asTarget),
+      legalTargets: players(targetsIn(state, step)).map(asTarget),
       pickCount: step.meta?.pickCount ?? 1,
       identify: Boolean(step.meta?.identify),
       packDouble: Boolean(step.meta?.packDouble),
@@ -134,19 +137,23 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
   const person = (id: string) => ({ id, name: nameOf(id) });
   const canSpeak = canSpeakToday(state, self);
   const canVote = canVoteToday(state, self);
-  const voting = phase === 'VOTING' && nomination?.status === 'voting' && canVote;
+  const waiting = Boolean(state.pendingHunterShot);
+  const voting = phase === 'VOTING' && nomination?.status === 'voting' && canVote && !waiting;
   return {
     ...buildDayBasics(state, day, now),
     endVote: {
       ...buildEndVote(state),
       mine: endDayTally(state).voterIds.includes(self.id),
-      open: phase === 'DAY' && !nomination && canVote,
+      open: phase === 'DAY' && !nomination && canVote && !waiting,
     },
+    waiting,
+    sacrifice: canSacrifice(state, self) && voting ? { offered: nomination.martyrId === self.id } : null,
     canSpeak,
     canVote,
-    canNominate: phase === 'DAY' && canSpeak && !nomination,
+    canNominate: phase === 'DAY' && canSpeak && !nomination && !waiting,
     canSecond:
       phase === 'DAY' &&
+      !waiting &&
       canSpeak &&
       nomination?.status === 'nominated' &&
       self.id !== nomination.nominatorId &&

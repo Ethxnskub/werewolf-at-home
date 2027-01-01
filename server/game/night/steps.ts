@@ -27,7 +27,7 @@ const FIRST_NIGHT: OrderEntry[] = [
   { kind: 'aura_seer' },
   { kind: 'mentalist', pickCount: 2 },
   { kind: 'sorcerer' },
-  { kind: 'pi', onceFlag: 'piUsed' },
+  { kind: 'pi', onceFlag: 'piUsed', optional: true },
   { kind: 'hoodlum', pickCount: 2 },
   { kind: 'spellcaster', allowSelf: true },
   { kind: 'old_hag', allowSelf: true },
@@ -51,6 +51,7 @@ const LATER_NIGHTS: OrderEntry[] = [
   { kind: 'aura_seer' },
   { kind: 'mentalist', pickCount: 2 },
   { kind: 'sorcerer' },
+  { kind: 'pi', onceFlag: 'piUsed', optional: true },
   { kind: 'spellcaster', allowSelf: true },
   { kind: 'old_hag', allowSelf: true },
   { kind: 'cult_leader' },
@@ -74,8 +75,8 @@ function actorsFor(state: GameState, { kind, onceFlag }: OrderEntry): GamePlayer
       return alive.filter((player) => isVampire(player.role));
     case 'ghost': {
       // Dies during the first night, and writes from the second on.
-      const ghost = state.players.find((player) => player.role === 'ghost');
-      return ghost && ghost.alive === (state.round === 1) ? [ghost] : [];
+      const ghost = state.players.find((player) => player.role === 'ghost' && player.alive === (state.round === 1));
+      return ghost ? [ghost] : [];
     }
     case 'drunk': {
       const drunk = alive.find((player) => player.role === 'drunk' && !player.flags.drunkRevealed);

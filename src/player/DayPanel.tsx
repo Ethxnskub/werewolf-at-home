@@ -8,7 +8,7 @@ import { lastVoteText, pick } from '../i18n';
 import { nameFinder } from '../players';
 import type { Send } from '../room/useSend';
 
-type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end';
+type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end' | 'sacrifice';
 
 /** What the parts of a day share. `pending` is the button that is waiting for the server. */
 interface DayProps {
@@ -63,6 +63,11 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         />
       </div>
       {day.paused && <p className="pl-banner warn">{pick(lang, 'The timer is paused.', 'หยุดเวลาไว้ชั่วคราว')}</p>}
+      {day.waiting && (
+        <p className="pl-banner" role="status">
+          {pick(lang, 'Hold on. Something has to happen before the day goes on.', 'รอสักครู่ มีบางอย่างต้องเกิดขึ้นก่อนเล่นต่อ')}
+        </p>
+      )}
       {you.isSilenced && <p className="pl-banner warn">{pick(lang, 'You cannot speak today.', 'วันนี้คุณไม่สามารถพูดได้')}</p>}
       {you.isBanished && <p className="pl-banner warn">{pick(lang, 'You are banished and cannot vote.', 'คุณถูกเนรเทศและไม่สามารถโหวตได้')}</p>}
 
@@ -178,6 +183,7 @@ function Nomination({
           </button>
         </div>
       )}
+      {day.sacrifice && <Sacrifice nominee={nominee} offered={day.sacrifice.offered} lang={lang} pending={pending} act={act} />}
       {nom.myVote && (
         <p className="ballot-cast" data-choice={nom.myVote} role="status">
           <Icon name="check" size={18} />
@@ -204,6 +210,31 @@ function Nomination({
         </div>
       )}
     </>
+  );
+}
+
+/** Only the Martyr sees this. */
+function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lang' | 'pending' | 'act'> & { nominee: string; offered: boolean }) {
+  return (
+    <div className="end-day-vote">
+      <div className="end-day-copy">
+        <strong>{pick(lang, 'You are the Martyr', 'คุณคือผู้เสียสละ')}</strong>
+        <span className="small muted" role="status">
+          {offered
+            ? pick(lang, `If the vote passes, you die and ${nominee} lives.`, `หากโหวตผ่าน คุณจะตายและ ${nominee} จะรอด`)
+            : pick(lang, `You can die in place of ${nominee}. Only you see this.`, `คุณยอมตายแทน ${nominee} ได้ มีเพียงคุณที่เห็นข้อความนี้`)}
+        </span>
+      </div>
+      <button
+        type="button"
+        className={`btn ${offered ? 'btn-ghost' : ''}`}
+        aria-pressed={offered}
+        disabled={pending !== null}
+        onClick={() => act('sacrifice', 'vote.sacrifice', { offered: !offered })}
+      >
+        {offered ? pick(lang, 'Take it back', 'เปลี่ยนใจ') : pick(lang, 'Take their place', 'ตายแทน')}
+      </button>
+    </div>
   );
 }
 

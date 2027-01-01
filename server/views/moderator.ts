@@ -1,7 +1,7 @@
 import type { ModeratorDayView, ModeratorNightActionView, ModeratorNightView, ModeratorView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, voteWeight } from '../game/helpers.js';
+import { awakeIn, canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, targetsIn, voteWeight } from '../game/helpers.js';
 import type { GameState, NightAction } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
@@ -40,6 +40,8 @@ function buildNight(state: GameState): ModeratorNightView | null {
   return {
     steps: night.steps.map((step, index) => {
       const actions = choicesOf(night, step);
+      const awake = awakeIn(state, step);
+      const targets = targetsIn(state, step);
       return {
         id: step.id,
         index,
@@ -49,10 +51,10 @@ function buildNight(state: GameState): ModeratorNightView | null {
         labelTh: step.labelTh,
         scriptEn: step.scriptEn,
         scriptTh: step.scriptTh,
-        actorIds: [...step.actorIds],
-        actorNames: step.actorIds.map(nameOf),
-        legalTargets: [...step.legalTargets],
-        legalTargetNames: known(step.legalTargets),
+        actorIds: awake,
+        actorNames: awake.map(nameOf),
+        legalTargets: targets,
+        legalTargetNames: known(targets),
         status: step.status,
         noteOnly: step.noteOnly,
         pickCount: step.meta?.pickCount ?? 1,
@@ -60,8 +62,8 @@ function buildNight(state: GameState): ModeratorNightView | null {
         packDouble: Boolean(step.meta?.packDouble),
         alphaCanConvert: Boolean(step.meta?.alphaCanConvert),
         packBlocked: Boolean(step.meta?.packBlocked),
-        submittedCount: actions.length,
-        actorCount: step.actorIds.length,
+        submittedCount: awake.filter((id) => actions.some(({ actorId }) => actorId === id)).length,
+        actorCount: awake.length,
         actions: reviewing ? [] : actions.map(describe),
       };
     }),

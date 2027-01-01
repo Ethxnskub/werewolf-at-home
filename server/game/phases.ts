@@ -24,7 +24,6 @@ export function beginNight(state: GameState, round: number): void {
   state.round = round;
   state.phase = 'NIGHT';
   state.day = null;
-  state.pendingHunterShot = null;
   state.night = buildNightState(state);
   addLog(state, 'night.begin', { round });
 }
@@ -60,6 +59,7 @@ export function endGame(state: GameState, { winner, winners, reasonEn, reasonTh 
   state.endedReason = reasonEn;
   state.endedReasonTh = reasonTh;
   state.day = null;
+  state.pendingHunterShot = null;
   addLog(state, 'game.ended', { winner, winners, reason: reasonEn });
 }
 

@@ -9,6 +9,8 @@ export interface PlayerFlags {
   alphaPowerUsed?: boolean;
   huntressUsed?: boolean;
   priestUsed?: boolean;
+  /** By the Priest. The next attack on them at night fails. */
+  blessed?: boolean;
   sorcererUsed?: boolean;
   piUsed?: boolean;
   troublemakerUsed?: boolean;
@@ -136,6 +138,8 @@ interface Nomination {
   status: 'nominated' | 'seconded' | 'voting' | 'passed' | 'eliminated' | 'failed';
   votes: Record<string, 'live' | 'die'>;
   voteWeights: Record<string, number>;
+  /** The Martyr who will die in the nominee's place if the vote passes. */
+  martyrId?: string | null;
   result?: VoteResult | null;
 }
 
@@ -222,7 +226,15 @@ export interface GameState {
   winners: string[];
   endedReason: string | null;
   endedReasonTh: string | null;
-  pendingHunterShot: { hunterId: string; source: 'night' | 'vote' } | null;
+  /** Everything waits until this Hunter has fired or held fire. */
+  pendingHunterShot: {
+    hunterId: string;
+    source: 'night' | 'vote';
+    /** When the wait began, to give the clocks that time back. */
+    at?: number;
+    /** The day was over when the Hunter died, so the night comes next. */
+    endsDay?: boolean;
+  } | null;
   log: GameLogEntry[];
   createdAt: number;
   updatedAt: number;

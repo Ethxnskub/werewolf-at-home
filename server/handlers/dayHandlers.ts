@@ -3,6 +3,7 @@ import {
   endDay,
   extendDay,
   nominate,
+  offerSacrifice,
   pauseDay,
   resolveVote,
   secondNomination,
@@ -37,6 +38,13 @@ export function registerDayHandlers({ io, moderator, player }: HandlerContext): 
     if (choice !== 'live' && choice !== 'die') return reject('Choose live or die.');
     const { resolved } = await play(io, state, () => castVote(state, playerId, choice));
     return { ok: true, resolved: Boolean(resolved) };
+  });
+
+  player('vote.sacrifice', async ({ loadGame, playerId, data }) => {
+    const state = await loadGame();
+    const result = offerSacrifice(state, playerId, data.offered === true);
+    if (!result.ok) reject(result.error ?? 'Offer rejected.');
+    await commitState(io, state);
   });
 
   moderator('vote.resolve', async ({ loadGame, data }) => {

@@ -1,4 +1,4 @@
-import { addLog, choiceOf, choicesOf, currentStep, keepChoice, playerById } from '../helpers.js';
+import { addLog, awakeIn, choiceOf, currentStep, hasEveryoneChosen, keepChoice, playerById, targetsIn } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import type { GamePlayer, GameState, NightAction, NightState, NightStep, PlayerFlags, StepKind } from '../types.js';
 import { inspectNight } from './inspect.js';
@@ -18,7 +18,7 @@ interface Turn {
   blank: NightAction;
 }
 
-const isLegal = (step: NightStep, id: string | null | undefined): id is string => Boolean(id && step.legalTargets.includes(id));
+const isLegal = ({ state, step }: Turn, id: string | null | undefined): id is string => Boolean(id && targetsIn(state, step).includes(id));
 
 function finish({ night, step }: Turn, action: NightAction): Outcome {
   keepChoice(night, action);
@@ -27,9 +27,9 @@ function finish({ night, step }: Turn, action: NightAction): Outcome {
 }
 
 /** Steps with several players are done once each of them has chosen. */
-function finishOnceAllChose({ night, step }: Turn, action: NightAction): Outcome {
+function finishOnceAllChose({ state, night, step }: Turn, action: NightAction): Outcome {
   keepChoice(night, action);
-  if (choicesOf(night, step).length === step.actorIds.length) step.status = 'done';
+  if (hasEveryoneChosen(state, step)) step.status = 'done';
   return DONE;
 }
 
@@ -65,10 +65,10 @@ function mixPotions(turn: Turn, potions: Potions): Outcome {
   const attacked = night.packTargets[0] ?? null;
   const healed = (both ? choice.healTargetId : choice.targetId) ?? attacked;
   if (heals && !healed) return refuse('There is no pack target to heal tonight.');
-  if (heals && !both && step.legalTargets.length > 0 && !isLegal(step, healed) && healed !== attacked) {
+  if (heals && !both && step.legalTargets.length > 0 && !isLegal(turn, healed) && healed !== attacked) {
     return refuse('Choose a legal heal target.');
   }
-  if (kills && !isLegal(step, choice.targetId)) return refuse('Choose a living player.');
+  if (kills && !isLegal(turn, choice.targetId)) return refuse('Choose a living player.');
 
   if (heals) actor.flags[potions.healUsed] = true;
   if (kills) actor.flags[potions.killUsed] = true;
@@ -104,7 +104,7 @@ function hunt(turn: Turn): Outcome {
   const { state, step, actor, choice, targetIds, blank } = turn;
   const most = step.meta?.packDouble ? 2 : 1;
   if (targetIds.length > most) return refuse(`Choose at most ${most} victim${most > 1 ? 's' : ''}.`);
-  if (!targetIds.every((id) => isLegal(step, id))) return refuse('The pack cannot choose a pack member.');
+  if (!targetIds.every((id) => isLegal(turn, id))) return refuse('The pack cannot choose a pack member.');
   const convert = choice.choice === 'convert';
   if (convert && !(step.meta?.alphaCanConvert && actor.role === 'alpha_wolf')) {
     return refuse('The Alpha Wolf cannot convert tonight.');
@@ -136,6 +136,7 @@ const MARKS: Partial<Record<StepKind, (flags: PlayerFlags, targetId: string | un
 const MAY_SKIP = new Set<StepKind>([
   'amulet',
   'priest',
+  'pi',
   'bodyguard',
   'old_hag',
   'cult_leader',
@@ -150,10 +151,10 @@ function chooseTargets(turn: Turn): Outcome {
   const { kind } = step;
   if (step.meta?.pickCount === 2) {
     if (targetIds.length !== 2) return refuse('Choose two different players.');
-    if (!targetIds.every((id) => isLegal(step, id))) return refuse('Choose legal living players.');
+    if (!targetIds.every((id) => isLegal(turn, id))) return refuse('Choose legal living players.');
   } else {
     if (!choice.targetId && MAY_SKIP.has(kind)) return refuse('Choose a living player or skip.');
-    if (!isLegal(step, choice.targetId)) return refuse('Choose a legal living player.');
+    if (!isLegal(turn, choice.targetId)) return refuse('Choose a legal living player.');
   }
   MARKS[kind]?.(actor.flags, choice.targetId ?? undefined, targetIds);
   return finish(
@@ -195,7 +196,7 @@ function startTurn(state: GameState, actorId: string, choice: NightChoice): Turn
   const { night } = state;
   const step = currentStep(night);
   if (!step) return refuse('There is no active night step.');
-  if (!step.actorIds.includes(actorId)) return refuse('You are not awake for this step.');
+  if (!awakeIn(state, step).includes(actorId)) return refuse('You are not awake for this step.');
   const actor = playerById(state, actorId);
   if (!actor) return refuse('Unknown player.');
   // Only the Alpha Wolf may choose again, to turn the victim.
