@@ -309,7 +309,7 @@ test('the moderator goes back to the lobby, which ends the game for everyone', a
   await expect(player.getByText(ended)).toHaveCount(0, { timeout: 10_000 });
   await moderate('game.beginNight');
   await moderate('moderator.override', { action: 'endGame', winner: 'village' });
-  await expect(player.getByText('Who was who')).toBeVisible({ timeout: 10_000 });
+  await expect(player.getByRole('heading', { name: 'Who was who' })).toBeVisible({ timeout: 10_000 });
   await host.getByRole('button', { name: 'Back to the lobby' }).click();
   await expect(player.getByRole('button', { name: 'Change your name' })).toBeVisible({ timeout: 10_000 });
   await expect(player.getByText(ended)).toHaveCount(0);
