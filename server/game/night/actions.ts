@@ -1,4 +1,4 @@
-import { addLog, awakeIn, choiceOf, currentStep, isTurnOver, keepChoice, playerById, targetsIn } from '../helpers.js';
+import { addLog, awakeIn, choiceOf, currentStep, dropChoice, isTurnOver, isWolf, keepChoice, playerById, targetsIn } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import type { GamePlayer, GameState, NightAction, NightState, NightStep, PlayerFlags, StepKind } from '../types.js';
 import { inspectNight } from './inspect.js';
@@ -27,12 +27,29 @@ function finish({ night, step }: Turn, action: NightAction): Outcome {
 }
 
 /** Steps with several players are done once each of them has chosen, and the pack once it agrees. */
-function finishOnceAllChose({ state, night, step }: Turn, action: NightAction): Outcome {
-  keepChoice(night, action);
+function updateStatus(state: GameState, step: NightStep): void {
   // Someone in the pack can change their mind, and then it is open again.
   step.status = isTurnOver(state, step) ? 'done' : 'waiting';
   if (step.kind === 'pack') countPackVotes(state);
+}
+
+function finishOnceAllChose({ state, night, step }: Turn, action: NightAction): Outcome {
+  keepChoice(night, action);
+  updateStatus(state, step);
   return DONE;
+}
+
+/**
+ * Puts the pack's open turn right after someone in it got another role. Whoever is no wolf
+ * any more takes their choice along. Once the turn is over, what the pack decided stands:
+ * the Witch may already know the victim.
+ */
+export function updatePackAfterRoleChange(state: GameState, player: GamePlayer): void {
+  const { night } = state;
+  const step = state.phase === 'NIGHT' ? currentStep(night) : null;
+  if (!night || step?.kind !== 'pack' || !step.actorIds.includes(player.id)) return;
+  if (!isWolf(player.role)) dropChoice(night, step, player.id);
+  updateStatus(state, step);
 }
 
 interface Potions {

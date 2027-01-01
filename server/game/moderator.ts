@@ -4,6 +4,7 @@ import { announceDayDeath, applyDeaths } from './deaths.js';
 import { addLog, playerById } from './helpers.js';
 import { allWinners } from './win.js';
 import { DONE, refuse, type Outcome } from './outcome.js';
+import { updatePackAfterRoleChange } from './night/actions.js';
 import { beginNightIfAllReady, endGame } from './phases.js';
 import { checkWinOrSettle, dropShotOf, goOnAfterShot, settle } from './settle.js';
 
@@ -105,6 +106,7 @@ export function overrideSetRole(state: GameState, playerId: string, roleKey: str
   player.role = roleKey;
   player.originalRole = roleKey;
   addLog(state, 'moderator.role', { playerId, from, to: roleKey });
+  updatePackAfterRoleChange(state, player);
   return DONE;
 }
 
