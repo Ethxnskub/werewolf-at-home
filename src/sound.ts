@@ -2,8 +2,11 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Phase } from '../shared/views';
 import { storage } from './storage';
 
-/** In the order a game needs them. */
-const SOUNDS = ['night', 'dawn', 'day', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
+/**
+ * In the order a game needs them. Phones keep them for a day, so a sound that
+ * changes gets a new name.
+ */
+const SOUNDS = ['nightfall', 'dawn', 'day', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
 export type SoundName = (typeof SOUNDS)[number];
 
 /** A sound that could not start by now is about something that already happened. */
@@ -140,7 +143,7 @@ export function soundCues(before: Moment, after: Moment): { now: SoundName | nul
         ? 'nomination'
         : null;
   if (!changed) return { now, scene: null };
-  if (after.phase === 'NIGHT') return { now, scene: 'night' };
+  if (after.phase === 'NIGHT') return { now, scene: 'nightfall' };
   const wasNight = before.phase === 'NIGHT' || before.phase === 'DAWN_REVIEW';
   if (after.phase === 'DAWN_REVIEW' && wasNight) return { now, scene: 'dawn' };
   // A morning that finds someone dead has the sound of that.
