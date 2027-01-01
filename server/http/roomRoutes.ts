@@ -48,6 +48,8 @@ export function roomRoutes(router: Router, io: Server): void {
         joinable: !state,
         started: Boolean(state),
         playerCount: players.length,
+        // Whoever lost their place finds their name here, and asks the moderator to let them back in.
+        away: players.filter((player) => !player.connected).map((player) => player.name),
       });
     }),
   );

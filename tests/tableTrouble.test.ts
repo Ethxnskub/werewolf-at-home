@@ -143,6 +143,16 @@ describe('two taps at the same moment', () => {
 });
 
 describe('changing phones', () => {
+  it('finds the names of those who are not there, to ask for their seat with', async () => {
+    const { code, seats, see, deal } = await table(6);
+    await deal();
+    for (const { headers } of seats.slice(1)) await see(headers);
+    const status = await call<{ away: string[] }>('GET', `/api/rooms/${code}`);
+    expect(status.away).toEqual(['P1']);
+    expect((await call<{ error: string }>('POST', `/api/rooms/${code}/join`, { name: status.away[0] })).error).toBe('name_taken');
+    expect((await call('POST', `/api/rooms/${code}/reconnect-requests`, { name: status.away[0] })).status).toBe(201);
+  });
+
   it('keeps the new phone for the next game too', async () => {
     const { code, seats, act, look, see, deal } = await table(5);
     await deal();

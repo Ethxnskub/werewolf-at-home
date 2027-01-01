@@ -21,6 +21,8 @@ export interface RoomStatus {
   joinable: boolean;
   started: boolean;
   playerCount: number;
+  /** Names of players who have a seat and are not there. */
+  away?: string[];
 }
 
 export interface JoinResponse {
@@ -56,4 +58,6 @@ export interface StoredSession {
   /** A watcher's id for those who watch. */
   playerId: string;
   token: string;
+  /** Missing for a seat that was taken before names were kept. */
+  name?: string;
 }

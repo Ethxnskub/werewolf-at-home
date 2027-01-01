@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ApiError,
+  checkRoom,
   createReconnectRequest,
   errorText,
   joinRoom,
@@ -47,6 +48,43 @@ function useSeatRequest(request: SeatRequest | null, onAnswer: (seat: StoredSess
       window.clearInterval(timer);
     };
   }, [request, answer]);
+}
+
+/** The people who have a seat in this room and are not there now. Nobody while the code is incomplete. */
+function useAwayPlayers(input: string): string[] {
+  const code = normalizeCode(input);
+  const [away, setAway] = useState<string[]>([]);
+  useEffect(() => {
+    setAway([]);
+    if (code.length !== ROOM_CODE_LENGTH) return;
+    let cancelled = false;
+    checkRoom(code).then(
+      (room) => !cancelled && setAway(room.away ?? []),
+      // Joining tells what is wrong with the code.
+      () => undefined
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [code]);
+  return away;
+}
+
+/** Names to tap instead of typing them again letter by letter. */
+function NamePicks({ label, names, value, onPick }: { label: string; names: string[]; value: string; onPick: (name: string) => void }) {
+  if (names.length === 0) return null;
+  return (
+    <div className="name-picks" role="group" aria-label={label}>
+      <span className="small muted">{label}</span>
+      <div className="saved-row">
+        {names.map((name) => (
+          <button key={name} type="button" className="saved-chip name-pick" aria-pressed={name === value} onClick={() => onPick(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 const FAN = ['villager', 'seer', 'werewolf', 'witch', 'hunter'];
@@ -121,6 +159,12 @@ export function JoinScreen({
   const [notice, setNotice] = useState('');
   const [reconnect, setReconnect] = useState<SeatRequest | null>(null);
   const savedCodes = storage.listPlayerCodes();
+  const away = useAwayPlayers(code);
+  const ownNames = storage.getNames().filter((known) => !away.includes(known));
+  const pickName = (next: string) => {
+    setName(next);
+    setFieldError(null);
+  };
   const navigate = useNavigate();
 
   const enter = (roomCode: string, { playerId, token }: StoredSession) => {
@@ -175,6 +219,7 @@ export function JoinScreen({
     setError('');
     setFieldError(null);
     setNotice('');
+    storage.rememberName(playerName);
     try {
       const res = await joinRoom(roomCode, playerName, lang);
       enter(roomCode, res);
@@ -248,16 +293,25 @@ export function JoinScreen({
                   maxLength={24}
                   placeholder={pick(lang, 'The name the village knows you by', 'ชื่อที่ชาวบ้านเรียกคุณ')}
                   value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setFieldError(null);
-                  }}
+                  onChange={(e) => pickName(e.target.value)}
                 />
                 {fieldError?.field === 'name' && (
                   <p className="field-error" id="join-name-error" role="alert">
                     {fieldError.text}
                   </p>
                 )}
+                <NamePicks
+                  label={pick(lang, 'Coming back to this room? Tap your name', 'กลับเข้าห้องนี้? แตะชื่อของคุณ')}
+                  names={away}
+                  value={name}
+                  onPick={pickName}
+                />
+                <NamePicks
+                  label={pick(lang, 'Names you used on this device', 'ชื่อที่เคยใช้ในเครื่องนี้')}
+                  names={ownNames}
+                  value={name}
+                  onPick={pickName}
+                />
               </div>
               <AvatarPicker
                 name={name}
@@ -298,19 +352,22 @@ export function JoinScreen({
             <section className="pl-card">
               <h3 className="section-label">{pick(lang, 'Continue on this device', 'เล่นต่อในเครื่องนี้')}</h3>
               <div className="saved-row">
-                {savedCodes.map((savedCode) => (
-                  <button
-                    key={savedCode}
-                    type="button"
-                    className="saved-chip"
-                    onClick={() => {
-                      const saved = storage.getPlayerSession(savedCode);
-                      if (saved) onJoined({ code: savedCode, ...saved });
-                    }}
-                  >
-                    {pick(lang, 'Room', 'ห้อง')} <span>{savedCode}</span>
-                  </button>
-                ))}
+                {savedCodes.map((savedCode) => {
+                  const saved = storage.getPlayerSession(savedCode);
+                  return (
+                    saved && (
+                      <button
+                        key={savedCode}
+                        type="button"
+                        className="saved-chip"
+                        onClick={() => onJoined({ code: savedCode, ...saved })}
+                      >
+                        {pick(lang, 'Room', 'ห้อง')} <span>{savedCode}</span>
+                        {saved.name && <span className="saved-chip-name">{saved.name}</span>}
+                      </button>
+                    )
+                  );
+                })}
               </div>
             </section>
           )}

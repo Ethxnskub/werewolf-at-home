@@ -77,6 +77,7 @@ export function PlayerRoom({
 }) {
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
   const { view, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
+  const yourName = view?.you.name;
   const death = useAnnouncements(view);
   const { beat, dismiss: dismissBeat } = useEliminationBeat(view);
   const busy = Boolean(death.current || beat);
@@ -90,6 +91,9 @@ export function PlayerRoom({
   );
   useBackGuard(`/join/${code}`);
   useScrollToTop(view?.phase, view?.round);
+  useEffect(() => {
+    if (yourName) storage.rememberName(yourName, code);
+  }, [yourName, code]);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),

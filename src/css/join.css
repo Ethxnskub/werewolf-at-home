@@ -335,6 +335,31 @@
   outline-offset: 2px;
 }
 
+/* A name can be long, and has to be recognised to be tapped. */
+.name-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--sp-2);
+}
+
+.name-pick {
+  max-width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.name-pick[aria-pressed='true'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--heading);
+}
+
+.saved-chip-name {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 @media (hover: none) {
   .saved-chip:hover {
     transform: none;
