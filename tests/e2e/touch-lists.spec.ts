@@ -30,6 +30,15 @@ test('the moderator drags players to other seats with a finger', async ({ browse
   await host.evaluate(() => document.querySelector('.nw-roster')!.scrollIntoView({ block: 'start' }));
   const touch = await finger(host);
 
+  // The icon for who is here sits in the middle of its round badge, without the word it stands for.
+  const off = await host.locator('.nw-roster-status').evaluateAll((badges) =>
+    badges.map((badge) => {
+      const [round, icon] = [badge, badge.querySelector('.icon, .nw-roster-dot')!].map((element) => element.getBoundingClientRect());
+      return Math.max(Math.abs(icon!.left + icon!.right - round!.left - round!.right), Math.abs(icon!.top + icon!.bottom - round!.top - round!.bottom)) / 2;
+    })
+  );
+  expect(Math.max(...off)).toBeLessThan(0.3);
+
   // The others make room while the finger is still down, and the page stays where it is.
   const [from, to] = [await centre('Ada'), await centre('Cora')];
   const scrolled = await host.evaluate(() => window.scrollY);

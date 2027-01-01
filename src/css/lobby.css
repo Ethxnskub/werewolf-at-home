@@ -582,13 +582,20 @@ button.nw-join-qr {
     grid-area: 1 / 1;
     place-self: center;
     justify-content: center;
+    /* The word is hidden, and its gap would push the icon out of the middle. */
+    gap: 0;
     width: 18px;
     height: 18px;
     padding: 0;
     border-radius: 50%;
     background: var(--surface-2);
     font-size: 0;
-    translate: 14px 13px;
+    /* On the edge of the picture, halfway between its right and its foot. */
+    translate: 13px 13px;
+  }
+
+  .nw-roster-item[data-dragging] .nw-roster-status {
+    background: var(--surface-3);
   }
 
   .nw-roster-status .icon {
