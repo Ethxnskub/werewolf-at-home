@@ -10,8 +10,8 @@ import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { useLatest } from '../hooks';
 import { phaseBannerText, phaseWord, pick } from '../i18n';
 import { roleKeysByName, useRoleArt } from '../preload';
-import { ConnectingCard, ConnectionNotice, GoneScreen } from '../room/RoomStatus';
-import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
+import { ConnectingCard, ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
+import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, useStoppedGame, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
@@ -87,6 +87,7 @@ export function PlayerRoom({
   const voice = useVoice(auth, view?.voice);
   const banner = usePhaseBanner(view?.phase, { ms: 2600, quiet: 'DAWN_REVIEW' });
   const bannerText = banner && phaseBannerText(banner, lang);
+  const stopped = useStoppedGame(view?.phase);
   const send = useSend(act, lang, (title, description) =>
     toast.add({ key: 'player', variant: 'error', title, description, duration: 6000 })
   );
@@ -202,7 +203,10 @@ export function PlayerRoom({
           <ChatPanel chat={view.chat} lang={lang} youId={view.you.id} send={send} />
         </Results>
       ) : view.phase === 'LOBBY' ? (
-        <Lobby view={view} lang={lang} auth={auth} send={send} />
+        <>
+          {stopped && <GameStopped lang={lang} seated />}
+          <Lobby view={view} lang={lang} auth={auth} send={send} />
+        </>
       ) : (
         <>
           <StatusBar view={view} lang={lang} onOpenRole={roleSheet.show} />

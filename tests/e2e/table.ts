@@ -53,6 +53,11 @@ export async function table(request: APIRequestContext, names: string[]) {
     moderate,
     playToDay,
     openHost: (browser: Browser, options = {}) => open(browser, `/host/${code}`, 'moonlit.moderator.access', token, options),
+    openWatcher: async (browser: Browser, name: string) => {
+      const answer = await request.post(`/api/rooms/${code}/spectate`, { data: { name } });
+      const { spectatorId, token } = (await answer.json()) as { spectatorId: string; token: string };
+      return open(browser, `/watch/${code}`, `moonlit.spectator.${code}`, JSON.stringify({ playerId: spectatorId, token }), phone);
+    },
     openSeat: (browser: Browser, seat: number, options: object = phone) =>
       open(browser, `/join/${code}`, `moonlit.player.${code}`, JSON.stringify(seats[seat]), options)
   };

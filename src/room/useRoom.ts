@@ -70,6 +70,19 @@ export function usePhaseBanner(phase: Phase | undefined, { ms, quiet }: { ms: nu
   return shown;
 }
 
+/** True in the lobby when the game on this screen was ended before anyone had won it. */
+export function useStoppedGame(phase: Phase | undefined): boolean {
+  const before = useRef<Phase>();
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => {
+    const last = before.current;
+    if (!phase || phase === last) return;
+    before.current = phase;
+    setStopped(phase === 'LOBBY' && last !== undefined && last !== 'ENDED');
+  }, [phase]);
+  return stopped;
+}
+
 /** A game is not a page to go back from: the back button stays in the room. */
 export function useBackGuard(url: string): void {
   useEffect(() => {

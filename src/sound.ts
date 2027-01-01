@@ -69,6 +69,17 @@ export function useSoundOn(): boolean {
   }, isSoundOn);
 }
 
+/** Everything that still plays makes room, from `start` on the audio clock. */
+function fadeOut(start: number): void {
+  playing.forEach((volume, earlier) => {
+    if (!volume) return;
+    volume.gain.setValueAtTime(1, start);
+    volume.gain.linearRampToValueAtTime(0, start + FADE);
+    earlier.stop(start + FADE);
+    playing.set(earlier, null);
+  });
+}
+
 /**
  * Sounds belong to what is on screen right then, so none waits for another to
  * finish: a new one fades out whatever still plays. `delay` is in seconds.
@@ -83,13 +94,7 @@ async function playSound(name: SoundName, delay = 0): Promise<void> {
   if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
   if (ctx.state !== 'running' || performance.now() - asked > LATE_MS || !isSoundOn()) return;
   const start = ctx.currentTime + Math.max(0, delay - (performance.now() - asked) / 1000);
-  playing.forEach((volume, earlier) => {
-    if (!volume) return;
-    volume.gain.setValueAtTime(1, start);
-    volume.gain.linearRampToValueAtTime(0, start + FADE);
-    earlier.stop(start + FADE);
-    playing.set(earlier, null);
-  });
+  fadeOut(start);
   const source = ctx.createBufferSource();
   const volume = ctx.createGain();
   source.buffer = clip;
@@ -210,6 +215,8 @@ export function useGameSounds(moment: Moment | undefined, { hold = false, late =
       }
       if (moment.phase !== before.phase) waiting.current = scene;
     }
+    // The lobby is quiet: whatever still howls belongs to a game that is gone.
+    if (before && moment?.phase === 'LOBBY' && before.phase !== 'LOBBY') fadeOut(context?.currentTime ?? 0);
     if (waiting.current && !(hold && moment?.phase === 'ENDED')) {
       void playSound(waiting.current, delay);
       waiting.current = null;
