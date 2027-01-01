@@ -35,6 +35,36 @@ test('lobby shows whole names on the smallest phone', async ({ browser, request 
   await context.close();
 });
 
+test('the back button closes what is open and never leaves the room', async ({ browser, request }) => {
+  const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
+  const { token } = (await auth.json()) as { token: string };
+  const headers = { 'x-moderator-session': token };
+  const { code } = (await (await request.post('/api/rooms', { headers, data: {} })).json()) as { code: string };
+  const seats: unknown[] = [];
+  for (const name of ['Ada', 'Ben', 'Cora', 'Dex', 'Eli']) {
+    seats.push(await (await request.post(`/api/rooms/${code}/join`, { data: { name } })).json());
+  }
+  await request.post(`/api/rooms/${code}/action`, { headers, data: { event: 'game.start', payload: { roleCounts: { werewolf: 1, villager: 4 } } } });
+
+  const context = await browser.newContext(phone);
+  await context.addInitScript(([key, seat]) => localStorage.setItem(key!, seat!), [`moonlit.player.${code}`, JSON.stringify(seats[0])]);
+  const page = await context.newPage();
+  await page.goto(`/join/${code}`);
+  // The card opens by itself when roles are dealt, and stays until it has been looked at.
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Tap to reveal your role' }).click();
+  await page.evaluate(() => history.back());
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole('button', { name: 'How to play' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(`/join/${code}`);
+  await context.close();
+});
+
 test('moderator sets up and starts a game from a phone', async ({ browser, request }) => {
   const auth = await request.post('/api/moderator/auth', { data: { password: 'ModeratorNut' } });
   const { token } = (await auth.json()) as { token: string };
