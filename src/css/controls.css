@@ -859,3 +859,31 @@
     transform: translateY(-4px);
   }
 }
+
+/* ---------- Hold to confirm ---------- */
+
+.btn.hold-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--danger) 46%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  /* Runs back at once when it is let go. */
+  transition: transform 220ms var(--ease);
+}
+
+.hold-button[data-held]::before {
+  transform: none;
+  transition: transform var(--hold-ms) linear;
+}

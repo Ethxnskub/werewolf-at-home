@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deletePastGame, fetchStats, type Language, type PastGame, type SocketAuth, type StatsView } from '../api';
 import { pick, roleLabel, winnerLabel } from '../i18n';
+import { initials } from './Avatar';
 import { awardTitle } from './Awards';
 import { Modal } from './Modal';
+import { roleArt } from './RoleCard';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Icon } from './ui';
 import { useAccount } from '../account/account';
@@ -10,32 +12,85 @@ import { useAccount } from '../account/account';
 /** Scores belong to accounts, so here it is the username alone. Games from before accounts only have nicknames. */
 const accountName = ({ name, username }: { name: string; username?: string | null }) => username || name;
 
+type Ranked = StatsView['leaderboard'][number];
+
+const gamesText = (games: number, lang: Language) => (games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${games} games`, `${games} เกม`));
+const winsText = (wins: number, lang: Language) => pick(lang, `${wins} ${wins === 1 ? 'win' : 'wins'}`, `ชนะ ${wins}`);
+const winRate = ({ wins, games }: Ranked) => `${Math.round((wins / games) * 100)}%`;
+
+/**
+ * The best three, each with the role they get most. After 21st.dev "Leaderboard Podium"
+ * by @trophyso (id 13057).
+ */
+function Podium({ people, isYou, lang }: { people: Ranked[]; isYou: (person: Ranked) => boolean; lang: Language }) {
+  return (
+    <ol className="podium">
+      {people.map((person, index) => {
+        const art = roleArt(person.topRole, 'small');
+        return (
+          <li key={accountName(person)} className="podium-place" data-rank={index + 1} data-you={isYou(person) || undefined}>
+            <span className="podium-face" aria-hidden="true">
+              {art ? <img src={art} alt="" decoding="async" /> : initials(accountName(person))}
+              {index === 0 && <Icon name="crown" size={20} />}
+            </span>
+            <strong className="podium-name">
+              {accountName(person)}
+              {isYou(person) && <span className="sr-only"> ({pick(lang, 'You', 'คุณ')})</span>}
+            </strong>
+            {person.topRole && (
+              <span className="podium-role muted">
+                <span className="sr-only">{pick(lang, 'mostly', 'ได้บ่อยสุด')} </span>
+                {roleLabel(person.topRole, lang)}
+              </span>
+            )}
+            <span className="podium-step">
+              <span className="podium-rank" aria-hidden="true">
+                {index + 1}
+              </span>
+              <strong>{winsText(person.wins, lang)}</strong>
+              <span className="podium-games">
+                {gamesText(person.games, lang)} · {winRate(person)}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
   const { account } = useAccount();
+  const isYou = (person: Ranked) => account !== null && person.username === account?.username;
+  // With fewer there would be an empty step.
+  const onPodium = stats.leaderboard.length >= 3 ? 3 : 0;
   return (
-    <ol className="stats-list">
-      {stats.leaderboard.map((person, index) => (
-        <li key={person.username ?? person.name} className="stats-row" data-top={index < 3 || undefined} data-you={(account && person.username === account.username) || undefined}>
-          <span className="seat">{index + 1}</span>
-          <span className="stats-copy">
-            <strong>
-              {accountName(person)}
-              {account && person.username === account.username && <span className="pill stats-you">{pick(lang, 'You', 'คุณ')}</span>}
-            </strong>
-            <span className="small muted">
-              {person.games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${person.games} games`, `${person.games} เกม`)}
-              {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleLabel(person.topRole, lang)}`}
-              {person.awards > 0 &&
-                ` · ${pick(lang, `${person.awards} ${person.awards === 1 ? 'award' : 'awards'}`, `${person.awards} รางวัล`)}`}
+    <>
+      {onPodium > 0 && <Podium people={stats.leaderboard.slice(0, onPodium)} isYou={isYou} lang={lang} />}
+      <ol className="stats-list" start={onPodium + 1}>
+        {stats.leaderboard.slice(onPodium).map((person, index) => (
+          <li key={accountName(person)} className="stats-row" data-you={isYou(person) || undefined}>
+            <span className="seat">{onPodium + index + 1}</span>
+            <span className="stats-copy">
+              <strong>
+                {accountName(person)}
+                {isYou(person) && <span className="pill stats-you">{pick(lang, 'You', 'คุณ')}</span>}
+              </strong>
+              <span className="small muted">
+                {gamesText(person.games, lang)}
+                {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleLabel(person.topRole, lang)}`}
+                {person.awards > 0 &&
+                  ` · ${pick(lang, `${person.awards} ${person.awards === 1 ? 'award' : 'awards'}`, `${person.awards} รางวัล`)}`}
+              </span>
             </span>
-          </span>
-          <span className="stats-wins">
-            <strong>{pick(lang, `${person.wins} ${person.wins === 1 ? 'win' : 'wins'}`, `ชนะ ${person.wins}`)}</strong>
-            <span className="small muted">{Math.round((person.wins / person.games) * 100)}%</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+            <span className="stats-wins">
+              <strong>{winsText(person.wins, lang)}</strong>
+              <span className="small muted">{winRate(person)}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

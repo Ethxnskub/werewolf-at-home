@@ -286,7 +286,13 @@ test('the moderator goes back to the lobby, which ends the game for everyone', a
   await host.getByRole('button', { name: 'Lobby' }).click();
   const ways = host.getByRole('dialog', { name: 'Go back to' });
   await expect(ways).toContainText('This ends the game now. All players come back with you');
-  await ways.getByRole('button', { name: /The lobby/ }).click();
+  // A tap is not enough to end a game, and letting go early does nothing.
+  const end = ways.getByRole('button', { name: 'Hold to end the game' });
+  await end.click({ delay: 250 });
+  await expect(ways.getByText('Keep holding…')).toBeVisible();
+  await expect(player.getByRole('dialog')).toBeVisible();
+  await expect(end).toBeVisible();
+  await end.click({ delay: 1200 });
   await expect(host.getByRole('button', { name: 'Show invite' })).toBeVisible();
   await expect(host.getByText('6 players', { exact: true })).toBeVisible();
   const ended = 'The moderator ended the game';
@@ -303,7 +309,7 @@ test('the moderator goes back to the lobby, which ends the game for everyone', a
   await expect(player.getByText(ended)).toHaveCount(0, { timeout: 10_000 });
   await moderate('game.beginNight');
   await moderate('moderator.override', { action: 'endGame', winner: 'village' });
-  await expect(player.getByText('Who was who')).toBeVisible({ timeout: 10_000 });
+  await expect(player.getByRole('heading', { name: 'Who was who' })).toBeVisible({ timeout: 10_000 });
   await host.getByRole('button', { name: 'Back to the lobby' }).click();
   await expect(player.getByRole('button', { name: 'Change your name' })).toBeVisible({ timeout: 10_000 });
   await expect(player.getByText(ended)).toHaveCount(0);

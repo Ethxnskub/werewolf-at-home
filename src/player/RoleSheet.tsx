@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Language, PlayerView } from '../api';
+import type { Language, PlayerRoleEntry, PlayerView } from '../api';
 import { useLatest } from '../hooks';
 import { pick, teamLabel } from '../i18n';
 import { nameWithRole, ownRoleName } from '../players';
 import { Icon } from '../components/ui';
 import { Modal } from '../components/Modal';
-import { RoleCardFaces } from '../components/RoleCard';
+import { roleArt, RoleCardFaces } from '../components/RoleCard';
 import { SegmentedTabs, type SegmentedTabItem } from '../components/SegmentedTabs';
 import { prefersReducedMotion } from '../components/motion';
+import { roleKeyByName } from '../preload';
 import type { Send } from '../room/useSend';
 import { RoleLineup } from './RoleLineup';
 
@@ -245,15 +246,8 @@ export function RoleSheet({
             <h2 className="role-guide-title">{pick(lang, 'Roles in this game', 'บทบาทในเกมนี้')}</h2>
             {rolesInGame.length > 0 ? (
               <ul className="role-guide-roles">
-                {rolesInGame.map((def, index) => (
-                  <li key={`${def.en}-${index}`} className="role-guide-role">
-                    <div className="role-guide-role-head">
-                      <strong>{lang === 'th' ? def.th : def.en}</strong>
-                      <span className={`pill team-${def.team}`}>{teamLabel(def.team, lang)}</span>
-                      <span className="role-guide-count">×{def.count}</span>
-                    </div>
-                    <p>{lang === 'th' ? def.descriptionTh : def.descriptionEn}</p>
-                  </li>
+                {rolesInGame.map((role) => (
+                  <GuideRole key={role.en} role={role} lang={lang} />
                 ))}
               </ul>
             ) : (
@@ -268,5 +262,30 @@ export function RoleSheet({
         </div>
       )}
     </Modal>
+  );
+}
+
+/** One role with its card, which a tap makes big enough to read. After 21st.dev "Expandable Card" by @kuratlielia (id 35717). */
+function GuideRole({ role, lang }: { role: PlayerRoleEntry; lang: Language }) {
+  const [open, setOpen] = useState(false);
+  const key = roleKeyByName(role.en);
+  const art = roleArt(key);
+  const name = lang === 'th' ? role.th : role.en;
+  return (
+    <li className="role-guide-role" data-open={open || undefined}>
+      <button type="button" aria-expanded={open} disabled={!art} onClick={() => setOpen(!open)}>
+        {art ? <img className="role-guide-thumb" src={roleArt(key, 'small')!} alt="" loading="lazy" decoding="async" /> : <span className="role-guide-thumb" />}
+        <span className="role-guide-about">
+          <span className="role-guide-role-head">
+            <strong>{name}</strong>
+            <span className={`pill team-${role.team}`}>{teamLabel(role.team, lang)}</span>
+            <span className="role-guide-count">×{role.count}</span>
+          </span>
+          <span className="role-guide-text">{lang === 'th' ? role.descriptionTh : role.descriptionEn}</span>
+        </span>
+        <Icon name="chevron-down" size={16} />
+      </button>
+      {open && art && <img className="role-guide-art" src={art} alt={pick(lang, `The card of the ${name}`, `การ์ด${name}`)} decoding="async" />}
+    </li>
   );
 }

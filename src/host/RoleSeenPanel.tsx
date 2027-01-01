@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Language, ModeratorView } from '../api';
 import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
+import { ProgressRing } from '../components/ProgressRing';
 import { Icon } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
 import { Panel } from './Panel';
@@ -22,16 +23,22 @@ export function RoleSeenPanel({
   children?: ReactNode;
 }) {
   const seen = players.filter((p) => p.ready).length;
-  const allSeen = seen === players.length;
+  const waiting = players.filter((p) => !p.ready);
   return (
-    <Panel
-      title={pick(lang, 'Role cards', 'การ์ดบทบาท')}
-      badge={
-        <span className={`pill ${allSeen ? 'pill-ok' : ''}`} role="status" aria-live="polite">
-          {pick(lang, `${seen}/${players.length} seen`, `ดูแล้ว ${seen}/${players.length}`)}
+    <Panel title={pick(lang, 'Role cards', 'การ์ดบทบาท')}>
+      <div className="seen-summary" role="status">
+        <ProgressRing value={seen} total={players.length} label={pick(lang, `${seen}/${players.length} seen`, `ดูแล้ว ${seen}/${players.length}`)} />
+        <span>
+          <strong>
+            {waiting.length === 0
+              ? pick(lang, 'Everyone has seen their card', 'ทุกคนดูการ์ดแล้ว')
+              : waiting.length === 1
+                ? pick(lang, 'One player has not looked yet', 'เหลืออีก 1 คนที่ยังไม่ได้ดู')
+                : pick(lang, `${waiting.length} players have not looked yet`, `เหลืออีก ${waiting.length} คนที่ยังไม่ได้ดู`)}
+          </strong>
+          {waiting.length > 0 && waiting.length <= 4 && <span className="small muted">{waiting.map(({ name }) => name).join(', ')}</span>}
         </span>
-      }
-    >
+      </div>
       <ul className="role-seen-grid">
         {players.map((p) => {
           const status = p.ready ? 'seen' : p.connected ? 'sent' : 'offline';

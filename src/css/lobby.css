@@ -334,12 +334,6 @@ button.nw-join-qr {
   border-color: color-mix(in srgb, var(--ok) 32%, transparent);
 }
 
-.nw-roster-card[data-dragging='true'] {
-  border-style: dashed;
-  border-color: var(--accent);
-  opacity: 0.5;
-}
-
 .nw-roster-head {
   display: flex;
   gap: 10px;
@@ -452,8 +446,51 @@ button.nw-join-qr {
 
 .nw-roster-drag {
   display: inline-flex;
-  color: var(--faint);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--muted);
   cursor: grab;
+  /* A finger on it moves the seat, and not the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.nw-roster-drag:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nw-roster-grid[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.nw-roster-grid[data-dragging] > .nw-roster-item:not([data-dragging]) {
+  transition: transform 220ms var(--ease);
+}
+
+.nw-roster-item[data-dragging] {
+  position: relative;
+  z-index: 5;
+}
+
+.nw-roster-item[data-dragging] > .nw-roster-card {
+  border-color: var(--accent);
+  background: var(--surface-3);
+  box-shadow: 0 20px 36px -14px rgba(0, 0, 0, 0.85);
+}
+
+.nw-roster-item[data-dragging] .nw-roster-drag {
+  color: var(--accent);
+  cursor: grabbing;
 }
 
 .nw-roster-empty {
@@ -523,13 +560,15 @@ button.nw-join-qr {
   padding: 0 12px;
 }
 
-@media (max-width: 560px) {
+/* A finger needs more to hold on to. */
+@media (pointer: coarse) {
   .nw-roster-drag {
-    display: none;
+    width: 40px;
+    height: 44px;
   }
 }
 
-@container (max-width: 350px) {
+@container (max-width: 400px) {
   .nw-roster-head {
     display: grid;
     grid-template-columns: 38px minmax(0, 1fr);
@@ -560,24 +599,6 @@ button.nw-join-qr {
   .nw-roster-dot {
     width: 9px;
     height: 9px;
-  }
-}
-
-@media (pointer: coarse) {
-  @container (max-width: 295px) {
-    .nw-roster-head {
-      grid-column: 1 / -1;
-    }
-
-    .nw-roster-detail {
-      grid-column: 1;
-    }
-
-    .nw-roster-foot {
-      grid-row: 2;
-      grid-column: 2;
-      margin-top: -20px;
-    }
   }
 }
 

@@ -531,6 +531,54 @@
   animation: check-pop 420ms var(--ease-pop) both;
 }
 
+.strength {
+  --level: var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.strength[data-strength='2'] {
+  --level: var(--warn);
+}
+
+.strength[data-strength='3'] {
+  --level: #b5cf7c;
+}
+
+.strength[data-strength='4'] {
+  --level: var(--ok);
+}
+
+.strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.strength-bars > span {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  transition: background-color 240ms var(--ease);
+}
+
+.strength-bars > span[data-on] {
+  background: var(--level);
+}
+
+.strength-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.strength-word {
+  color: var(--level);
+  font-weight: 600;
+}
+
 .account-mail {
   display: flex;
   flex-direction: column;

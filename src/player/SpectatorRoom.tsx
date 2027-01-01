@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
-import { ChatButton, ChatPanel } from '../components/Chat';
+import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
+import { endSections, SectionNav } from '../components/SectionNav';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
@@ -161,18 +162,20 @@ export function SpectatorRoom({
             {view.game && (
               <>
                 <Ending game={view.game} auth={auth} hold={Boolean(death.current)} lang={lang} />
+                <SectionNav label={pick(lang, 'Parts of this page', 'ส่วนต่าง ๆ ของหน้านี้')} sections={endSections(lang)} />
                 <RoleReveal
+                  id="end-cards"
                   players={withPictures(view.game.allRoles, view.players)}
                   winnerIds={view.game.winnerPlayerIds}
                   lang={lang}
                   hold={Boolean(death.current)}
                 />
-                {view.game.log && <GameStory log={view.game.log} cast={view.game.allRoles} lang={lang} />}
-                <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
+                {view.game.log && <GameStory id="end-story" log={view.game.log} cast={view.game.allRoles} lang={lang} />}
+                <Awards id="end-awards" awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}
             {phase === 'LOBBY' || phase === 'ENDED' ? (
-              <ChatPanel chat={view.chat} lang={lang} youId={youId} send={send} />
+              <ChatPanel id="end-chat" chat={view.chat} lang={lang} youId={youId} send={send} quick={quickReplies(phase === 'LOBBY' ? 'lobby' : 'ended', 'player', lang)} />
             ) : (
               <ChatButton chat={view.chat} lang={lang} youId={youId} send={send} />
             )}

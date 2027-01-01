@@ -12,6 +12,7 @@ import { Awards } from '../components/Awards';
 import { StatsButton } from '../components/StatsDialog';
 import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
+import { endSections, SectionNav } from '../components/SectionNav';
 
 type ResultTab = 'votes' | 'log';
 
@@ -61,11 +62,12 @@ export function Results({
         </p>
         <StatsButton auth={auth} lang={lang} />
       </section>
-      <RoleReveal players={withPictures(game.allRoles, view.players)} winnerIds={game.winnerPlayerIds} youId={view.you.id} lang={lang} hold={hold} />
-      <GameStory log={log} cast={game.allRoles} lang={lang} />
-      <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
+      <SectionNav label={pick(lang, 'Parts of this page', 'ส่วนต่าง ๆ ของหน้านี้')} sections={[...endSections(lang), { id: 'end-details', label: pick(lang, 'Votes', 'โหวต') }]} />
+      <RoleReveal id="end-cards" players={withPictures(game.allRoles, view.players)} winnerIds={game.winnerPlayerIds} youId={view.you.id} lang={lang} hold={hold} />
+      <GameStory id="end-story" log={log} cast={game.allRoles} lang={lang} />
+      <Awards id="end-awards" awards={game.awards} lang={lang} nameOf={nameOf} youId={view.you.id} />
       {children}
-      <section className="pl-card result-details">
+      <section id="end-details" className="pl-card result-details">
         <SegmentedTabs
           label={pick(lang, 'Game details', 'รายละเอียดเกม')}
           idPrefix="result"

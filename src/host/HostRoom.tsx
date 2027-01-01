@@ -118,7 +118,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
       ) : phase === 'ENDED' ? (
         <>
           <EndPanel view={view} lang={lang} send={send} auth={auth} />
-          <EventLog view={view} lang={lang} send={send} />
+          <EventLog id="end-log" view={view} lang={lang} send={send} />
         </>
       ) : (
         <ConsolePanel view={view} lang={lang} send={send} />

@@ -37,7 +37,9 @@ export function useRoleArt(roleKeys: string[]): void {
   }, [list]);
 }
 
-/** Players receive the roles in play by name only. */
+/** Players receive the roles in play by name only, so that no screen of theirs holds a role's key. */
+export const roleKeyByName = (name: string): string => ROLE_DEFINITIONS.find(({ en }) => en === name)?.key ?? name;
+
 export function roleKeysByName(roles: Array<{ en: string }> | undefined): string[] {
   const names = new Set((roles ?? []).map((role) => role.en));
   return ROLE_DEFINITIONS.filter((role) => names.has(role.en)).map((role) => role.key);

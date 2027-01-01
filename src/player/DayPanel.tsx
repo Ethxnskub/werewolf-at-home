@@ -274,6 +274,17 @@ function Nominate({ day, lang, pending, act, targets }: DayProps & { targets: Pl
   );
 }
 
+/** One part for each vote it takes, after 21st.dev "Segmented Progress Pill Stepper" by @shadcnspace (id 28550). */
+function VoteMeter({ votes, needed }: { votes: number; needed: number }) {
+  return (
+    <span className="vote-meter" aria-hidden="true">
+      {Array.from({ length: needed }, (_, index) => (
+        <span key={index} data-on={index < votes || undefined} />
+      ))}
+    </span>
+  );
+}
+
 function EndDayVote({ day: { endVote }, lang, pending, act }: DayProps) {
   return (
     <div className="end-day-vote">
@@ -286,6 +297,7 @@ function EndDayVote({ day: { endVote }, lang, pending, act }: DayProps) {
             `มี ${endVote.votes} เสียง ต้องการ ${endVote.needed} เสียง`
           )}
         </span>
+        <VoteMeter votes={endVote.votes} needed={endVote.needed} />
       </div>
       {endVote.open && (
         <button

@@ -265,6 +265,41 @@
   box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
+/* Waits at the end of the messages for whoever reads further up. */
+.chat-log {
+  position: relative;
+  min-width: 0;
+}
+
+.chat-newest {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.85);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  translate: -50% 0;
+  animation: card-in 240ms var(--ease) both;
+}
+
+.chat-newest[data-new] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 .chat-empty {
   justify-content: center;
   padding: 22px 16px;
@@ -273,6 +308,33 @@
 .chat-empty .icon {
   flex: none;
   color: var(--accent);
+}
+
+.chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-quick > button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease);
+}
+
+.chat-quick > button:hover {
+  border-color: var(--accent-line);
+}
+
+.chat-quick > button:disabled {
+  opacity: 0.55;
 }
 
 .chat-form {
@@ -457,6 +519,11 @@
     padding: 0;
   }
 
+  /* Above the button that confirms a choice, which stays at the bottom as well. */
+  .pl-shell:has(.pl-actions) .chat-button {
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+
   .chat-button-label {
     position: absolute;
     width: 1px;
@@ -476,6 +543,13 @@
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
+}
+
+.chat-sheet .chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .chat-sheet .chat-messages {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
-import { ChatButton, ChatPanel } from '../components/Chat';
+import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
@@ -200,7 +200,7 @@ export function PlayerRoom({
         </div>
       ) : view.game ? (
         <Results view={view} lang={lang} hold={Boolean(death.current)} auth={auth}>
-          <ChatPanel chat={view.chat} lang={lang} youId={view.you.id} send={send} />
+          <ChatPanel id="end-chat" chat={view.chat} lang={lang} youId={view.you.id} send={send} quick={quickReplies('ended', 'player', lang)} />
         </Results>
       ) : view.phase === 'LOBBY' ? (
         <>

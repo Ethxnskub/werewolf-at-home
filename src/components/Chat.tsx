@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { CHAT_MESSAGE_LENGTH, MODERATOR_ID } from '../../shared/constants';
 import type { ChatChannel, ChatClosed, ChatMessageView, ChatView, Language } from '../api';
 import { pick } from '../i18n';
 import type { Send } from '../room/useSend';
 import { Modal } from './Modal';
+import { prefersReducedMotion } from './motion';
 import { Icon } from './ui';
 
 // One list with everything its reader may see. Red is for the pack and grey for the
@@ -69,6 +70,8 @@ function useAudience({ write }: ChatView): [ChatChannel | undefined, (channel: C
 
 const toneOf = (to: ChatChannel | undefined) => (to === 'wolves' ? 'tone-wolves' : to === 'dead' ? 'tone-dead' : '');
 
+// The button to the newest ones is after 21st.dev "New Items Pill" by @ddoemonn (id 23546): what
+// is new waits below for whoever is reading, instead of pulling them away from it.
 function ChatMessages({
   chat: { messages, read },
   lang,
@@ -76,11 +79,36 @@ function ChatMessages({
   shown,
   listRef
 }: Omit<ChatProps, 'send'> & { shown?: boolean; listRef: RefObject<HTMLUListElement> }) {
-  const lastId = messages.at(-1)?.id;
+  const last = messages.at(-1);
+  const lastId = last?.id;
+  /** The newest message that was on screen, while someone is reading further up. */
+  const [readTo, setReadTo] = useState<string | null>(null);
+  const atEnd = useRef(true);
+  const mineLast = last !== undefined && last.senderId === youId;
+  const toEnd = useCallback(
+    (smooth = false) => {
+      const list = listRef.current;
+      list?.scrollTo({ top: list.scrollHeight, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+      setReadTo(null);
+    },
+    [listRef]
+  );
   useEffect(() => {
+    atEnd.current = true;
+    toEnd();
+  }, [shown, toEnd]);
+  // A new message only moves along who was at the end of them, or wrote it.
+  useEffect(() => {
+    if (atEnd.current || mineLast) toEnd();
+  }, [lastId, mineLast, toEnd]);
+  const onScroll = () => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [lastId, shown, listRef]);
+    if (!list) return;
+    atEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+    if (atEnd.current) setReadTo(null);
+    else setReadTo((before) => before ?? lastId ?? null);
+  };
+  const unseen = readTo ? messages.length - 1 - messages.findIndex(({ id }) => id === readTo) : 0;
 
   if (messages.length === 0) {
     return (
@@ -91,47 +119,65 @@ function ChatMessages({
     );
   }
   return (
-    <ul className="chat-messages" ref={listRef} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
-      {messages.map(({ id, channel, senderId, name, text }, index) => {
-        const mine = senderId === youId;
-        const host = senderId === MODERATOR_ID;
-        const before = messages[index - 1];
-        // Several in a row read as one turn. Screen readers still hear the name each time.
-        const follows = before?.senderId === senderId && before.channel === channel;
-        return (
-          <li
-            key={id}
-            className="chat-message"
-            data-channel={channel}
-            data-mine={mine || undefined}
-            data-host={host || undefined}
-            data-follows={follows || undefined}
-          >
-            <span className={follows ? 'sr-only' : 'chat-name small muted'}>
-              {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
-              {read.length > 1 && channel !== 'all' && <span className="chat-tag">{audience(channel, lang)}</span>}
-            </span>
-            <span className="chat-text">{text}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="chat-log">
+      <ul className="chat-messages" ref={listRef} onScroll={onScroll} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
+        {messages.map(({ id, channel, senderId, name, text }, index) => {
+          const mine = senderId === youId;
+          const host = senderId === MODERATOR_ID;
+          const before = messages[index - 1];
+          // Several in a row read as one turn. Screen readers still hear the name each time.
+          const follows = before?.senderId === senderId && before.channel === channel;
+          return (
+            <li
+              key={id}
+              className="chat-message"
+              data-channel={channel}
+              data-mine={mine || undefined}
+              data-host={host || undefined}
+              data-follows={follows || undefined}
+            >
+              <span className={follows ? 'sr-only' : 'chat-name small muted'}>
+                {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
+                {read.length > 1 && channel !== 'all' && <span className="chat-tag">{audience(channel, lang)}</span>}
+              </span>
+              <span className="chat-text">{text}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {readTo && (
+        <button type="button" className="chat-newest" data-new={unseen > 0 || undefined} onClick={() => toEnd(true)}>
+          <Icon name="chevron-down" size={16} />
+          {unseen > 0
+            ? pick(lang, unseen === 1 ? '1 new message' : `${unseen} new messages`, `ข้อความใหม่ ${unseen} ข้อความ`)
+            : pick(lang, 'Newest', 'ล่าสุด')}
+        </button>
+      )}
+    </div>
   );
 }
 
-function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps & { to: ChatChannel | undefined; setTo: (to: ChatChannel) => void }) {
+function ChatForm({
+  to,
+  setTo,
+  chat: { write, closed, messages },
+  lang,
+  youId,
+  send,
+  quick = []
+}: ChatProps & { to: ChatChannel | undefined; setTo: (to: ChatChannel) => void; quick?: string[] }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   if (!to) return <p className="chat-closed small muted">{closedText(closed ?? 'night', lang)}</p>;
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
+  const say = async (text: string) => {
     if (!text || busy) return;
     setBusy(true);
     // Whatever was typed while this was on its way is the start of the next message.
     if (await send('chat.send', { channel: to, text })) setDraft((now) => (now === draft ? '' : now));
     setBusy(false);
   };
+  // After 21st.dev "Suggestions" by @serafimcloud (id 12342). Once said they are gone, and so they are while someone types.
+  const replies = to === 'all' && !draft ? quick.filter((text) => !messages.some((message) => message.senderId === youId && message.text === text)) : [];
   const placeholder =
     to === 'wolves'
       ? pick(lang, 'Message the pack', 'พิมพ์ถึงฝูงหมาป่า')
@@ -158,7 +204,22 @@ function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps 
           ))}
         </div>
       )}
-      <form className="chat-form" onSubmit={(e) => void submit(e)}>
+      {replies.length > 0 && (
+        <div className="chat-quick" role="group" aria-label={pick(lang, 'Quick replies', 'ตอบด่วน')}>
+          {replies.map((text) => (
+            <button key={text} type="button" disabled={busy} onClick={() => void say(text)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        className="chat-form"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void say(draft.trim());
+        }}
+      >
         <input
           className="input"
           value={draft}
@@ -177,6 +238,14 @@ function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps 
   );
 }
 
+/** What is said in every lobby and after every game. */
+export function quickReplies(when: 'lobby' | 'ended', who: 'player' | 'moderator', lang: Language): string[] {
+  if (when === 'ended') return [pick(lang, 'Good game!', 'สนุกมาก!'), pick(lang, 'One more?', 'อีกตาไหม?'), pick(lang, 'I knew it!', 'ว่าแล้วเชียว!')];
+  return who === 'moderator'
+    ? [pick(lang, 'Is everyone ready?', 'พร้อมกันหรือยัง?'), pick(lang, 'Starting in a minute', 'อีก 1 นาทีเริ่มเลย'), pick(lang, 'Who is missing?', 'ยังขาดใครอยู่?')]
+    : [pick(lang, 'Ready!', 'พร้อมแล้ว!'), pick(lang, 'One minute', 'ขอ 1 นาที'), pick(lang, 'Who is missing?', 'ยังขาดใครอยู่?')];
+}
+
 const headingOf = (lang: Language) => pick(lang, 'Chat', 'แชท');
 
 /** The chat as a part of the page: in the lobby, after a game, and for the moderator. */
@@ -188,24 +257,27 @@ export function ChatPanel({
 }: Omit<ChatProps, 'chat'> & {
   chat: ChatView | null | undefined;
   className?: string;
+  id?: string;
+  /** Things people say at this point, to send with one tap. */
+  quick?: string[];
   /** False while a phone tab hides the chat; it scrolls to the newest message when it returns. */
   shown?: boolean;
 }) {
   return chat ? <OpenChatPanel {...rest} chat={chat} className={className} shown={shown} /> : null;
 }
 
-function OpenChatPanel({ className, shown, ...props }: ChatProps & { className: string; shown?: boolean }) {
+function OpenChatPanel({ className, shown, id, quick, ...props }: ChatProps & { className: string; shown?: boolean; id?: string; quick?: string[] }) {
   const { chat, lang } = props;
   const [to, setTo] = useAudience(chat);
   const listRef = useRef<HTMLUListElement>(null);
   return (
-    <section className={`${className} chat-box ${toneOf(to)}`} aria-label={headingOf(lang)}>
+    <section id={id} className={`${className} chat-box ${toneOf(to)}`} aria-label={headingOf(lang)}>
       <div className="chat-head">
         <h2>{headingOf(lang)}</h2>
         <p className="small muted">{aboutText(chat, lang)}</p>
       </div>
       <ChatMessages {...props} shown={shown} listRef={listRef} />
-      <ChatForm {...props} to={to} setTo={setTo} />
+      <ChatForm {...props} to={to} setTo={setTo} quick={quick} />
     </section>
   );
 }

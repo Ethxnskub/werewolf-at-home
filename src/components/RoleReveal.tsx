@@ -32,7 +32,8 @@ export function RoleReveal({
   youId,
   lang,
   hold = false,
-  className = 'pl-card'
+  className = 'pl-card',
+  id
 }: {
   players: RevealedPlayer[];
   winnerIds: readonly string[];
@@ -41,6 +42,8 @@ export function RoleReveal({
   /** Keeps the cards face down until the final death has been announced. */
   hold?: boolean;
   className?: string;
+  /** To be found by, for the row of parts on top of the page. */
+  id?: string;
 }) {
   if (players.length === 0) return null;
   const seated = bySeat(players);
@@ -54,7 +57,7 @@ export function RoleReveal({
   const step = Math.min(LONGEST_STEP_MS, Math.round(REVEAL_MS / players.length));
   const heading = pick(lang, 'Who was who', 'ใครเป็นใคร');
   return (
-    <section
+    <section id={id}
       className={`${className} role-reveal-all`}
       data-hold={hold || undefined}
       aria-label={heading}

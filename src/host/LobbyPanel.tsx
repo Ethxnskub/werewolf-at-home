@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MODERATOR_ID } from '../../shared/constants';
 import type { Language, ModeratorView } from '../api';
-import { ChatPanel } from '../components/Chat';
+import { ChatPanel, quickReplies } from '../components/Chat';
 import { pick } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
 import { PlayerName } from '../components/PlayerName';
@@ -30,7 +30,22 @@ export function LobbyPanel({
   send: Send;
   onInvite: () => void;
 }) {
-  const players = useMemo(() => bySeat(view.players), [view.players]);
+  /** The order someone was just dragged into, until the room has it as well. */
+  const [dropped, setDropped] = useState<string[] | null>(null);
+  const seated = useMemo(() => bySeat(view.players), [view.players]);
+  const players = useMemo(() => {
+    const found = dropped?.map((id, index) => ({ ...seated.find((p) => p.id === id)!, seatNo: index + 1 }));
+    return found?.length === seated.length && found.every(({ id }) => id) ? found : seated;
+  }, [seated, dropped]);
+  useEffect(() => {
+    if (!dropped) return;
+    if (seated.map(({ id }) => id).join() === dropped.join()) {
+      setDropped(null);
+      return;
+    }
+    const giveUp = window.setTimeout(() => setDropped(null), 5000);
+    return () => window.clearTimeout(giveUp);
+  }, [seated, dropped]);
   const playerCount = players.length;
   const watchers = view.spectators.filter(({ connected }) => connected);
   const joinUrl = joinUrlFor(view.roomCode);
@@ -47,14 +62,14 @@ export function LobbyPanel({
     window.setTimeout(() => setCopied(false), 2200);
   };
   const kick = useSecondTap<string>(3000);
-  const [dragId, setDragId] = useState<string | null>(null);
 
   /** Takes someone out of their seat and puts them in another. Everyone in between moves up. */
   const seatAt = (from: number, to: number) => {
     const ids = players.map((p) => p.id);
     if (from === to || !(from in ids) || !(to in ids)) return;
     ids.splice(to, 0, ...ids.splice(from, 1));
-    void send('lobby.reorder', { playerIds: ids });
+    setDropped(ids);
+    void send('lobby.reorder', { playerIds: ids }).then((done) => done || setDropped(null));
   };
 
   const askKick = (playerId: string) => {
@@ -151,43 +166,17 @@ export function LobbyPanel({
                       ? <LastSeen at={p.lastSeenAt} lang={lang} />
                       : undefined
                 }))}
-                dragId={dragId}
-                onDragStart={setDragId}
-                onDragEnd={() => setDragId(null)}
-                onDropOn={(index) => {
-                  setDragId(null);
-                  seatAt(players.findIndex((p) => p.id === dragId), index);
-                }}
-                renderActions={(p, index) => (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
-                      aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
-                      disabled={index === 0}
-                      onClick={() => seatAt(index, index - 1)}
-                    >
-                      <Icon name="chevron-up" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
-                      aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
-                      disabled={index === players.length - 1}
-                      onClick={() => seatAt(index, index + 1)}
-                    >
-                      <Icon name="chevron-down" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm btn-icon kick-btn ${kick.armed === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
-                      aria-label={kickNotice(lang, kick.armed === p.id, p.name)}
-                      title={kick.armed === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                      onClick={() => askKick(p.id)}
-                    >
-                      {kick.armed === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
-                    </button>
-                  </>
+                onMove={seatAt}
+                renderActions={(p) => (
+                  <button
+                    type="button"
+                    className={`btn btn-sm btn-icon kick-btn ${kick.armed === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
+                    aria-label={kickNotice(lang, kick.armed === p.id, p.name)}
+                    title={kick.armed === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                    onClick={() => askKick(p.id)}
+                  >
+                    {kick.armed === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
+                  </button>
                 )}
               />
             )}
@@ -212,7 +201,7 @@ export function LobbyPanel({
         </div>
 
         <RoleSetup view={view} lang={lang} send={send} onMissing={setMissingRoles} />
-        <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'players'} className="panel" />
+        <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'players'} quick={quickReplies('lobby', 'moderator', lang)} className="panel" />
       </div>
       <TabBar
         label={pick(lang, 'Lobby sections', 'ส่วนของห้องรอ')}

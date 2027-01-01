@@ -53,6 +53,9 @@ export function WaitingRoomBar({ code, lang }: { code: string; lang: Language })
   );
 }
 
+// On a phone each button says what it does below its icon, after 21st.dev "Toolbar" by
+// @cnippet-dev (id 19515).
+
 /** Always on top of the console: the code, where the game is, and the big steps back or out. */
 export function RoomBar({
   view: { roomCode: code, phase, round },
@@ -95,6 +98,7 @@ export function RoomBar({
             type="button"
             className={askingToLeave ? 'btn btn-danger' : 'btn btn-ghost'}
             title={pick(lang, 'Leave room', 'ออกจากห้อง')}
+            aria-label={askingToLeave ? undefined : pick(lang, 'Leave room', 'ออกจากห้อง')}
             onClick={onLeave}
           >
             {askingToLeave ? (
@@ -102,7 +106,10 @@ export function RoomBar({
             ) : (
               <>
                 <Icon name="leave" size={16} />
-                <span className="room-bar-back">{pick(lang, 'Leave room', 'ออกจากห้อง')}</span>
+                <span className="room-bar-back">
+                  {pick(lang, 'Leave', 'ออก')}
+                  <span className="room-bar-more">{pick(lang, ' room', 'จากห้อง')}</span>
+                </span>
               </>
             )}
           </button>

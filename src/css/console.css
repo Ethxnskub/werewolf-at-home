@@ -97,17 +97,8 @@
     padding: 10px 12px;
   }
 
-  .room-bar-back {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .room-bar-actions .btn {
-    padding: 0 12px;
-    font-size: 13px;
+  .room-bar-more {
+    display: none;
   }
 }
 
@@ -116,6 +107,24 @@
   gap: 8px;
   min-width: 44px;
   padding-inline: 12px;
+}
+
+/* An icon with a word below it, as in the bar at the bottom. */
+@media (max-width: 640px) {
+  .room-bar-actions .btn {
+    flex-direction: column;
+    gap: 3px;
+    min-width: 52px;
+    min-height: 50px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .room-bar-actions .btn .icon {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -131,6 +140,11 @@
 
   .room-bar-actions {
     gap: 0;
+  }
+
+  .room-bar-actions .btn {
+    min-width: 44px;
+    padding: 0 3px;
   }
 
   .room-code-value {
@@ -402,12 +416,6 @@
   color: var(--text);
 }
 
-.night-control-count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
 .night-control-script {
   margin-top: -6px;
   line-height: 1.55;
@@ -647,6 +655,27 @@
   margin-left: auto;
 }
 
+.day-end-note {
+  color: var(--danger-text);
+  text-align: right;
+}
+
+/* All four in one row on any phone: they share its width, and give up their sides before their words. */
+@media (max-width: 640px) {
+  .day-controls {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .day-controls .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: clamp(3px, calc(4vw - 10px), 14px);
+    font-size: clamp(12px, 3.6vw, 14px);
+    white-space: nowrap;
+  }
+}
+
 .vote-out-summary {
   display: flex;
   flex-direction: row;
@@ -855,6 +884,20 @@
 
 .back-warning {
   color: var(--danger-text);
+}
+
+/* With a game running the button is inside, and only that can be pressed. */
+div.back-choice {
+  cursor: default;
+}
+
+div.back-choice:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.back-choice > .hold-button {
+  grid-column: 1 / -1;
 }
 
 .pack-torn {

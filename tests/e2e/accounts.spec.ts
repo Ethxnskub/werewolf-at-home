@@ -76,6 +76,11 @@ test('someone signs up with a code, plays as Nick (username), and finds their se
   await page.getByLabel('Username').fill('ada_99');
   await expect(page.getByText('Enter a Gmail address')).toBeVisible();
   await expect(page.getByText('Nickname (ada_99)')).toBeVisible();
+  const password = page.getByLabel('Password', { exact: true });
+  for (const [typed, verdict] of [['12345678', 'Easy to guess'], ['ada_99 ada_99', 'Easy to guess'], ['correct horse', 'Fair'], ['correct Horse battery 7', 'Strong']] as const) {
+    await password.fill(typed);
+    await expect(page.getByText(verdict, { exact: true })).toBeVisible();
+  }
   await signUp(page, 'ada_99', 'ada@gmail.com');
 
   // The code of the room was kept, and the nickname is still theirs to choose.
