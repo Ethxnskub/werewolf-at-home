@@ -89,6 +89,7 @@ const THAI: Record<string, string> = {
   'Someone here already has that name.': 'มีคนในห้องใช้ชื่อนี้แล้ว',
   'Players can only be added in the lobby.': 'เพิ่มผู้เล่นได้เฉพาะในห้องรอ',
   'There is no free seat.': 'ไม่มีที่นั่งว่าง',
+  'That player is here again.': 'ผู้เล่นคนนั้นกลับมาออนไลน์แล้ว',
   'You cannot write to them right now.': 'ตอนนี้คุณส่งข้อความถึงกลุ่มนี้ไม่ได้',
   'Too many messages at once. Wait a few seconds.': 'ส่งข้อความถี่เกินไป รอสักครู่',
   'Voice chat is not set up on this server.': 'เซิร์ฟเวอร์นี้ยังไม่ได้เปิดใช้แชทเสียง',

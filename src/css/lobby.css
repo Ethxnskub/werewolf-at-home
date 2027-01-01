@@ -1125,8 +1125,37 @@ button.nw-join-qr {
   font-weight: 600;
 }
 
+.next-game-people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-game-newcomer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 14px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.next-game-newcomer:has(select) {
+  padding-bottom: 14px;
+}
+
+.next-game-newcomer select {
+  text-overflow: ellipsis;
+}
+
 .next-game-person {
-  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
   cursor: pointer;
 }
 

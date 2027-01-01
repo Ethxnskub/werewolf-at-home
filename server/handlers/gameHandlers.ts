@@ -15,7 +15,7 @@ import {
 } from '../game/engine.js';
 import type { GameState } from '../game/types.js';
 import { freeName } from '../names.js';
-import { broadcastRoom } from '../realtime.js';
+import { broadcastRoom, showOut } from '../realtime.js';
 import {
   deleteSnapshotsFrom,
   listPlayers,
@@ -30,6 +30,7 @@ import {
   saveNewGame,
   seatSpectator,
   updateRoomSettings,
+  vacateSeat,
 } from '../store.js';
 import { asString, asStringArray, commitState, play, reject, type ActionData, type HandlerContext, type Reply } from './context.js';
 
@@ -155,13 +156,24 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const joining = new Set(asStringArray(data.spectatorIds));
     const newcomers = joining.size > 0 ? (await listSpectators(room.id)).filter(({ id }) => joining.has(id)) : [];
     const taken = new Set([...players, ...records].map(({ name }) => name.toLowerCase()));
+    const replaced: typeof players = [];
     const seating = newcomers.flatMap((spectator) => {
+      // Someone who dropped out and came back under another name gets their own seat, and no role is added for them.
+      const before = asString((data.replacing as ActionData | undefined)?.[spectator.id]);
+      const gone = before === undefined ? undefined : (players.find(({ id }) => id === before) ?? reject('Player not found.'));
+      if (gone?.connected) reject('That player is here again.');
+      if (gone) {
+        players.splice(players.indexOf(gone), 1);
+        taken.delete(gone.name.toLowerCase());
+        replaced.push(gone);
+      }
       const name = freeName(spectator.name, taken);
-      const seatNo = Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
+      const seatNo = gone?.seatNo ?? Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
       const { id, language, tokenHash } = spectator;
       players.push({ id, name, seatNo, connected: true, language, tokenHash });
-      return seatSpectator(spectator, name, seatNo);
+      return [...(gone ? vacateSeat(room.id, gone.id) : []), ...seatSpectator(spectator, name, seatNo)];
     });
+    players.sort((a, b) => a.seatNo - b.seatNo);
     const roleCounts = parseRoleCounts(data.roleCounts) ?? { ...state.roleCounts };
     const problem = validateRoleSetup(players.length, roleCounts);
     if (problem) reject(problem);
@@ -174,6 +186,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       settings: { ...state.settings, timers: room.timers },
     });
     await saveNewGame(next, state, [...seating, resetSpectatorAccess(room.id)]);
+    for (const player of replaced) showOut(io, room.id, player);
     await broadcastRoom(io, room.id);
     return { ok: true, gameId: next.id, phase: next.phase };
   });

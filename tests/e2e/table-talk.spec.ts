@@ -287,3 +287,26 @@ test('the moderator goes back to the lobby, and everyone is there again', async 
   await expect(host).toHaveURL(/\/host$/);
   for (const page of [host, player]) await page.context().close();
 });
+
+test('someone who came back under a new name gets their seat back, and no role is added', async ({ browser, request }) => {
+  const { code, moderate, playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager']);
+  const here = await openSeat(browser, 0);
+  await expect(here.getByText('Day 1')).toBeVisible();
+  await request.post(`/api/rooms/${code}/spectate`, { data: { name: 'New Cora' } });
+  const host = await openHost(browser, phone);
+  await moderate('moderator.override', { action: 'endGame', winner: 'village' });
+  const next = host.getByRole('region', { name: 'Next game' });
+  await expect(next.getByText('7 players')).toBeVisible({ timeout: 10_000 });
+  await expect(next.getByText('Which role should be added?')).toBeVisible();
+
+  const who = next.getByLabel('Who is New Cora?');
+  await expect(who.locator('option', { hasText: 'Was Ada' })).toHaveCount(0);
+  await who.selectOption({ label: 'Was Cora (no new role)' });
+  await expect(next.getByText('6 players')).toBeVisible();
+  await expect(next.getByText('Which role should be added?')).toHaveCount(0);
+  await next.getByRole('button', { name: 'Start the next game' }).click();
+  await host.getByRole('button', { name: 'Players', exact: true }).click();
+  await expect(host.getByTitle('New Cora')).toBeVisible();
+  for (const page of [host, here]) await page.context().close();
+});

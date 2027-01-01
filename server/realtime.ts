@@ -176,6 +176,15 @@ export async function broadcastRoom(io: Server, roomId: string, exceptSocketId?:
   }
 }
 
+/** Tells someone that their seat is gone. Over HTTP they find out with their next update. */
+export function showOut(io: Server, roomId: string, { id: playerId, name }: { id: string; name: string }): void {
+  for (const socket of socketsInRoom(io, roomId, { playerId })) {
+    socket.emit('player.kicked', { playerId, name });
+    socket.leave(roomChannel(roomId));
+    socket.disconnect(true);
+  }
+}
+
 /** Tells everyone in a room that it is gone, and lets them out. */
 export function closeRoomSockets(io: Server, roomId: string, why: { reason: string; code?: string }): void {
   io.to(roomChannel(roomId)).emit('room.closed', why);

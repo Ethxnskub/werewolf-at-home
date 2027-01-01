@@ -320,13 +320,28 @@ export async function reorderPlayers(roomId: string, orderedIds: string[]): Prom
   return true;
 }
 
+/** What is left of someone in a room besides their seat. */
+function traceStatements(roomId: string, playerId: string): Statement[] {
+  return [
+    clearAvatars(roomId, playerId),
+    { sql: 'DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', args: [roomId, playerId] },
+  ];
+}
+
+/** Empties a seat for someone else. Nobody else moves. */
+export function vacateSeat(roomId: string, playerId: string): Statement[] {
+  return [
+    { sql: 'DELETE FROM players WHERE id = ? AND room_id = ?', args: [playerId, roomId] },
+    ...traceStatements(roomId, playerId),
+  ];
+}
+
 export async function removePlayer(playerId: string, roomId: string): Promise<boolean> {
   const deleted = await run('DELETE FROM players WHERE id = ? AND room_id = ?', playerId, roomId);
   if (deleted === 0) return false;
   const remaining = await listPlayers(roomId);
   await batch([
-    clearAvatars(roomId, playerId),
-    { sql: 'DELETE FROM reconnect_requests WHERE room_id = ? AND player_id = ?', args: [roomId, playerId] },
+    ...traceStatements(roomId, playerId),
     ...seatStatements(roomId, remaining.map((player) => player.id)),
   ]);
   return true;

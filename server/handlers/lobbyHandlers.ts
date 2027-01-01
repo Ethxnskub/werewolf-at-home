@@ -1,7 +1,7 @@
 import { parseTimers } from '../../shared/timers.js';
 import { overrideKickPlayer } from '../game/engine.js';
 import { freeName, readName } from '../names.js';
-import { broadcastRoom, closeRoom, roomChannel, socketsInRoom } from '../realtime.js';
+import { broadcastRoom, closeRoom, roomChannel, showOut } from '../realtime.js';
 import {
   approveReconnectRequest,
   denyReconnectRequest,
@@ -74,11 +74,7 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     const state = await loadGameForRoom(room.id);
     if (state && overrideKickPlayer(state, playerId).ok) await commitState(io, state);
     await removePlayer(playerId, room.id);
-    for (const other of socketsInRoom(io, room.id, { playerId })) {
-      other.emit('player.kicked', { playerId, name: target.name });
-      other.leave(roomChannel(room.id));
-      other.disconnect(true);
-    }
+    showOut(io, room.id, target);
     await broadcastRoom(io, room.id);
     return { ok: true, playerId };
   });
