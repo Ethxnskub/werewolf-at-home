@@ -398,18 +398,71 @@
   list-style: none;
 }
 
-.role-guide-role {
-  padding: 12px 0;
+.role-guide-role > button {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 0;
   border: 0;
-  border-radius: 0;
   background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.role-guide-role p {
-  margin: 4px 0 0;
+.role-guide-role > button:disabled {
+  cursor: default;
+}
+
+:is(.role-guide-role > button, .role-lineup-card):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r-control);
+}
+
+.role-guide-role > button > .icon {
+  color: var(--faint);
+  transition: transform 220ms var(--ease);
+}
+
+.role-guide-role[data-open] > button > .icon {
+  transform: rotate(180deg);
+}
+
+.role-guide-thumb {
+  width: 46px;
+  aspect-ratio: 296 / 402;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface-3);
+  object-fit: cover;
+}
+
+.role-guide-about {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.role-guide-text {
   color: var(--muted);
-  line-height: 1.45;
   font-size: 13px;
+  line-height: 1.45;
+}
+
+.role-guide-art {
+  display: block;
+  width: min(230px, 70%);
+  aspect-ratio: 296 / 402;
+  margin: 4px auto 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  object-fit: cover;
+  animation: card-in 320ms var(--ease) both;
 }
 
 .role-guide-role + .role-guide-role {
@@ -470,15 +523,69 @@
   }
 }
 
+.role-lineup-grid > li {
+  flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  min-width: 0;
+  animation: card-in 360ms calc(var(--i) * 45ms) var(--ease) backwards;
+}
+
 .role-lineup-card {
   display: flex;
-  flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   text-align: center;
-  animation: card-in 360ms calc(var(--i) * 45ms) var(--ease) backwards;
+  cursor: pointer;
+}
+
+.role-lineup-card[aria-pressed='true'] .role-lineup-art {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.role-lineup-card[aria-pressed='true'] .role-lineup-name {
+  color: var(--accent);
+}
+
+/* What the card that was tapped does. It keeps its room, so that nothing moves under a finger. */
+.role-lineup-about {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  align-items: center;
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+
+.role-lineup-about > div {
+  animation: card-in 240ms var(--ease) both;
+}
+
+.role-lineup-about > p {
+  text-align: center;
+}
+
+.role-lineup-about strong {
+  margin-right: 8px;
+  color: var(--heading);
+}
+
+.role-lineup-about p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.role-lineup-about > div > p {
+  margin-top: 4px;
 }
 
 .role-lineup-art {
@@ -532,7 +639,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .role-lineup-card {
+  .role-lineup-grid > li {
     animation: none;
   }
 }
