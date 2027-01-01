@@ -203,7 +203,7 @@ export function PlayerRoom({
             onClose={roleSheet.close}
           />
           <GamePanels view={view} lang={lang} send={send} onOpenRole={() => roleSheet.show('card')} />
-          <ChatButton room={code} chat={view.chat} lang={lang} youId={view.you.id} send={send} />
+          <ChatButton chat={view.chat} lang={lang} youId={view.you.id} send={send} />
         </>
       )}
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />

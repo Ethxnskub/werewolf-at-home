@@ -162,10 +162,18 @@ test('the pack talks behind the same button as everyone, in red', async ({ brows
   await expect(sheet(wolf).getByPlaceholder('Message the pack')).toBeVisible({ timeout: 8000 });
   await host.getByPlaceholder('Message everyone').fill('Close your eyes');
   await host.keyboard.press('Enter');
-  await expect(button(villager)).toContainText('1');
   await button(villager).click();
   await expect(sheet(villager)).toContainText('The village writes by day.');
-  await expect(button(villager)).not.toContainText('1');
+  await expect(sheet(villager)).toContainText('Close your eyes');
+  // A count on the button would tell who gets messages at night.
+  await sheet(villager).getByRole('button', { name: 'Close' }).click();
+  await sheet(wolf).getByRole('button', { name: 'Close' }).click();
+  await as(1, 'chat.send', { channel: 'wolves', text: 'Psst' });
+  await wolf.waitForTimeout(2500);
+  for (const page of [wolf, villager]) await expect(button(page)).toHaveText('Chat');
+  for (const page of [wolf, villager]) await button(page).click();
+  await expect(sheet(wolf)).toContainText('Psst');
+  await expect(sheet(villager)).not.toContainText('Psst');
 
   // Once out, they see everything.
   await moderate('moderator.override', { action: 'kill', playerId: seats[2]!.playerId });
