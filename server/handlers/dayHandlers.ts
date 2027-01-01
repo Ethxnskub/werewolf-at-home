@@ -27,6 +27,8 @@ export function registerDayHandlers({ io, moderator, player }: HandlerContext): 
 
   player('nomination.second', async ({ loadGame, playerId }) => {
     const state = await loadGame();
+    // Someone else was a moment faster, and the vote this player asked for is open.
+    if (state.phase === 'VOTING' && state.day?.nomination?.status === 'voting') return { ok: true, phase: state.phase };
     if (state.phase !== 'DAY') reject('There is no nomination to second.');
     await play(io, state, () => secondNomination(state, playerId));
     return { ok: true, phase: state.phase };
