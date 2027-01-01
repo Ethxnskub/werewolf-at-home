@@ -23,6 +23,12 @@ function problemText(problem: MicProblem, lang: Language): string {
         'This page is open inside another app, which keeps the microphone from it. Open the game in your browser, such as Chrome.',
         'หน้านี้เปิดอยู่ในแอปอื่น ซึ่งไม่ให้ใช้ไมโครโฟน เปิดเกมในเบราว์เซอร์ เช่น Chrome'
       );
+    case 'unsent':
+      return pick(
+        lang,
+        'Your microphone is on, but voice chat does not take it. Leave voice chat and join again, or reload the page.',
+        'ไมโครโฟนของคุณเปิดอยู่ แต่แชทเสียงยังไม่รับเสียง ออกจากแชทเสียงแล้วเข้าใหม่ หรือโหลดหน้านี้ใหม่'
+      );
     default:
       return pick(lang, 'Your browser does not let this page use the microphone.', 'เบราว์เซอร์ไม่ให้หน้านี้ใช้ไมโครโฟน');
   }

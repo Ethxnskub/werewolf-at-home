@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalAudioTrack, Room } from 'livekit-client';
-import { MIC_WISHES, micProblemOf, openMicrophone, type MicProblem } from './microphone';
+import { micProblemOf, openMicrophone, voiceTrack, type MicProblem } from './microphone';
 import { clearSpeakers, reportSpeakers } from './speaking';
 import { openVoice, requestVoiceTicket, type SocketAuth, type VoiceView } from '../api';
 
@@ -33,6 +33,8 @@ export interface VoiceControls {
 }
 
 const HEAL_MS = 3000;
+/** Once a microphone has been refused for this long people are told, while it goes on trying. */
+const REFUSED_MS = 2500;
 
 /**
  * Connects this device to the room's voice chat. LiveKit's server enforces who
@@ -57,6 +59,8 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
   // The latest choices, read by callbacks that outlive a render.
   const wantRef = useRef({ mayTalk: false, micOn: true });
   const problemRef = useRef<MicProblem | null>(null);
+  /** When voice chat first refused the microphone, or null while it takes it. */
+  const refusedRef = useRef<number | null>(null);
   const soundRef = useRef(true);
   const authRef = useRef(auth);
 
@@ -90,10 +94,9 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
       let problem: MicProblem | null = null;
       setMicAsking(true);
       try {
-        const track = await openMicrophone();
-        const { LocalAudioTrack } = await import('livekit-client');
-        if (visit === visitRef.current) micRef.current = new LocalAudioTrack(track, MIC_WISHES, false);
-        else track.stop();
+        const mic = await voiceTrack(await openMicrophone());
+        if (visit === visitRef.current) micRef.current = mic;
+        else mic.stop();
       } catch (error) {
         problem = micProblemOf(error);
       }
@@ -125,11 +128,25 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
             return;
           }
           await local.publishTrack(micRef.current);
+          refusedRef.current = null;
+          setMicProblem(problemRef.current);
         } else if (!publish && live && micRef.current) {
           await local.unpublishTrack(micRef.current, false);
         }
-      } catch {
-        /* the rules changed mid-way; the next change or the check below settles it */
+      } catch (error) {
+        // Perhaps the rules changed mid-way, and the next change or the check below settles it. If it
+        // happens again, something is wrong, and nobody should be left waiting for it.
+        console.warn('The microphone was not accepted', error);
+        refusedRef.current ??= Date.now();
+        if (roomRef.current === room && Date.now() - refusedRef.current >= REFUSED_MS) setMicProblem('unsent');
+        // LiveKit may still hold on to a track that failed on its way, so the next try gets a copy.
+        const failed = micRef.current;
+        if (failed && local.audioTrackPublications.size === 0) {
+          const copy = await voiceTrack(failed.mediaStreamTrack.clone());
+          if (micRef.current === failed) micRef.current = copy;
+          else copy.stop();
+          failed.stop();
+        }
       }
       if (roomRef.current === room) setHeard(local.audioTrackPublications.size > 0);
     });
@@ -146,6 +163,7 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     if (roomRef.current) return;
     setStatus('connecting');
     problemRef.current = null;
+    refusedRef.current = null;
     setMicProblem(null);
     // Right away, while this is still the answer to a tap. Connecting does not wait for it.
     if (!onlyListens) void getMic();
@@ -218,12 +236,16 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     });
   }, [soundOn]);
 
-  // Asks the server again if LiveKit and the game still disagree after a while.
+  // Asks the server again if LiveKit and the game still disagree after a while, and tries again with a
+  // microphone that should be heard and is not.
   useEffect(() => {
     if (status !== 'connected') return;
     const timer = window.setInterval(() => {
-      const allowed = Boolean(roomRef.current?.localParticipant.permissions?.canPublish);
-      if (allowed !== wantRef.current.mayTalk) void openVoice(authRef.current).then(followRules, () => undefined);
+      const local = roomRef.current?.localParticipant;
+      const { mayTalk: may, micOn: wanted } = wantRef.current;
+      const allowed = Boolean(local?.permissions?.canPublish);
+      if (allowed !== may) void openVoice(authRef.current).then(followRules, () => undefined);
+      else if (may && wanted && micRef.current && local?.audioTrackPublications.size === 0) followRules();
     }, HEAL_MS);
     return () => window.clearInterval(timer);
   }, [status, followRules]);

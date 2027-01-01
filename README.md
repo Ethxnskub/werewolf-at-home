@@ -255,4 +255,5 @@ The wolves are real, and both recordings are in the public domain. At nightfall 
 - **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
 - **Whole games at random:** `tests/playthrough.test.ts` plays four games for every role and checks after each move that the game can go on, nobody reads a role they should not, and the right players win. After changing a rule, play more: `GAMES=50 npx vitest run tests/playthrough.test.ts`.
 - **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
+- **Voice chat:** `LIVEKIT_SERVER=/path/to/livekit-server npx playwright test voice` lets two browsers talk through LiveKit's own [server](https://docs.livekit.io/home/self-hosting/local/). It is skipped without that program, so run it after changing anything in `src/voice` or `server/voice.ts`, or updating LiveKit.
 - **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server with the same `MODERATOR_PASSWORD`, saving screenshots and a JSON timeline.

@@ -1,5 +1,10 @@
-/** Why the microphone does not work: refused, used by another app, not there, or kept back by the app this page is open in. */
-export type MicProblem = 'blocked' | 'busy' | 'missing' | 'inside-app';
+import type { LocalAudioTrack } from 'livekit-client';
+
+/**
+ * Why the microphone does not work: refused, used by another app, not there, kept back by the app
+ * this page is open in, or open and still not accepted by voice chat.
+ */
+export type MicProblem = 'blocked' | 'busy' | 'missing' | 'inside-app' | 'unsent';
 
 export type BrowserKind = 'samsung' | 'chrome' | 'inside-app' | 'other';
 
@@ -30,6 +35,17 @@ export function micProblemOf(error: unknown, browser = browserKind()): MicProble
   if (name === 'NotFoundError') return 'missing';
   if (name === 'NotReadableError' || name === 'AbortError') return 'busy';
   return browser === 'inside-app' ? 'inside-app' : 'blocked';
+}
+
+/**
+ * Makes an open microphone ready for voice chat. It has to be named as one: a ticket into the
+ * room allows nothing else, and a track that says nothing about itself is turned away.
+ */
+export async function voiceTrack(track: MediaStreamTrack): Promise<LocalAudioTrack> {
+  const { LocalAudioTrack, Track } = await import('livekit-client');
+  const voice = new LocalAudioTrack(track, MIC_WISHES, false);
+  voice.source = Track.Source.Microphone;
+  return voice;
 }
 
 export const MIC_WISHES = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
