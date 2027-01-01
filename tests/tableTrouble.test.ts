@@ -124,6 +124,24 @@ describe('a seat', () => {
   });
 });
 
+describe('two taps at the same moment', () => {
+  it('that want the same thing both work', async () => {
+    const { seats, act, look, deal } = await table(6);
+    await deal();
+    await act(host, 'game.beginNight');
+    while ((await look()).phase === 'NIGHT') await act(host, 'night.next');
+    await act(host, 'night.confirm');
+    await act(seats[0]!.headers, 'nomination.make', { nomineeId: seats[1]!.id });
+    const seconds = await Promise.all([seats[2]!, seats[3]!].map(({ headers }) => act(headers, 'nomination.second')));
+    expect(seconds).toEqual([{ ok: true, phase: 'VOTING' }, { ok: true, phase: 'VOTING' }]);
+    for (const { headers } of seats.slice(1)) await act(headers, 'vote.cast', { choice: 'live' });
+    const [last, resolve] = await Promise.all([act(seats[0]!.headers, 'vote.cast', { choice: 'live' }), act(host, 'vote.resolve')]);
+    expect(resolve!.ok).toBe(true);
+    expect(last!.ok || last!.error === 'Voting is not open.').toBe(true);
+    expect((await look()).phase).toBe('DAY');
+  });
+});
+
 describe('changing phones', () => {
   it('keeps the new phone for the next game too', async () => {
     const { code, seats, act, look, see, deal } = await table(5);

@@ -231,5 +231,6 @@ Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with I
 ## Testing
 
 - **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
+- **Whole games at random:** `tests/playthrough.test.ts` plays four games for every role and checks after each move that the game can go on, nobody reads a role they should not, and the right players win. After changing a rule, play more: `GAMES=50 npx vitest run tests/playthrough.test.ts`.
 - **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
 - **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server, saving screenshots and a JSON timeline.

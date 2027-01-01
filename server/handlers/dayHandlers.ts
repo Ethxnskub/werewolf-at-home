@@ -51,7 +51,8 @@ export function registerDayHandlers({ io, moderator, player }: HandlerContext): 
 
   moderator('vote.resolve', async ({ loadGame, data }) => {
     const state = await loadGame();
-    if (state.phase !== 'VOTING') reject('Voting is not open.');
+    // The last vote came in just before, and that counted them.
+    if (state.phase !== 'VOTING') return { ok: true, phase: state.phase };
     await play(io, state, () => resolveVote(state, { martyrSacrifice: data.martyrSacrifice === true }));
     return { ok: true, phase: state.phase };
   });
