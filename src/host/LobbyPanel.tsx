@@ -10,7 +10,7 @@ import { useSecondTap } from '../hooks';
 import { bySeat } from '../players';
 import type { Send } from '../room/useSend';
 import { TabBar } from '../components/TabBar';
-import { joinUrlFor, kickNotice } from './helpers';
+import { joinUrlFor, kickNotice, shareUrlFor } from './helpers';
 import { LastSeen } from './LastSeen';
 import { Panel } from './Panel';
 import { ReconnectRequests } from './ReconnectRequests';
@@ -36,7 +36,7 @@ export function LobbyPanel({
   const [missingRoles, setMissingRoles] = useState(0);
   const [copied, setCopied] = useState(false);
   const copyLink = async () => {
-    if (!(await copyText(joinUrl))) {
+    if (!(await copyText(shareUrlFor(view.roomCode)))) {
       // The dialog shows the link as text, so it can be copied by hand.
       onInvite();
       return;
@@ -100,7 +100,7 @@ export function LobbyPanel({
                 onClick={onInvite}
               >
                 <QrCode
-                  value={joinUrl}
+                  value={shareUrlFor(view.roomCode)}
                   label={pick(lang, `QR code to join room ${view.roomCode}`, `คิวอาร์โค้ดเข้าห้อง ${view.roomCode}`)}
                 />
               </button>

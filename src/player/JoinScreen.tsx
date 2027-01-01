@@ -16,6 +16,7 @@ import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { useLatest } from '../hooks';
 import { pick } from '../i18n';
 import { storage } from '../storage';
+import { exitFromLine } from '../voice/microphone';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { CodeInput } from '../components/CodeInput';
@@ -166,6 +167,7 @@ export function JoinScreen({
     setFieldError(null);
   };
   const navigate = useNavigate();
+  const exit = exitFromLine();
 
   const enter = (roomCode: string, { playerId, token }: StoredSession) => {
     storage.savePlayerSession(roomCode, { playerId, token });
@@ -251,6 +253,20 @@ export function JoinScreen({
       <main className="join-gate">
         <GateIntro lang={lang} />
         <div className="join-wrap">
+          {exit && (
+            <section className="pl-card">
+              <p>
+                {pick(
+                  lang,
+                  'You opened the game inside LINE. In your browser, the microphone and the camera work too.',
+                  'คุณเปิดเกมอยู่ใน LINE หากเปิดในเบราว์เซอร์ จะใช้ไมโครโฟนและกล้องได้ด้วย'
+                )}
+              </p>
+              <a className="btn btn-block" href={exit}>
+                {pick(lang, 'Open in the browser', 'เปิดในเบราว์เซอร์')}
+              </a>
+            </section>
+          )}
           <section className="pl-card join-card">
             <h2 className="join-heading">{pick(lang, 'Join a game', 'เข้าร่วมเกม')}</h2>
             <p className="muted">

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Language, VoiceSilence, VoiceView } from '../../shared/views';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { MicTrouble } from './MicTrouble';
 import { TalkRing } from './speaking';
 import type { VoiceControls } from './useVoice';
 
@@ -34,10 +35,9 @@ function statusText(voice: VoiceControls, silence: VoiceSilence | null, lang: La
       'นั่งอยู่ด้วยกัน? ให้เข้าร่วมเพียงเครื่องเดียวต่อห้อง หรือใช้หูฟัง'
     );
   }
+  if (voice.micAsking) return pick(lang, 'Your browser is asking for the microphone. Tap Allow.', 'เบราว์เซอร์กำลังขอใช้ไมโครโฟน แตะ “อนุญาต”');
   if (silence) return silenceText(silence, lang);
-  if (voice.micBlocked) {
-    return pick(lang, 'Your browser is blocking the microphone. You can still listen.', 'เบราว์เซอร์บล็อกไมโครโฟน คุณยังฟังได้');
-  }
+  if (voice.micProblem) return pick(lang, 'Nobody can hear you yet. You can already listen.', 'ยังไม่มีใครได้ยินคุณ แต่คุณฟังได้แล้ว');
   if (!voice.micOn) return pick(lang, 'Your microphone is off.', 'ไมโครโฟนของคุณปิดอยู่');
   return voice.heard
     ? pick(lang, 'Everyone can hear you.', 'ทุกคนได้ยินคุณ')
@@ -81,7 +81,7 @@ export function VoiceDock({
         <div className="voice-actions">
           {connected ? (
             <>
-              {!rules.silence && (
+              {!rules.silence && !voice.micProblem && (
                 <button
                   type="button"
                   className={`btn btn-sm ${voice.micOn ? '' : 'btn-danger'}`}
@@ -118,6 +118,9 @@ export function VoiceDock({
           {extra}
         </div>
       </div>
+      {connected && voice.micProblem && rules.silence !== 'spectator' && rules.silence !== 'dead' && (
+        <MicTrouble problem={voice.micProblem} openMic={voice.openMic} lang={lang} />
+      )}
       {connected && unlisted.length > 0 && (
         <ul className="voice-people">
           {unlisted.map((person) => (
