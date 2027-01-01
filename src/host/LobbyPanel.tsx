@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MODERATOR_ID } from '../../shared/constants';
 import type { Language, ModeratorView } from '../api';
 import { ChatPanel } from '../components/Chat';
@@ -30,7 +30,22 @@ export function LobbyPanel({
   send: Send;
   onInvite: () => void;
 }) {
-  const players = useMemo(() => bySeat(view.players), [view.players]);
+  /** The order someone was just dragged into, until the room has it as well. */
+  const [dropped, setDropped] = useState<string[] | null>(null);
+  const seated = useMemo(() => bySeat(view.players), [view.players]);
+  const players = useMemo(() => {
+    const found = dropped?.map((id, index) => ({ ...seated.find((p) => p.id === id)!, seatNo: index + 1 }));
+    return found?.length === seated.length && found.every(({ id }) => id) ? found : seated;
+  }, [seated, dropped]);
+  useEffect(() => {
+    if (!dropped) return;
+    if (seated.map(({ id }) => id).join() === dropped.join()) {
+      setDropped(null);
+      return;
+    }
+    const giveUp = window.setTimeout(() => setDropped(null), 5000);
+    return () => window.clearTimeout(giveUp);
+  }, [seated, dropped]);
   const playerCount = players.length;
   const watchers = view.spectators.filter(({ connected }) => connected);
   const joinUrl = joinUrlFor(view.roomCode);
@@ -47,14 +62,14 @@ export function LobbyPanel({
     window.setTimeout(() => setCopied(false), 2200);
   };
   const kick = useSecondTap<string>(3000);
-  const [dragId, setDragId] = useState<string | null>(null);
 
   /** Takes someone out of their seat and puts them in another. Everyone in between moves up. */
   const seatAt = (from: number, to: number) => {
     const ids = players.map((p) => p.id);
     if (from === to || !(from in ids) || !(to in ids)) return;
     ids.splice(to, 0, ...ids.splice(from, 1));
-    void send('lobby.reorder', { playerIds: ids });
+    setDropped(ids);
+    void send('lobby.reorder', { playerIds: ids }).then((done) => done || setDropped(null));
   };
 
   const askKick = (playerId: string) => {
@@ -151,18 +166,12 @@ export function LobbyPanel({
                       ? <LastSeen at={p.lastSeenAt} lang={lang} />
                       : undefined
                 }))}
-                dragId={dragId}
-                onDragStart={setDragId}
-                onDragEnd={() => setDragId(null)}
-                onDropOn={(index) => {
-                  setDragId(null);
-                  seatAt(players.findIndex((p) => p.id === dragId), index);
-                }}
+                onMove={seatAt}
                 renderActions={(p, index) => (
                   <>
                     <button
                       type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
+                      className="btn btn-sm btn-ghost btn-icon seat-arrow"
                       aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
                       disabled={index === 0}
                       onClick={() => seatAt(index, index - 1)}
@@ -171,7 +180,7 @@ export function LobbyPanel({
                     </button>
                     <button
                       type="button"
-                      className="btn btn-sm btn-ghost btn-icon"
+                      className="btn btn-sm btn-ghost btn-icon seat-arrow"
                       aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
                       disabled={index === players.length - 1}
                       onClick={() => seatAt(index, index + 1)}

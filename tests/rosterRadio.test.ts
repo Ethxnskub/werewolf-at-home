@@ -62,10 +62,7 @@ function renderRoster(list: RosterPlayer[] = players) {
     React.createElement(PlayerRoster, {
       players: list,
       lang: 'en',
-      dragId: null,
-      onDragStart: () => {},
-      onDragEnd: () => {},
-      onDropOn: () => {},
+      onMove: () => {},
       renderActions: (player) =>
         React.createElement('button', { type: 'button', 'aria-label': `Kick ${player.name}` }, 'Kick')
     })
@@ -93,7 +90,8 @@ describe('PlayerRoster', () => {
     expect(html).toContain('In the lobby, card still hidden');
     expect(html).toContain('aria-label="Kick Maya"');
     expect(html).toContain('aria-label="Kick Nora"');
-    expect(html.match(/draggable="true"/g)).toHaveLength(3);
+    expect(html).toContain('aria-label="Move Maya. Drag, or use the arrow keys"');
+    expect(html.match(/class="nw-roster-drag"/g)).toHaveLength(3);
   });
 
   it('omits the detail line when a seat has no detail', () => {
