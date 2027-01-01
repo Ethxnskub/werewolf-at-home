@@ -75,8 +75,11 @@ body.veil-open #root *::after {
   /* One section at a time. Every section stays mounted, so nothing typed is lost. */
   .host-grid[data-tab='game'] > .col:last-child,
   .host-grid[data-tab='players']:not(.host-grid-lobby) > .col:first-child,
+  .host-grid[data-tab='chat'] > .col:first-child,
+  .host-grid[data-tab='chat'] > .col:last-child > :not(.chat-box),
+  .host-grid[data-tab='players']:not(.host-grid-lobby) > .col:last-child > .chat-box,
   .host-grid[data-tab='log'] > .col:last-child,
-  .host-grid[data-tab='log'] > .col:first-child > :not(.event-log, .ghost-chat) {
+  .host-grid[data-tab='log'] > .col:first-child > :not(.event-log) {
     display: none !important;
   }
 }

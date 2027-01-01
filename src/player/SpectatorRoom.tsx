@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
-import { LobbyChat } from '../components/Chat';
+import { ChatButton, ChatPanel } from '../components/Chat';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
@@ -49,6 +49,7 @@ export function SpectatorRoom({
   const death = useAnnouncements(view);
   const voice = useVoice(auth, view?.voice);
   const phase = view?.phase ?? 'LOBBY';
+  const youId = storage.getSpectatorSession(code)?.playerId;
   const banner = usePhaseBanner(view?.phase, { ms: 2600 });
   const bannerText = banner && phaseBannerText(banner, lang);
   useBackGuard(`/watch/${code}`);
@@ -159,7 +160,11 @@ export function SpectatorRoom({
                 <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}
-            <LobbyChat chat={view.lobbyChat} lang={lang} youId={storage.getSpectatorSession(code)?.playerId} send={send} />
+            {phase === 'LOBBY' || phase === 'ENDED' ? (
+              <ChatPanel chat={view.chat} lang={lang} youId={youId} send={send} />
+            ) : (
+              <ChatButton room={code} chat={view.chat} lang={lang} youId={youId} send={send} />
+            )}
             <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
                 {phase !== 'ENDED' && view.roleAccess !== 'approved' && (
                   <p className="small muted spectator-access" role="status">

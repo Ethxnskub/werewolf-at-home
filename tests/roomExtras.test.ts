@@ -5,7 +5,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import type { ModeratorView, PlayerView, StatsView } from '../shared/views';
+import type { ChatView, ModeratorView, PlayerView, SpectatorView, StatsView } from '../shared/views';
 
 const tempDir = path.join(os.tmpdir(), `moonlit-village-stats-${randomUUID()}`);
 type Headers = Record<string, string>;
@@ -102,94 +102,115 @@ describe('timers chosen by the moderator', () => {
   });
 });
 
-describe('ghost chat', () => {
-  it('is only for eliminated players, and the moderator reads along', async () => {
-    const { act, as, see, start, kill, players, code } = await room();
-    await start();
-    for (let i = 0; i < players.length; i += 1) await act('moderator.override', { action: 'setRole', playerId: players[i]!.id, roleKey: i < 1 ? 'werewolf' : 'villager' });
-    expect((await as(1, 'ghost.send', { text: 'hi' })).ack.ok).toBe(false);
-    expect((await see(1)).ghostChat).toBeNull();
-    await kill(1);
-    await kill(2);
-    expect((await as(1, 'ghost.send', { text: '  It was Ada!  ' })).ack.ok).toBe(true);
-    expect((await see(2)).ghostChat).toMatchObject({ access: 'open', messages: [{ name: 'Ben', text: 'It was Ada!', senderId: players[1]!.id }] });
+describe('the chat', () => {
+  const texts = (view: { chat?: ChatView | null }) => view.chat!.messages.map(({ channel, text }) => `${channel}: ${text}`);
+  const say = (channel: string, text: string) => ['chat.send', { channel, text }] as const;
 
-    const alive = await see(3);
-    expect(alive.ghostChat).toBeNull();
-    expect(JSON.stringify(alive)).not.toContain('It was Ada!');
-    const watcher = (await call<{ token: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name: 'Gus' })).body;
-    const watching = await call('GET', `/api/rooms/${code}/state`, { 'x-spectator-token': watcher.token });
-    expect(JSON.stringify(watching.body)).not.toContain('It was Ada!');
-    expect((await act('client.sync')).view.ghostChat).toMatchObject({ access: 'read', messages: [{ text: 'It was Ada!' }] });
-    expect(JSON.stringify((await act('client.sync')).view.log)).not.toContain('It was Ada!');
+  /** Ada and Ben are the pack, and it is the first day. */
+  async function atDay() {
+    const made = await room([...NAMES, 'Hal', 'Ida', 'Joe']);
+    const { act, start, setRole } = made;
+    await start();
+    const roles = ['werewolf', 'alpha_wolf', 'minion', 'ghost', 'hunter', 'villager', 'villager', 'villager', 'villager'];
+    for (const [index, role] of roles.entries()) await setRole(index, role);
+    let { phase } = (await act('game.beginNight')).view;
+    while (phase === 'NIGHT') ({ phase } = (await act('night.next')).view);
+    await act('night.confirm');
+    const watcher = (await call<{ token: string }>('POST', `/api/rooms/${made.code}/spectate`, {}, { name: 'Gus' })).body;
+    const headers = { 'x-spectator-token': watcher.token };
+    const watching = async () => (await call<{ view: SpectatorView }>('GET', `/api/rooms/${made.code}/state`, headers)).body.view;
+    const watcherSays = async (channel: string, text: string) =>
+      (await call<Action<SpectatorView>>('POST', `/api/rooms/${made.code}/action`, headers, { event: 'chat.send', payload: { channel, text } })).body.ack.ok;
+    return { ...made, watching, watcherSays };
+  }
+
+  it('shows the pack its own messages, and nobody else who is alive', async () => {
+    const { as, see, act } = await atDay();
+    expect((await see(0)).chat).toMatchObject({ read: ['all', 'wolves'], write: ['wolves', 'all'], closed: null });
+    expect((await as(0, ...say('wolves', 'the seer is seat 6'))).ack.ok).toBe(true);
+    expect((await as(5, ...say('all', 'good morning'))).ack.ok).toBe(true);
+    expect(texts(await see(1))).toEqual(['wolves: the seer is seat 6', 'all: good morning']);
+    for (const outsider of [2, 3, 4, 5]) {
+      const view = await see(outsider);
+      expect(texts(view)).toEqual(['all: good morning']);
+      expect(JSON.stringify(view)).not.toContain('the seer is seat 6');
+      expect(view.chat!.read).toEqual(['all']);
+      expect((await as(outsider, ...say('wolves', 'hello?'))).ack.ok).toBe(false);
+    }
+    expect(texts((await act('client.sync')).view)).toEqual(['wolves: the seer is seat 6', 'all: good morning']);
+    expect((await act('chat.send', { channel: 'wolves', text: 'boo' })).ack.ok).toBe(false);
   });
 
-  it('keeps the Ghost and a Hunter about to shoot out of it', async () => {
-    const { as, see, start, kill, setRole, act, players } = await room();
-    await start();
-    for (const [index, role] of ['werewolf', 'ghost', 'hunter', 'villager', 'villager', 'villager'].entries()) await setRole(index, role);
+  it('closes for the village at night, but not for the pack or the moderator', async () => {
+    const { as, see, act } = await atDay();
+    await act('day.end');
+    expect((await see(5)).chat).toMatchObject({ write: [], closed: 'night' });
+    expect((await as(5, ...say('all', 'psst'))).ack).toEqual({ ok: false, error: 'You cannot write to them right now.' });
+    expect((await as(0, ...say('all', 'psst'))).ack.ok).toBe(false);
+    expect((await as(0, ...say('wolves', 'seat 6 tonight'))).ack.ok).toBe(true);
+    expect((await act('chat.send', { channel: 'all', text: 'Sleep well.' })).ack.ok).toBe(true);
+    expect(texts(await see(5))).toEqual(['all: Sleep well.']);
+  });
+
+  it('lets the dead read everything and write to each other, except the Ghost and a Hunter about to shoot', async () => {
+    const { as, see, act, kill, players, watching, watcherSays } = await atDay();
+    await as(0, ...say('wolves', 'we have them'));
+    await kill(5);
+    expect((await see(5)).chat).toMatchObject({ read: ['all', 'wolves', 'dead'], write: ['dead'], closed: 'out' });
+    expect((await as(5, ...say('dead', 'Ada is a wolf!'))).ack.ok).toBe(true);
+    for (const channel of ['all', 'wolves']) expect((await as(5, ...say(channel, 'boo'))).ack.ok).toBe(false);
+    for (const living of [0, 1, 2]) expect(JSON.stringify(await see(living))).not.toContain('Ada is a wolf!');
+
     await kill(3);
-    await as(3, 'ghost.send', { text: 'secret' });
-    await kill(1);
-    await kill(2);
-    expect((await see(1)).ghostChat).toEqual({ access: 'letters', messages: [] });
-    expect((await see(2)).ghostChat).toEqual({ access: 'shot', messages: [] });
-    expect((await as(1, 'ghost.send', { text: 'x' })).ack.ok).toBe(false);
-    await act('hunter.shoot', { hunterId: players[2]!.id, targetId: null });
-    await act('moderator.override', { action: 'endGame', winner: 'wolf' });
-    expect((await see(1)).ghostChat).toMatchObject({ access: 'open', messages: [{ text: 'secret' }] });
+    expect((await see(3)).chat).toMatchObject({ read: ['all'], write: [], closed: 'letters', messages: [] });
+    await kill(4);
+    expect((await see(4)).chat).toMatchObject({ read: ['all'], write: [], closed: 'shot', messages: [] });
+    await act('hunter.shoot', { hunterId: players[4]!.id, targetId: null });
+    expect(texts(await see(4))).toEqual(['wolves: we have them', 'dead: Ada is a wolf!']);
+
+    // A watcher is one of them once the moderator has let them in, and nobody before.
+    expect((await watching()).chat).toMatchObject({ read: ['all'], write: [], closed: 'watching', messages: [] });
+    const spectatorId = (await act('client.sync')).view.spectators[0]!.id;
+    await act('spectator.decide', { spectatorId, approve: true });
+    expect(texts(await watching())).toHaveLength(2);
+    expect(await watcherSays('dead', 'hi ghosts')).toBe(true);
+    expect(await watcherSays('wolves', 'hi wolves')).toBe(false);
   });
 
-  it('refuses empty, long and hurried messages, and starts clean each game', async () => {
-    const { as, see, start, kill, act } = await room();
-    await start();
-    await kill(1);
-    expect((await as(1, 'ghost.send', { text: '   ' })).ack.ok).toBe(false);
-    expect((await as(1, 'ghost.send', { text: 'a'.repeat(201) })).ack.ok).toBe(false);
-    const sent: boolean[] = [];
-    for (let i = 0; i < 6; i += 1) sent.push((await as(1, 'ghost.send', { text: `m${i}` })).ack.ok);
-    expect(sent).toEqual([true, true, true, true, true, false]);
+  it('goes on after the game, where secrets stay with those who knew them', async () => {
+    const { as, see, act, kill, setRole, watcherSays } = await atDay();
+    await as(0, ...say('wolves', 'secret of the pack'));
+    await kill(5);
+    await as(5, ...say('dead', 'secret of the dead'));
     await act('moderator.override', { action: 'endGame', winner: 'draw' });
-    await act('game.playAgain');
-    await kill(1);
-    expect((await see(1)).ghostChat?.messages).toEqual([]);
-  });
-});
+    for (const anyone of [0, 2, 3, 5]) expect((await see(anyone)).chat!.write).toEqual(['all']);
+    expect(await watcherSays('all', 'good game')).toBe(true);
+    expect(texts(await see(2))).toEqual(['all: good game']);
+    expect(texts(await see(0))).toEqual(['wolves: secret of the pack', 'all: good game']);
+    expect(texts(await see(5))).toEqual(['wolves: secret of the pack', 'dead: secret of the dead', 'all: good game']);
 
-describe('lobby chat', () => {
-  it('is for everyone in the room, and closed while a game is played', async () => {
-    const { code, players, act, as, see, start, kill } = await room();
-    expect((await as(0, 'lobby.send', { text: ' hi all ' })).view.lobbyChat).toMatchObject({
-      messages: [{ name: 'Ada', text: 'hi all', senderId: players[0]!.id }],
+    // The next game starts without the old secrets, and with what everyone said.
+    expect((await act('game.playAgain', { roleCounts: { werewolf: 1, villager: 8 }, spectatorIds: [] })).ack.ok).toBe(true);
+    for (let index = 0; index < 9; index += 1) await setRole(index, index ? 'villager' : 'werewolf');
+    await act('game.beginNight');
+    expect(texts(await see(0))).toEqual(['all: good game']);
+  });
+
+  it('is open to everyone in the lobby, refuses what cannot be sent, and ends for someone who was removed', async () => {
+    const { players, act, as, see } = await room();
+    expect((await as(0, ...say('all', ' hi all '))).view.chat).toMatchObject({
+      messages: [{ channel: 'all', name: 'Ada', text: 'hi all', senderId: players[0]!.id }],
     });
-    expect((await act('lobby.send', { text: 'welcome' })).view.lobbyChat?.messages).toHaveLength(2);
-    expect((await see(3)).lobbyChat?.messages.map(({ senderId }) => senderId)).toEqual([players[0]!.id, 'moderator']);
-    expect((await as(0, 'lobby.send', { text: ' ' })).ack.ok).toBe(false);
-
-    await start();
-    expect((await see(1)).lobbyChat).toBeNull();
-    expect((await as(1, 'lobby.send', { text: 'psst' })).ack.ok).toBe(false);
-    expect((await act('lobby.send', { text: 'psst' })).ack.ok).toBe(false);
-    const watcher = (await call<{ token: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name: 'Gus' })).body;
-    const watch = { 'x-spectator-token': watcher.token };
-    await kill(1);
-    await as(1, 'ghost.send', { text: 'boo' });
-
-    await act('moderator.override', { action: 'endGame', winner: 'draw' });
-    const url = `/api/rooms/${code}/action`;
-    const sent = await call<Action<PlayerView>>('POST', url, watch, { event: 'lobby.send', payload: { text: 'good game' } });
-    expect(sent.body.ack.ok).toBe(true);
-    // What was said before the game is still there, and the ghosts keep to their own chat.
-    expect((await see(1)).lobbyChat?.messages.map(({ text }) => text)).toEqual(['hi all', 'welcome', 'good game']);
-    expect((await see(1)).ghostChat?.messages.map(({ text }) => text)).toEqual(['boo']);
-    expect((await see(0)).ghostChat).toBeNull();
-  });
-
-  it('ends for someone who was removed', async () => {
-    const { act, as, players } = await room();
+    expect((await act('chat.send', { channel: 'all', text: 'welcome' })).view.chat?.messages).toHaveLength(2);
+    expect((await see(3)).chat?.messages.map(({ senderId }) => senderId)).toEqual([players[0]!.id, 'moderator']);
+    for (const text of ['   ', 'a'.repeat(201), 7, undefined]) expect((await as(0, 'chat.send', { channel: 'all', text })).ack.ok).toBe(false);
+    for (const channel of ['wolves', 'dead', 'lobby', undefined]) expect((await as(0, 'chat.send', { channel, text: 'x' })).ack.ok).toBe(false);
+    const sent: boolean[] = [];
+    for (let i = 0; i < 6; i += 1) sent.push((await as(1, ...say('all', `m${i}`))).ack.ok);
+    expect(sent).toEqual([true, true, true, true, true, false]);
     await act('player.kick', { playerId: players[2]!.id });
-    await as(2, 'lobby.send', { text: 'let me in' });
-    expect((await act('client.sync')).view.lobbyChat?.messages).toEqual([]);
+    await as(2, ...say('all', 'let me in'));
+    expect(JSON.stringify((await act('client.sync')).view.chat)).not.toContain('let me in');
   });
 });
 

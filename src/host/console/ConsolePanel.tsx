@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { MODERATOR_ID } from '../../../shared/constants';
 import type { Language, ModeratorView } from '../../api';
-import { GhostChat } from '../../components/Chat';
+import { ChatPanel, useUnread } from '../../components/Chat';
 import { TabBar } from '../../components/TabBar';
 import { Icon } from '../../components/ui';
 import { useSecondTap } from '../../hooks';
@@ -18,11 +19,12 @@ import { HunterShot, TeenageWerewolf, VampireMark } from './Decisions';
 import { NightConsole } from './NightConsole';
 import { PlayersPanel } from './PlayersPanel';
 
-/** Everything for running a game: two columns on a wide screen, three tabs on a phone. */
+/** Everything for running a game: two columns on a wide screen, four tabs on a phone. */
 export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: Language; send: Send }) {
   const { phase, night, day, pendingHunterShot, pendingVampireKill } = view;
   const players = bySeat(view.players);
-  const [tab, setTab] = useState<'game' | 'players' | 'log'>('game');
+  const [tab, setTab] = useState<'game' | 'players' | 'chat' | 'log'>('game');
+  const unread = useUnread(view.chat?.messages, MODERATOR_ID, view.roomCode, tab === 'chat');
   useEffect(() => setTab('game'), [phase, view.round, pendingHunterShot?.hunterId]);
   const begin = useSecondTap();
   const startNight = () => {
@@ -71,7 +73,6 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           {day && <DayPanel view={view} day={day} lang={lang} send={send} />}
           {pendingVampireKill && <VampireMark targetName={pendingVampireKill.targetName} lang={lang} />}
           <EventLog view={view} lang={lang} send={send} defaultOpen shown={tab === 'log'} />
-          <GhostChat chat={view.ghostChat} lang={lang} shown={tab === 'log'} />
         </div>
 
         <div className="col">
@@ -82,6 +83,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
             <RoleSeenPanel players={players} lang={lang} />
           )}
           <PlayersPanel players={players} lang={lang} send={send} />
+          <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'chat'} className="panel" />
           {!askSpectators && spectators}
           {teen && <TeenageWerewolf player={teen} phase={phase} lang={lang} send={send} />}
         </div>
@@ -99,6 +101,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
             badge: requests,
             badgeLabel: pick(lang, 'waiting for you', 'รอคุณตัดสินใจ')
           },
+          { value: 'chat', label: pick(lang, 'Chat', 'แชท'), icon: 'chat', badge: unread, badgeLabel: pick(lang, 'new messages', 'ข้อความใหม่') },
           { value: 'log', label: pick(lang, 'Log', 'บันทึก'), icon: 'list' }
         ]}
       />

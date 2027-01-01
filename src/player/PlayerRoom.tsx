@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
-import { GhostChat, LobbyChat } from '../components/Chat';
+import { ChatButton, ChatPanel } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
@@ -187,9 +187,7 @@ export function PlayerRoom({
         </div>
       ) : view.game ? (
         <Results view={view} lang={lang} hold={Boolean(death.current)} auth={auth}>
-          <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
-          {/* Now that everyone can talk, this one is only there to read back. */}
-          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} />
+          <ChatPanel chat={view.chat} lang={lang} youId={view.you.id} send={send} />
         </Results>
       ) : view.phase === 'LOBBY' ? (
         <Lobby view={view} lang={lang} auth={auth} send={send} />
@@ -205,6 +203,7 @@ export function PlayerRoom({
             onClose={roleSheet.close}
           />
           <GamePanels view={view} lang={lang} send={send} onOpenRole={() => roleSheet.show('card')} />
+          <ChatButton room={code} chat={view.chat} lang={lang} youId={view.you.id} send={send} />
         </>
       )}
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />
@@ -264,7 +263,6 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
           {roster}
         </>
       )}
-      <GhostChat chat={view.ghostChat} lang={lang} youId={you.id} send={send} />
       {phase === 'DEALING' && <DealingPanel ready={you.ready} lang={lang} onOpenRole={onOpenRole} />}
       {phase === 'NIGHT' && <NightPanel key={`night-${round}`} view={view} lang={lang} send={send} />}
       {phase === 'DAWN_REVIEW' && <DawnPanel key={`dawn-${round}`} view={view} lang={lang} />}
