@@ -830,6 +830,26 @@
   gap: 2px;
 }
 
+.vote-meter {
+  display: flex;
+  gap: 4px;
+  max-width: 220px;
+  margin-top: 6px;
+}
+
+.vote-meter > span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
+  transition: background-color 260ms var(--ease);
+}
+
+.vote-meter > span[data-on] {
+  background: var(--accent);
+  animation: check-pop 360ms var(--ease-pop);
+}
+
 .count-pop {
   display: inline-block;
   animation: count-pop 300ms var(--ease-pop);
