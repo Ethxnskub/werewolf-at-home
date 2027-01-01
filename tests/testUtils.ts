@@ -43,7 +43,6 @@ export function customGame(
     player.ready = false;
   });
   state.cultMembers = state.players.filter((player) => player.role === 'cult_leader').map((player) => player.id);
-  state.extraWinners = [];
   state.alphaConvertAvailable = false;
   state.packVictimsNextNight = 1;
   state.packBlockedNextNight = false;

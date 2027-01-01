@@ -17,7 +17,7 @@ import {
   submitNightAction,
   tickGame,
 } from '../server/game/engine';
-import type { GameState } from '../server/game/types';
+import type { GamePlayer, GameState } from '../server/game/types';
 import { winningPlayerIds } from '../server/game/win';
 import { buildPlayerView } from '../server/views/player';
 import type { RoomRecord } from '../server/store';
@@ -170,15 +170,54 @@ describe('what each role is promised', () => {
     expect(winningPlayerIds(state)).toEqual([tanner.id]);
   });
 
-  it('a Tanner who dies in another way wins too, when the game is over', () => {
-    const state = day(['tanner', 'werewolf', V, V, V]);
-    const tanner = rolePlayer(state, 'tanner');
-    overrideKill(state, tanner.id);
-    expect(state.phase).toBe('DAY');
+  it('a Tanner who dies in any other way loses', () => {
+    const ways: Record<string, (state: GameState, tanner: GamePlayer) => void> = {
+      'by the moderator': (state, tanner) => void overrideKill(state, tanner.id),
+      'by the Hunter': (state, tanner) => {
+        overrideKill(state, rolePlayer(state, 'hunter').id);
+        expect(hunterShoot(state, rolePlayer(state, 'hunter').id, tanner.id).ok).toBe(true);
+      },
+      // Their lover was voted out, and not they.
+      'of a broken heart': (state, tanner) => {
+        const lover = rolePlayer(state, 'seer');
+        state.lovers = [tanner.id, lover.id];
+        accuse(state, lover.id);
+        voteOut(state);
+      },
+    };
+    for (const [way, kill] of Object.entries(ways)) {
+      const state = day(['tanner', 'hunter', 'seer', 'werewolf', V, V, V, V]);
+      const tanner = rolePlayer(state, 'tanner');
+      kill(state, tanner);
+      expect(tanner.alive, way).toBe(false);
+      expect(state.phase, way).not.toBe('ENDED');
+      overrideKill(state, rolePlayer(state, 'werewolf').id);
+      expect(state, way).toMatchObject({ phase: 'ENDED', winner: 'village', winners: ['village'] });
+      expect(winningPlayerIds(state), way).not.toContain(tanner.id);
+    }
+  });
+
+  it('a Tanner the pack kills loses, and a game from before this rule ends by it as well', () => {
+    const state = customGame(['tanner', 'werewolf', V, V, V, V], { start: 'night2' });
+    act(state, 'werewolf', { targetId: rolePlayer(state, 'tanner').id }, 'pack');
+    expect(dawn(state)).toEqual([rolePlayer(state, 'tanner').id]);
+    // What such a game still has saved.
+    Object.assign(state, { extraWinners: ['tanner'] });
     accuse(state, rolePlayer(state, 'werewolf').id);
     voteOut(state);
-    expect(state).toMatchObject({ phase: 'ENDED', winner: 'village' });
-    expect(winningPlayerIds(state)).toContain(tanner.id);
+    expect(state).toMatchObject({ phase: 'ENDED', winner: 'village', winners: ['village'] });
+    expect(winningPlayerIds(state)).not.toContain(rolePlayer(state, 'tanner').id);
+  });
+
+  it('only the Tanner who was voted out wins, and not a Doppelganger who has just become one', () => {
+    const state = day(['tanner', 'doppelganger', 'werewolf', V, V, V]);
+    const [tanner, double] = [rolePlayer(state, 'tanner'), rolePlayer(state, 'doppelganger')];
+    double.flags.doppelTarget = tanner.id;
+    accuse(state, tanner.id);
+    voteOut(state);
+    expect(double.role).toBe('tanner');
+    expect(state.winner).toBe('tanner');
+    expect(winningPlayerIds(state)).toEqual([tanner.id]);
   });
 
   it('a Tanner whose place the Martyr takes has to go on', () => {

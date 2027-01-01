@@ -68,8 +68,6 @@ export function overrideRevive(state: GameState, playerId: string): Outcome {
   player.alive = true;
   player.flags.diedRound = undefined;
   player.flags.diedBy = undefined;
-  // Dying was how they won.
-  if (player.role === 'tanner') state.extraWinners = state.extraWinners.filter((winner) => winner !== 'tanner');
   addLog(state, 'moderator.revive', { playerId });
   dropShotOf(state, playerId);
   settle(state);

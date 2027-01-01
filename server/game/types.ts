@@ -228,7 +228,6 @@ export interface GameState {
   packVictimsNextNight: number;
   packBlockedNextNight: boolean;
   alphaConvertAvailable: boolean;
-  extraWinners: string[];
   winner: string | null;
   winners: string[];
   endedReason: string | null;

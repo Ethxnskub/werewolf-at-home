@@ -147,7 +147,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | P.I. | Village | Once | Learn whether a player or either living neighbour is a Werewolf or Vampire. |
 | Tough Guy | Village | No night action | A pack attack kills you one night later. |
 | Diseased | Village | On death | If the pack kills you, they cannot kill the next night. |
-| Spellcaster | Village | Later nights | Silence one player for the next day. You may choose yourself, but never the same player twice. |
+| Spellcaster | Village | Later nights | Silence one player for the next day. They cannot talk, write or nominate, but they can second and vote. You may choose yourself, but never the same player twice. |
 | Old Hag | Village | Later nights | Send one player away for a day. You may choose yourself. |
 | Troublemaker | Village | Once | Cause two eliminations the next day. |
 | Martyr | Village | Special | Once, at a vote-out, you may die in place of the chosen player. |
@@ -164,7 +164,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Minion | Werewolves | Night 1 | You see the pack. The pack does not see you. |
 | Sorcerer | Werewolves | Later nights | Learn whether a player is the Seer or Mystic Seer. |
 | Cursed | Village | Special | You stay with the village until attacked, then join the attackers instead of dying. |
-| Tanner | Solo | No night action | You win by dying. If the village votes you out, the game ends at once. |
+| Tanner | Solo | No night action | You win only if the village votes you out, which ends the game at once. Die in any other way and you lose. |
 | Hoodlum | Solo | Night 1 | Pick two players. You win if both are dead and you are alive at the end. |
 | Cult Leader | Solo | Later nights | Add one player to the cult each night. Win when every living player is in it. |
 | Vampire | Vampires | Later nights | With other Vampires, mark a victim. Pack attacks cannot kill Vampires. |
@@ -255,4 +255,5 @@ The wolves are real, and both recordings are in the public domain. At nightfall 
 - **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
 - **Whole games at random:** `tests/playthrough.test.ts` plays four games for every role and checks after each move that the game can go on, nobody reads a role they should not, and the right players win. After changing a rule, play more: `GAMES=50 npx vitest run tests/playthrough.test.ts`.
 - **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
+- **Voice chat:** `LIVEKIT_SERVER=/path/to/livekit-server npx playwright test voice` lets two browsers talk through LiveKit's own [server](https://docs.livekit.io/home/self-hosting/local/). It is skipped without that program, so run it after changing anything in `src/voice` or `server/voice.ts`, or updating LiveKit.
 - **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server with the same `MODERATOR_PASSWORD`, saving screenshots and a JSON timeline.
