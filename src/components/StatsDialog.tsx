@@ -5,8 +5,10 @@ import { awardTitle } from './Awards';
 import { Modal } from './Modal';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Icon } from './ui';
-import { PlayerName } from './PlayerName';
 import { useAccount } from '../account/account';
+
+/** Scores belong to accounts, so here it is the username alone. Games from before accounts only have nicknames. */
+const accountName = ({ name, username }: { name: string; username?: string | null }) => username || name;
 
 function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
   const { account } = useAccount();
@@ -17,7 +19,7 @@ function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
           <span className="seat">{index + 1}</span>
           <span className="stats-copy">
             <strong>
-              <PlayerName {...person} />
+              {accountName(person)}
               {account && person.username === account.username && <span className="pill stats-you">{pick(lang, 'You', 'คุณ')}</span>}
             </strong>
             <span className="small muted">
@@ -39,6 +41,7 @@ function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
 
 function PastGameItem({ game, lang, onDelete }: { game: PastGame; lang: Language; onDelete?: () => void }) {
   const [asking, setAsking] = useState(false);
+  const nameOf = (nickname: string) => accountName(game.players.find(({ name }) => name === nickname) ?? { name: nickname });
   const date = new Date(game.endedAt).toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', {
     day: 'numeric',
     month: 'short',
@@ -60,7 +63,7 @@ function PastGameItem({ game, lang, onDelete }: { game: PastGame; lang: Language
         <ul className="past-game-players">
           {game.players.map((player) => (
             <li key={player.name}>
-              <span><PlayerName {...player} /></span>
+              <span>{accountName(player)}</span>
               <span className="muted">{roleLabel(player.roleKey, lang)}</span>
               {player.won && <span className="pill pill-ok">{pick(lang, 'Won', 'ชนะ')}</span>}
             </li>
@@ -68,7 +71,7 @@ function PastGameItem({ game, lang, onDelete }: { game: PastGame; lang: Language
         </ul>
         {game.awards.length > 0 && (
           <p className="small muted">
-            {game.awards.map((award) => `${awardTitle(award.key, lang)}: ${award.names.join(', ')}`).join(' · ')}
+            {game.awards.map((award) => `${awardTitle(award.key, lang)}: ${award.names.map(nameOf).join(', ')}`).join(' · ')}
           </p>
         )}
         {onDelete && (
