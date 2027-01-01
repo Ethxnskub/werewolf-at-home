@@ -15,6 +15,7 @@ import type { GamePlayer, GameState, Phase } from '../game/types.js';
 import {
   canSpeakToday,
   canVoteToday,
+  voterCount,
   currentStep,
   isBanished,
   isPackMember,
@@ -26,8 +27,17 @@ import {
 import { endDayTally } from '../game/engine.js';
 import { gameAwards } from '../game/awards.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
-import { buildDawnSummary, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
+import { buildDawnSummary, buildDayDeaths, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 import { voteWeightFor } from './moderator.js';
+import { ghostChatAccess } from '../ghostChat.js';
+
+/**
+ * Players who are out follow the rest of the game like the moderator does. Not yet
+ * for the Ghost, who still writes to the living, or for a Hunter about to shoot.
+ */
+function knowsAllRoles(state: GameState, self: GamePlayer): boolean {
+  return ghostChatAccess(state, self.id) === 'open';
+}
 
 function selfDisplayRole(player: GamePlayer, phase: Phase): string | null {
   if (phase === 'LOBBY') return null;
@@ -171,7 +181,7 @@ function buildPlayerDay(state: GameState, self: GamePlayer, now: number): Player
     state.phase === 'VOTING' && nomination?.status === 'voting';
   const canVoteLive = votingOpen && canVote && self.role !== 'idiot';
   const canVoteDie = votingOpen && canVote && self.role !== 'pacifist';
-  const eligibleCount = seatOrder(state).filter((player) => canVoteToday(state, player)).length;
+  const eligibleCount = voterCount(state);
   let nominationView: PlayerNominationView | null = null;
   if (nomination) {
     const nominee = playerMap.get(nomination.nomineeId);
@@ -320,6 +330,7 @@ export function buildLobbyPlayerView(
     day: null,
     pendingHunterShot: null,
     voteOut: null,
+    dayDeaths: [],
     game: null,
     message: null,
   };
@@ -335,7 +346,8 @@ export function buildPlayerView(
   const self = state.players.find((player) => player.id === playerId);
   if (!self) return null;
   const recordMap = new Map(records.map((record) => [record.id, record]));
-  const displayKey = selfDisplayRole(self, state.phase);
+  const seesAllRoles = knowsAllRoles(state, self);
+  const displayKey = seesAllRoles ? self.role : selfDisplayRole(self, state.phase);
   const def = displayKey ? roleDefinition(displayKey) : undefined;
   const revealOnDeath = state.settings.revealOnDeath;
   const players: PlayerListEntryView[] = seatOrder(state).map((player) => {
@@ -348,11 +360,9 @@ export function buildPlayerView(
       avatar: record?.avatar ?? null,
       alive: player.alive,
     };
-    const publicReveal =
-      state.phase === 'ENDED' || (revealOnDeath && !player.alive);
-    if (publicReveal) {
+    if (seesAllRoles || state.phase === 'ENDED' || (revealOnDeath && !player.alive)) {
       let roleKey = player.role;
-      if (player.role === 'drunk' && !player.flags.drunkRevealed) roleKey = 'villager';
+      if (!seesAllRoles && player.role === 'drunk' && !player.flags.drunkRevealed) roleKey = 'villager';
       const names = roleDisplay(roleKey);
       entry.roleKey = roleKey;
       entry.roleNameEn = names.en;
@@ -391,7 +401,8 @@ export function buildPlayerView(
     nightResult: buildNightResult(state, self),
     day: buildPlayerDay(state, self, now),
     pendingHunterShot: buildPendingHunterShot(state, self),
-    voteOut: buildVoteOut(state, false),
+    voteOut: buildVoteOut(state, seesAllRoles),
+    dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),
     message: null,
   };

@@ -7,6 +7,7 @@ import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
 import { StatsButton } from '../components/StatsDialog';
+import { TalkRing } from '../voice/speaking';
 import { TimerSettings } from './TimerSettings';
 import { NextGamePanel } from './NextGamePanel';
 import { ReconnectRequests } from './ReconnectRequests';
@@ -77,6 +78,7 @@ export function EndPanel({
           <ul className="list player-list">
             {players.map((p) => (
               <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
+                <TalkRing id={p.id} />
                 <Seat player={p} />
                 <span className="grow name" title={p.name}>{p.name}</span>
                 <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>

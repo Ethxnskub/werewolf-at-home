@@ -1,5 +1,5 @@
 import { ROLE_DEFINITIONS, roleDefinition } from '../../shared/roles.js';
-import type { GamePlayer, GameState, NightStep } from './types.js';
+import type { DayDeath, GamePlayer, GameState, NightStep } from './types.js';
 
 export const PACK_ROLES = new Set([
   'werewolf',
@@ -65,6 +65,12 @@ export function isSilenced(state: GameState, player: GamePlayer): boolean {
 
 export function canVoteToday(state: GameState, player: GamePlayer): boolean {
   return player.alive && !isBanished(state, player);
+}
+
+/** Whoever was just voted out is not alive any more, but did vote. */
+export function voterCount(state: GameState): number {
+  const able = state.players.filter((player) => canVoteToday(state, player)).length;
+  return Math.max(able, Object.keys(state.day?.nomination?.votes ?? {}).length);
 }
 
 export function canSpeakToday(state: GameState, player: GamePlayer): boolean {
@@ -133,6 +139,19 @@ export function availableRolesForDrunk(state: GameState): string[] {
   );
   if (candidates.length === 0) return ['villager'];
   return candidates.map((role) => role.key);
+}
+
+/** Announces a death in daylight to everyone. The first of `deaths` is the one it was about. */
+export function announceDayDeath(
+  state: GameState,
+  deaths: string[],
+  cause: DayDeath['cause'] = 'other',
+  byId: string | null = null,
+): void {
+  const [playerId, ...alsoDied] = deaths;
+  if (!playerId) return;
+  const announced = { id: crypto.randomUUID(), at: Date.now(), round: state.round, cause, playerId, byId, alsoDied };
+  state.dayDeaths = [...(state.dayDeaths ?? []), announced].slice(-8);
 }
 
 export function addLog(state: GameState, type: string, detail: Record<string, unknown>): void {

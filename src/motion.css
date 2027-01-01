@@ -710,50 +710,6 @@ body.veil-open #root *::after {
 
 /* ---------- Voice, votes and checklists ---------- */
 
-.voice-dock {
-  transition: border-color 200ms var(--ease);
-}
-
-.voice-talking {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  animation: row-in 200ms var(--ease) backwards;
-}
-
-.voice-bars {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 14px;
-}
-
-.voice-bars i {
-  width: 3px;
-  height: 100%;
-  border-radius: 2px;
-  background: currentColor;
-  animation: voice-bar 900ms ease-in-out infinite;
-}
-
-.voice-bars i:nth-child(2) {
-  animation-delay: -300ms;
-}
-
-.voice-bars i:nth-child(3) {
-  animation-delay: -600ms;
-}
-
-@keyframes voice-bar {
-  0%,
-  100% {
-    transform: scaleY(0.3);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
 .voice-person {
   animation: pop-in 280ms var(--ease) backwards;
   transition: border-color 160ms var(--ease);

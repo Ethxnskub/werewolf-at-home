@@ -36,7 +36,7 @@ const FIRST_NIGHT: OrderEntry[] = [
   { roleKey: 'minion', kind: 'minion', identifyFirstNight: true },
   { roleKey: 'vampire', kind: 'vampire', group: true, identifyFirstNight: true },
   { roleKey: 'mason', kind: 'mason', group: true, identifyFirstNight: true },
-  { roleKey: 'priest', kind: 'priest', onceFlag: 'priestUsed' },
+  { roleKey: 'priest', kind: 'priest', onceFlag: 'priestUsed', allowSelf: true },
   { roleKey: 'seer', kind: 'seer' },
   { roleKey: 'mystic_seer', kind: 'mystic_seer' },
   { roleKey: 'aura_seer', kind: 'aura_seer' },
@@ -44,8 +44,8 @@ const FIRST_NIGHT: OrderEntry[] = [
   { roleKey: 'sorcerer', kind: 'sorcerer' },
   { roleKey: 'pi', kind: 'pi', onceFlag: 'piUsed' },
   { roleKey: 'hoodlum', kind: 'hoodlum', pickCount: 2 },
-  { roleKey: 'spellcaster', kind: 'spellcaster' },
-  { roleKey: 'old_hag', kind: 'old_hag' },
+  { roleKey: 'spellcaster', kind: 'spellcaster', allowSelf: true },
+  { roleKey: 'old_hag', kind: 'old_hag', allowSelf: true },
   { roleKey: 'cult_leader', kind: 'cult_leader' },
   { roleKey: 'troublemaker', kind: 'troublemaker', onceFlag: 'troublemakerUsed', optional: true },
   { roleKey: 'ghost', kind: 'ghost', identifyFirstNight: true, optional: true },
@@ -53,8 +53,8 @@ const FIRST_NIGHT: OrderEntry[] = [
 
 const LATER_NIGHTS: OrderEntry[] = [
   { roleKey: 'drunk', kind: 'drunk' },
-  { roleKey: 'priest', kind: 'priest', onceFlag: 'priestUsed' },
-  { roleKey: 'bodyguard', kind: 'bodyguard', laterOnly: true },
+  { roleKey: 'priest', kind: 'priest', onceFlag: 'priestUsed', allowSelf: true },
+  { roleKey: 'bodyguard', kind: 'bodyguard', laterOnly: true, allowSelf: true },
   { roleKey: 'pack', kind: 'pack', group: true },
   { roleKey: 'vampire', kind: 'vampire', group: true },
   { roleKey: 'witch', kind: 'witch', optional: true },
@@ -66,8 +66,8 @@ const LATER_NIGHTS: OrderEntry[] = [
   { roleKey: 'aura_seer', kind: 'aura_seer' },
   { roleKey: 'mentalist', kind: 'mentalist', pickCount: 2 },
   { roleKey: 'sorcerer', kind: 'sorcerer' },
-  { roleKey: 'spellcaster', kind: 'spellcaster' },
-  { roleKey: 'old_hag', kind: 'old_hag' },
+  { roleKey: 'spellcaster', kind: 'spellcaster', allowSelf: true },
+  { roleKey: 'old_hag', kind: 'old_hag', allowSelf: true },
   { roleKey: 'cult_leader', kind: 'cult_leader' },
   { roleKey: 'troublemaker', kind: 'troublemaker', onceFlag: 'troublemakerUsed', optional: true },
   { roleKey: 'ghost', kind: 'ghost', optional: true },
@@ -94,14 +94,12 @@ function legalTargets(state: GameState, entry: OrderEntry, actors: GamePlayer[])
   }
   if (entry.kind === 'bodyguard') {
     const actor = actors[0];
-    return alive
-      .filter((player) => player.id !== actor.id && player.id !== actor.flags.bodyguardLastTarget)
-      .map((player) => player.id);
+    return alive.filter((player) => player.id !== actor.flags.bodyguardLastTarget).map((player) => player.id);
   }
   if (entry.kind === 'spellcaster') {
     const actor = actors[0];
     const used = new Set(actor.flags.spellcasterUsedOn ?? []);
-    return alive.filter((player) => player.id !== actor.id && !used.has(player.id)).map((player) => player.id);
+    return alive.filter((player) => !used.has(player.id)).map((player) => player.id);
   }
   if (entry.kind === 'cult_leader') {
     return alive
@@ -111,13 +109,10 @@ function legalTargets(state: GameState, entry: OrderEntry, actors: GamePlayer[])
   if (entry.kind === 'hoodlum') {
     return alive.filter((player) => !actorIds.has(player.id)).map((player) => player.id);
   }
-  if (entry.kind === 'cupid') {
-    return alive.map((player) => player.id);
-  }
   if (entry.kind === 'ghost' || entry.kind === 'drunk' || entry.kind === 'minion' || entry.kind === 'mason') {
     return [];
   }
-  return alive.filter((player) => !actorIds.has(player.id)).map((player) => player.id);
+  return alive.filter((player) => entry.allowSelf || !actorIds.has(player.id)).map((player) => player.id);
 }
 
 function scriptFor(entry: OrderEntry, state: GameState, env: { packBlocked: boolean; packDouble: boolean }): { en: string; th: string } {

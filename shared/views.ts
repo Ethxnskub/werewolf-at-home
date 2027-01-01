@@ -250,6 +250,7 @@ export interface ModeratorView {
   spectators: Array<{ id: string; name: string; connected: boolean; access: RoleAccess }>;
   awards: AwardView[];
   voteOut: VoteOutView | null;
+  dayDeaths: DayDeathView[];
 }
 
 export interface PlayerSelfView {
@@ -304,6 +305,7 @@ export type RoleAccess = 'pending' | 'approved' | 'denied';
 
 export interface VoteOutView {
   id: string;
+  at: number;
   round: number;
   /** Carries a role only when the viewer may know it. */
   player: DawnPlayerView;
@@ -311,6 +313,18 @@ export interface VoteOutView {
   alsoDied: DawnPlayerView[];
   live: number;
   die: number;
+}
+
+/** Someone who died in daylight without a vote, such as the Hunter's target. */
+export interface DayDeathView {
+  id: string;
+  at: number;
+  round: number;
+  cause: 'hunter' | 'other';
+  /** Carries a role only when the viewer may know it. */
+  player: DawnPlayerView;
+  byName: string | null;
+  alsoDied: DawnPlayerView[];
 }
 
 export interface DawnSummaryView {
@@ -448,6 +462,7 @@ export interface PlayerView {
   day: PlayerDayView | null;
   pendingHunterShot: PlayerPendingHunterView | null;
   voteOut: VoteOutView | null;
+  dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;
   message: string | null;
 }
@@ -487,6 +502,7 @@ export interface SpectatorView {
     doubleElimination: boolean;
   } | null;
   voteOut: VoteOutView | null;
+  dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;
 }
 

@@ -36,6 +36,8 @@ On a laptop, the moderator can press **N** to move the night on and **P** to pau
 
 A game seats 5 to 20 players. Room options include **Reveal role on death** and the **Amulet of Protection**, a one-time night-kill shield that a villager can pass on at night.
 
+Anyone who dies during the day, by vote, by the Hunter's shot or in any other way, is announced on every screen with their role card. If **Reveal role on death** is off, players see only the name. Players who are out then see everyone's role, like an approved spectator. Two wait: a Hunter until the shot is taken, and the Ghost until the game ends, because they still write to the living.
+
 ## Three screens, one story
 
 | Screen | Path | Who uses it |
@@ -100,7 +102,7 @@ LiveKit enforces the talking rules, so a player cannot unmute themselves:
 | Dealing and day | Living players, except those silenced or sent away |
 | Night and dawn | Only the moderator |
 
-Dead players and spectators can listen. The rules live in `voiceSilence` in `server/voice.ts`.
+A green border flashes around whoever is talking. Dead players and spectators can listen. The rules live in `voiceSilence` in `server/voice.ts`.
 
 ## Roles
 
@@ -112,7 +114,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Seer | Village | Later nights | Each night, learn whether one player is a Werewolf. |
 | Apprentice Seer | Village | Special | You become the Seer when the Seer dies. |
 | Aura Seer | Village | Later nights | Learn whether a player is something other than a plain Villager or Werewolf. |
-| Bodyguard | Village | Later nights | Block one night death. You cannot protect yourself or the same player twice in a row. |
+| Bodyguard | Village | Later nights | Block one night death. You may protect yourself, but never the same player twice in a row. |
 | Witch | Village | Later nights | One heal and one kill for the whole game. You see the pack's target. |
 | Magician | Village | Later nights | Your own one-use heal and one-use kill. |
 | Hunter | Village | On death | When you die, you may shoot one player. |
@@ -121,12 +123,12 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Lycan | Village | No night action | The Seer reads you as a Werewolf. |
 | Cupid | Village | Night 1 | Link two lovers. If one dies, both die. |
 | Mason | Village | Night 1 | Masons see each other on the first night. |
-| Priest | Village | Once | Block the next death of one other player. |
+| Priest | Village | Once | Block the next death of one player. You may choose yourself. |
 | P.I. | Village | Once | Learn whether a player or either living neighbour is a Werewolf or Vampire. |
 | Tough Guy | Village | No night action | A pack attack kills you one night later. |
 | Diseased | Village | On death | If the pack kills you, they cannot kill the next night. |
-| Spellcaster | Village | Later nights | Silence one player for the next day. Never the same player twice. |
-| Old Hag | Village | Later nights | Send one other player away for a day. |
+| Spellcaster | Village | Later nights | Silence one player for the next day. You may choose yourself, but never the same player twice. |
+| Old Hag | Village | Later nights | Send one player away for a day. You may choose yourself. |
 | Troublemaker | Village | Once | Cause two eliminations the next day. |
 | Martyr | Village | Special | Once, at a vote-out, you may die in place of the chosen player. |
 | Old Man | Village | Special | You die on the night after the number of living Werewolves plus one. |

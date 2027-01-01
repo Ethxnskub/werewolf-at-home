@@ -3,6 +3,7 @@ import { timerMs } from '../../shared/timers.js';
 import type { GamePlayer, GameState, VoteResult } from './types.js';
 import {
   addLog,
+  announceDayDeath,
   canSpeakToday,
   canVoteToday,
   isBanished,
@@ -94,7 +95,7 @@ export function secondNomination(state: GameState, actorId: string): { ok: boole
     const byIds = state.pendingVampireKill.byIds;
     state.pendingVampireKill = null;
     if (target?.alive) {
-      applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds });
+      announceDayDeath(state, applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds }).deaths);
       addLog(state, 'vampire.kill', { targetId: target.id });
       if (checkWinAndEnd(state)) return { ok: true };
       if (!state.pendingHunterShot) {
@@ -153,6 +154,7 @@ function recordVoteOut(
 ): void {
   state.lastVoteOut = {
     id: randomUUID(),
+    at: Date.now(),
     round: state.round,
     playerId,
     savedId,
@@ -259,6 +261,7 @@ export function endDay(state: GameState): void {
     state.pendingVampireKill = null;
     if (target?.alive) {
       const outcome = applyDeaths(state, [target.id], { source: 'vampire', byDay: false, byIds });
+      announceDayDeath(state, outcome.deaths);
       addLog(state, 'vampire.kill', { targetId: target.id });
       if (outcome.pendingHunter) {
         state.phase = 'DAWN_REVIEW';

@@ -17,7 +17,8 @@ import { EventLog } from './EventLog';
 import { ReconnectRequests } from './ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from './RoleSeenPanel';
 import { SpectatorsPanel, spectatorsWaiting } from './SpectatorsPanel';
-import { VoteOutSummary } from './VoteOutSummary';
+import { DeathSummaries } from './DeathSummaries';
+import { TalkRing } from '../voice/speaking';
 
 export function ConsolePanel({
   view,
@@ -231,7 +232,7 @@ export function ConsolePanel({
             </section>
           )}
 
-          {view.voteOut && <VoteOutSummary voteOut={view.voteOut} lang={lang} />}
+          <DeathSummaries view={view} lang={lang} />
 
           {inNight && night && (
             <section className="panel">
@@ -450,6 +451,7 @@ export function ConsolePanel({
             <ul className="list player-list">
               {players.map((p) => (
                 <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
+                  <TalkRing id={p.id} />
                   <Seat player={p} />
                   <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
                   <span className="grow name" title={p.name}>

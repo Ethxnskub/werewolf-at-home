@@ -1,11 +1,12 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { PlayerListEntryView, RoleAccess, SpectatorView } from '../../shared/views.js';
-import { canVoteToday, seatOrder } from '../game/helpers.js';
+import { voterCount, seatOrder } from '../game/helpers.js';
 import { endDayTally } from '../game/engine.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
   buildDawnSummary,
+  buildDayDeaths,
   buildVoteOut,
   remainingForDay,
   publicPlayer,
@@ -89,7 +90,7 @@ export function buildSpectatorView(
                 live: Object.values(day.nomination.votes).filter((choice) => choice === 'live').length,
                 die: Object.values(day.nomination.votes).filter((choice) => choice === 'die').length,
                 totalVotes: Object.keys(day.nomination.votes).length,
-                eligibleCount: state.players.filter((player) => canVoteToday(state, player)).length,
+                eligibleCount: voterCount(state),
                 result: day.nomination.result ?? null,
               }
             : null,
@@ -99,6 +100,7 @@ export function buildSpectatorView(
         }
       : null,
     voteOut: buildVoteOut(state, seesAllRoles),
+    dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),
   };
 }

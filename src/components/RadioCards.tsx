@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { TalkRing } from '../voice/speaking';
 import { Icon } from './ui';
 
 // Ported from 21st.dev "Radio Card" by @mahmoudilyan (MIT).
@@ -74,6 +75,7 @@ export function RadioCards({
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
+            <TalkRing id={option.id} />
             {option.icon != null && (
               <span className="nw-radio-icon" aria-hidden="true">
                 {option.icon}

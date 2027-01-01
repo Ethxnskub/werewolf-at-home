@@ -175,6 +175,8 @@ export interface VoteResult {
 /** The latest player removed by a vote, kept after the day ends so everyone can be told. */
 export interface VoteOut {
   id: string;
+  /** Missing in games saved before there were other announcements to order it against. */
+  at?: number;
   round: number;
   playerId: string;
   /** Set when a Martyr died in place of this nominee. */
@@ -182,6 +184,18 @@ export interface VoteOut {
   alsoDied: string[];
   live: number;
   die: number;
+}
+
+/** Someone who died in daylight without a vote, so the village has to be told. */
+export interface DayDeath {
+  id: string;
+  at: number;
+  round: number;
+  cause: 'hunter' | 'other';
+  playerId: string;
+  /** Who did it, when the village may know. */
+  byId: string | null;
+  alsoDied: string[];
 }
 
 export interface DayState {
@@ -230,6 +244,7 @@ export interface GameState {
   amulet: AmuletState | null;
   pendingVampireKill: { targetId: string; round: number; byIds?: string[] } | null;
   lastVoteOut?: VoteOut | null;
+  dayDeaths?: DayDeath[];
   packVictimsNextNight: number;
   packBlockedNextNight: boolean;
   alphaConvertAvailable: boolean;

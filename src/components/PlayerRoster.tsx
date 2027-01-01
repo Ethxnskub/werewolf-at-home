@@ -4,6 +4,7 @@ import { pick } from '../i18n';
 import { Avatar } from './Avatar';
 import { FilterChips } from './FilterChips';
 import { Icon } from './ui';
+import { TalkRing } from '../voice/speaking';
 
 // Ported from 21st.dev "Agent Roster" by @vamsiy78 (MIT).
 // Status-count filters over a card grid; cards keep the host's seat controls
@@ -117,6 +118,7 @@ export function PlayerRoster({
                 }}
               >
                 <article className="nw-roster-card" data-status={player.status} data-dragging={isDragging || undefined}>
+                  <TalkRing id={player.id} />
                   <div className="nw-roster-head">
                     <Avatar className="nw-roster-avatar" name={player.name} avatar={player.avatar} />
                     <span className="nw-roster-ident">

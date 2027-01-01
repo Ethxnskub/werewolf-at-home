@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { clearSpeakers, reportSpeakers } from './speaking';
 import { openVoice, requestVoiceTicket, type SocketAuth, type VoiceView } from '../api';
 
 export type VoiceStatus = 'idle' | 'connecting' | 'connected' | 'failed';
 
+/** Someone connected to voice chat. Who is talking right now is in `speaking.tsx`. */
 export interface VoicePerson {
   id: string;
   name: string;
-  speaking: boolean;
 }
 
 export interface VoiceControls {
@@ -62,6 +63,7 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     audioRef.current = null;
     setHeard(false);
     setPeople([]);
+    clearSpeakers();
     setStatus('idle');
   }, []);
 
@@ -109,15 +111,16 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     audioRef.current = sink;
 
     const refresh = () => {
-      const talking = new Set(room.activeSpeakers.map((speaker) => speaker.identity));
-      setPeople(
-        [room.localParticipant, ...room.remoteParticipants.values()].map((person) => ({
-          id: person.identity,
-          name: person.name ?? '',
-          // LiveKit does not report the end of speech when a microphone closes mid-sentence.
-          speaking: talking.has(person.identity) && person.audioTrackPublications.size > 0
-        }))
+      const here = [room.localParticipant, ...room.remoteParticipants.values()];
+      // LiveKit does not report the end of speech when a microphone closes mid-sentence.
+      reportSpeakers(
+        new Set(room.activeSpeakers.filter((speaker) => speaker.audioTrackPublications.size > 0).map((speaker) => speaker.identity))
       );
+      setPeople((before) => {
+        const next = here.map((person) => ({ id: person.identity, name: person.name ?? '' }));
+        const same = next.length === before.length && next.every((person, i) => person.id === before[i]!.id && person.name === before[i]!.name);
+        return same ? before : next;
+      });
     };
     room
       .on(RoomEvent.TrackSubscribed, (track) => {

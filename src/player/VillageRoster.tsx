@@ -1,19 +1,34 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { roleDefinition } from '../../shared/roles';
+import type { DawnSummaryView, PlayerListEntryView } from '../../shared/views';
 import type { Language, PlayerView } from '../api';
 import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
+import { TalkRing } from '../voice/speaking';
 
-/** Who is still in the game, with the roles the village already knows. */
-export function VillageRoster({ view, lang }: { view: PlayerView; lang: Language }) {
+/** Everyone in the village, with the roles this person may know. */
+export function VillageRoster({
+  players: seated,
+  phase,
+  dawn,
+  youId,
+  lang,
+  children
+}: {
+  players: PlayerListEntryView[];
+  phase: PlayerView['phase'];
+  dawn?: DawnSummaryView | null;
+  youId?: string;
+  lang: Language;
+  children?: ReactNode;
+}) {
   const players = useMemo(() => {
     // At dawn the deaths are announced before the moderator confirms them.
-    const fallen = new Map(
-      view.phase === 'DAWN_REVIEW' ? (view.dawn?.deaths ?? []).map((death) => [death.id, death] as const) : []
-    );
-    return view.players
+    const fallen = new Map(phase === 'DAWN_REVIEW' ? (dawn?.deaths ?? []).map((death) => [death.id, death] as const) : []);
+    return seated
       .map((player) => (fallen.has(player.id) ? { ...player, ...fallen.get(player.id), alive: false } : player))
       .sort((a, b) => a.seatNo - b.seatNo);
-  }, [view.players, view.phase, view.dawn]);
+  }, [seated, phase, dawn]);
   const alive = players.filter((player) => player.alive).length;
   return (
     <section className="pl-card village-roster" aria-label={pick(lang, 'Players in the village', 'ผู้เล่นในหมู่บ้าน')}>
@@ -23,20 +38,23 @@ export function VillageRoster({ view, lang }: { view: PlayerView; lang: Language
           {pick(lang, `${alive} of ${players.length} alive`, `มีชีวิต ${alive} จาก ${players.length}`)}
         </span>
       </div>
+      {children}
       <ul className="seat-grid">
         {players.map((player) => {
-          const role = player.alive ? null : lang === 'th' ? player.roleNameTh ?? player.roleNameEn : player.roleNameEn;
-          const you = player.id === view.you.id;
+          const role = lang === 'th' ? player.roleNameTh ?? player.roleNameEn : player.roleNameEn;
+          const you = player.id === youId;
           return (
             <li key={player.id} className="seat-tile" data-you={you || undefined} data-dead={!player.alive || undefined}>
+              <TalkRing id={player.id} />
               <Seat player={player} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{player.name}</span>
-                {you && player.alive && <span className="seat-tile-note seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}
-                {!player.alive && (
-                  <span className="seat-tile-note">
-                    {you && `${pick(lang, 'You', 'คุณ')} · `}
-                    {role ?? pick(lang, 'Dead', 'เสียชีวิต')}
+                {(you || role || !player.alive) && (
+                  <span className="seat-tile-note" data-team={role ? roleDefinition(player.roleKey ?? '')?.team : undefined}>
+                    {you && <span className="seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}
+                    {you && (role || !player.alive) && ' · '}
+                    {role ?? (!player.alive && pick(lang, 'Dead', 'เสียชีวิต'))}
+                    {role && !player.alive && <span className="sr-only"> · {pick(lang, 'Dead', 'เสียชีวิต')}</span>}
                   </span>
                 )}
               </span>

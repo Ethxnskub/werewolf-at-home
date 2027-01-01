@@ -5,6 +5,7 @@ import { avatarUrl, Seat } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { pick } from '../i18n';
 import { Icon, type IconName } from '../components/ui';
+import { TalkRing } from '../voice/speaking';
 
 export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; auth: SocketAuth }) {
   const players = useMemo(() => [...view.players].sort((a, b) => a.seatNo - b.seatNo), [view.players]);
@@ -71,6 +72,7 @@ export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; 
         <ul className="seat-grid">
           {players.map((p) => (
             <li key={p.id} className="seat-tile" data-you={p.id === view.you.id || undefined}>
+              <TalkRing id={p.id} />
               <Seat player={p} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{p.name}</span>

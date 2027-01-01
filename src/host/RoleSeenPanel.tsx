@@ -3,6 +3,7 @@ import type { Language, ModeratorView } from '../api';
 import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { TalkRing } from '../voice/speaking';
 
 /** Role cards matter to the host only from the deal until the first night ends. */
 export function showsRoleSeen(view: Pick<ModeratorView, 'phase' | 'round'>): boolean {
@@ -33,6 +34,7 @@ export function RoleSeenPanel({
           const status = p.ready ? 'seen' : p.connected ? 'sent' : 'offline';
           return (
             <li key={p.id} className="role-seen-item" data-status={status}>
+              <TalkRing id={p.id} />
               <Seat player={p} />
               <span className="role-seen-name">{p.name}</span>
               <span className="role-seen-status">

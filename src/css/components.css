@@ -261,6 +261,15 @@ body.in-room .empty .moon-mark {
   border-color: transparent;
 }
 
+/* For players who are out and may know: who was dangerous, at a glance. */
+.seat-tile-note[data-team='wolf'] {
+  color: #ffab91;
+}
+
+.seat-tile-note[data-team='vampire'] {
+  color: #e7a3c4;
+}
+
 .seat-tile[data-you] {
   border-color: var(--nw-accent-line);
 }
@@ -268,6 +277,64 @@ body.in-room .empty .moon-mark {
 .seat-tile-you {
   color: var(--nw-accent);
   font-weight: 500;
+}
+
+/* ---------- Who is talking ---------- */
+
+.seat-tile,
+.nw-roster-card,
+.nw-radio-card,
+.role-seen-item,
+.voice-person,
+.player-list > .list-item {
+  position: relative;
+}
+
+/* Lies over the tile, so nothing moves when someone starts or stops talking. */
+.talk-ring {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--nw-ok);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.player-list > .list-item > .talk-ring {
+  inset: 2px -8px;
+  border-radius: var(--nw-radius-sm);
+}
+
+.talk-ring[data-on] {
+  opacity: 1;
+  animation: talk-flash 900ms ease-in-out infinite;
+}
+
+/* Your own tile trades its gold outline for the green one. */
+.seat-tile:has(> .talk-ring[data-on]) {
+  border-color: transparent;
+}
+
+@keyframes talk-flash {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.voice-person {
+  min-height: 36px;
+  padding-inline: 12px;
+  border-color: var(--nw-line);
+  background: var(--nw-surface-2);
+}
+
+.voice-person:has(> .btn) {
+  padding-right: 0;
 }
 
 /* ---------- Night console ---------- */
@@ -512,11 +579,6 @@ body.in-room .empty .moon-mark {
 }
 
 /* A border means it can be tapped. These tiles only inform. */
-.out-alive-list {
-  gap: 8px;
-}
-
-.out-alive-list li,
 .nw-dawn-row,
 .pl-target.pl-ally {
   min-height: 46px;
