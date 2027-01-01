@@ -27,7 +27,7 @@ import {
   type PlayerView,
   type SpectatorView,
 } from './views.js';
-import { buildSpectatorView } from './views/spectator.js';
+import { buildLobbySpectatorView, buildSpectatorView } from './views/spectator.js';
 
 export interface SocketAuth {
   roomId: string;
@@ -138,9 +138,11 @@ function buildGameView(
     return buildModeratorView(room, state, records, requests, history.length > 0, now, history, spectators);
   }
   if (auth.role === 'spectator') {
-    if (!state) return null;
     const spectator = spectators.find((entry) => entry.id === auth.spectatorId);
-    return spectator ? buildSpectatorView(room, state, records, spectator.roleAccess, now) : null;
+    if (!spectator) return null;
+    return state
+      ? buildSpectatorView(room, state, records, spectator.roleAccess, now)
+      : buildLobbySpectatorView(room, records, spectator.roleAccess);
   }
   if (!auth.playerId) return null;
   if (!state) {
@@ -171,6 +173,15 @@ export async function broadcastRoom(io: Server, roomId: string, exceptSocketId?:
     const auth = readSocketAuth(socket)!;
     const view = buildView(auth, data, now);
     if (view) socket.emit('state.sync', { role: auth.role, view });
+  }
+}
+
+/** Tells someone that their seat is gone. Over HTTP they find out with their next update. */
+export function showOut(io: Server, roomId: string, { id: playerId, name }: { id: string; name: string }): void {
+  for (const socket of socketsInRoom(io, roomId, { playerId })) {
+    socket.emit('player.kicked', { playerId, name });
+    socket.leave(roomChannel(roomId));
+    socket.disconnect(true);
   }
 }
 

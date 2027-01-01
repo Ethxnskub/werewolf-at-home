@@ -9,6 +9,7 @@ import { TalkRing } from '../../voice/speaking';
 import { kickNotice } from '../helpers';
 import { LastSeen } from '../LastSeen';
 import { Panel } from '../Panel';
+import { PlayerName } from '../../components/PlayerName';
 
 /** Everyone in the game with their role, and what the moderator can do with them. */
 export function PlayersPanel({ players, lang, send }: { players: ModeratorPlayerView[]; lang: Language; send: Send }) {
@@ -39,7 +40,7 @@ function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lan
       <Seat player={p} />
       <span className={`dot ${p.connected ? 'dot-on' : ''}`} aria-hidden="true" />
       <span className="grow name" title={p.name}>
-        {p.name}
+        <PlayerName {...p} />
         {!p.connected && (
           <span className="small muted block">
             {pick(lang, 'Offline', 'ออฟไลน์')}

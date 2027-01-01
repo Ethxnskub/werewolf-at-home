@@ -454,3 +454,184 @@
     animation: none;
   }
 }
+
+/* ---------- Accounts ---------- */
+
+.account-card form,
+.account-delete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.account-card .nw-seg {
+  margin-block: 4px;
+}
+
+.account-input {
+  position: relative;
+}
+
+.account-input:has(.account-eye) .input {
+  padding-right: 52px;
+}
+
+.account-eye {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.account-eye[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+/* Each step comes in on its own, so that the change is seen. */
+.account-form {
+  animation: card-in 320ms var(--ease) both;
+}
+
+.account-card {
+  scroll-margin-top: 12px;
+}
+
+.account-card .nw-seg-item {
+  min-height: 42px;
+}
+
+.account-address {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.account-preview {
+  color: var(--heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 200ms var(--ease);
+}
+
+.account-rule .icon {
+  opacity: 0.35;
+}
+
+.account-rule[data-met] {
+  color: var(--ok);
+}
+
+.account-rule[data-met] .icon {
+  opacity: 1;
+  animation: check-pop 420ms var(--ease-pop) both;
+}
+
+.account-mail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.account-privacy {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.account-privacy .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 6px 7px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+  animation: card-in 420ms var(--ease) both;
+}
+
+.account-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.account-record {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.account-record > div {
+  padding: 12px 8px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  text-align: center;
+}
+
+.account-record dd {
+  margin: 2px 0 0;
+  color: var(--heading);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.account-record-empty {
+  padding: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-control);
+  text-align: center;
+}
+
+/* On a phone the form comes before the story around it. */
+@media (max-width: 960px) {
+  .join-gate:has(.account-card) .gate-lede {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-form,
+  .account-bar,
+  .account-rule[data-met] .icon {
+    animation: none;
+  }
+}
+
+.account-who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

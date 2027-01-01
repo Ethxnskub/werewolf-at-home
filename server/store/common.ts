@@ -33,6 +33,9 @@ export interface PlayerRecord {
   language: Language;
   createdAt: number;
   lastSeenAt: number;
+  /** Both null for a guest, and everyone is one where there are no accounts. */
+  accountId: string | null;
+  username: string | null;
 }
 
 export interface SpectatorRecord {
@@ -44,6 +47,8 @@ export interface SpectatorRecord {
   roleAccess: RoleAccess;
   createdAt: number;
   lastSeenAt: number;
+  accountId: string | null;
+  username: string | null;
 }
 
 export interface SnapshotSummary {
@@ -95,6 +100,8 @@ export interface PlayerRow {
   language: string;
   created_at: number;
   last_seen_at: number;
+  account_id: string | null;
+  username: string | null;
 }
 
 export interface ReconnectRow {
@@ -122,6 +129,8 @@ export interface SpectatorRow {
   role_access: string;
   created_at: number;
   last_seen_at: number;
+  account_id: string | null;
+  username: string | null;
 }
 
 export interface SnapshotRow {
@@ -165,6 +174,8 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
+    accountId: row.account_id ?? null,
+    username: row.username ?? null,
   };
 }
 
@@ -178,6 +189,8 @@ export function mapSpectator(row: SpectatorRow): SpectatorRecord {
     roleAccess: row.role_access === 'approved' || row.role_access === 'denied' ? row.role_access : 'pending',
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
+    accountId: row.account_id ?? null,
+    username: row.username ?? null,
   };
 }
 

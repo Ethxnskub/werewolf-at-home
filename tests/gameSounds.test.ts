@@ -19,7 +19,7 @@ describe('game sounds', () => {
   });
 
   it('opens each scene with its own sound', () => {
-    expect(soundCues(at('DEALING'), at('NIGHT'))).toEqual({ now: null, scene: 'night' });
+    expect(soundCues(at('DEALING'), at('NIGHT'))).toEqual({ now: null, scene: 'nightfall' });
     expect(soundCues(at('NIGHT'), at('DAWN_REVIEW'))).toEqual({ now: null, scene: 'dawn' });
     expect(soundCues(at('DAY', { nominationId: 'a' }), at('VOTING', { nominationId: 'a' }))).toEqual({ now: 'vote', scene: null });
     expect(soundCues(at('NIGHT'), at('NIGHT'))).toEqual({ now: null, scene: null });
@@ -34,7 +34,7 @@ describe('game sounds', () => {
   });
 
   it('marks a death before the next scene, and celebrates by winner', () => {
-    expect(soundCues(at('VOTING'), at('NIGHT', { dead: ['x'] }))).toEqual({ now: 'death', scene: 'night' });
+    expect(soundCues(at('VOTING'), at('NIGHT', { dead: ['x'] }))).toEqual({ now: 'death', scene: 'nightfall' });
     expect(soundCues(at('VOTING'), at('ENDED', { dead: ['x'], winner: 'village' })).scene).toBe('win');
     expect(soundCues(at('NIGHT'), at('ENDED', { winner: 'wolf' })).scene).toBe('wolves');
     // A new game brings everyone back, which is not a death.
@@ -54,7 +54,7 @@ describe('game sounds', () => {
   });
 
   it('ships every sound file', () => {
-    for (const name of ['nomination', 'night', 'dawn', 'day', 'death', 'vote', 'win', 'wolves']) {
+    for (const name of ['nomination', 'nightfall', 'dawn', 'day', 'death', 'vote', 'win', 'wolves']) {
       expect(fs.statSync(path.join(__dirname, `../public/sounds/${name}.mp3`)).size).toBeGreaterThan(5000);
     }
   });

@@ -5,6 +5,7 @@ import { Avatar } from './Avatar';
 import { FilterChips } from './FilterChips';
 import { Icon } from './ui';
 import { TalkRing } from '../voice/speaking';
+import { PlayerName } from './PlayerName';
 
 // Ported from 21st.dev "Agent Roster" by @vamsiy78 (MIT).
 // Status-count filters over a card grid; cards keep the host's seat controls
@@ -15,6 +16,7 @@ export type RosterStatus = 'ready' | 'online' | 'offline';
 export type RosterPlayer = {
   id: string;
   name: string;
+  username?: string | null;
   seatNo: number;
   avatar?: string | null;
   status: RosterStatus;
@@ -122,7 +124,7 @@ export function PlayerRoster({
                   <div className="nw-roster-head">
                     <Avatar className="nw-roster-avatar" name={player.name} avatar={player.avatar} />
                     <span className="nw-roster-ident">
-                      <span className="nw-roster-name">{player.name}</span>
+                      <span className="nw-roster-name"><PlayerName {...player} /></span>
                       <span className="nw-roster-seat">
                         {pick(lang, `Seat ${player.seatNo}`, `ที่นั่ง ${player.seatNo}`)}
                       </span>

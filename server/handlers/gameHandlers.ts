@@ -14,7 +14,8 @@ import {
   type Outcome,
 } from '../game/engine.js';
 import type { GameState } from '../game/types.js';
-import { broadcastRoom } from '../realtime.js';
+import { freeName } from '../names.js';
+import { broadcastRoom, showOut } from '../realtime.js';
 import {
   deleteSnapshotsFrom,
   listPlayers,
@@ -22,12 +23,14 @@ import {
   listSpectators,
   loadGameForRoom,
   loadSnapshot,
+  reopenLobby,
   replaceLoadedGame,
   resetSpectatorAccess,
   saveGameState,
   saveNewGame,
   seatSpectator,
   updateRoomSettings,
+  vacateSeat,
 } from '../store.js';
 import { asString, asStringArray, commitState, play, reject, type ActionData, type HandlerContext, type Reply } from './context.js';
 
@@ -37,14 +40,6 @@ function parseRoleCounts(raw: unknown): Record<string, number> | null {
 }
 
 const asBoolean = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
-
-/** Player names are unique in a room, watcher names are not. */
-function freeName(name: string, taken: Set<string>): string {
-  let candidate = name;
-  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${name} ${n}`;
-  taken.add(candidate.toLowerCase());
-  return candidate;
-}
 
 /** What the moderator may change by hand. Each one can be undone. */
 const OVERRIDES: Record<string, (state: GameState, data: ActionData) => Outcome> = {
@@ -92,7 +87,16 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       gameId: randomUUID(),
       roomId: room.id,
       roomCode: room.code,
-      players: players.map(({ id, name, seatNo, connected, language, tokenHash }) => ({ id, name, seatNo, connected, language, tokenHash })),
+      players: players.map(({ id, name, seatNo, connected, language, tokenHash, accountId, username }) => ({
+        id,
+        name,
+        seatNo,
+        connected,
+        language,
+        tokenHash,
+        accountId,
+        username,
+      })),
       roleCounts,
       settings: { revealOnDeath, amuletOn, timers },
     });
@@ -141,6 +145,13 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     return { ok: true, phase: state.phase };
   });
 
+  // Everyone keeps their seat, and watchers go on watching until they are given one.
+  moderator('game.toLobby', async ({ room, loadGame }) => {
+    await reopenLobby(await loadGame(), [resetSpectatorAccess(room.id)]);
+    await broadcastRoom(io, room.id);
+    return { ok: true, phase: 'LOBBY' };
+  });
+
   moderator('game.playAgain', async ({ room, loadGame, data }) => {
     const state = await loadGame();
     if (state.phase !== 'ENDED') reject('The game has not ended yet.');
@@ -148,19 +159,30 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const players = [...state.players]
       .sort((a, b) => a.seatNo - b.seatNo)
       .map(({ id, name, seatNo, tokenHash, ...before }) => {
-        const { connected, language } = records.find((record) => record.id === id) ?? before;
-        return { id, name, seatNo, connected, language, tokenHash };
+        const { connected, language, accountId, username } = records.find((record) => record.id === id) ?? before;
+        return { id, name, seatNo, connected, language, tokenHash, accountId, username };
       });
     const joining = new Set(asStringArray(data.spectatorIds));
     const newcomers = joining.size > 0 ? (await listSpectators(room.id)).filter(({ id }) => joining.has(id)) : [];
     const taken = new Set([...players, ...records].map(({ name }) => name.toLowerCase()));
+    const replaced: typeof players = [];
     const seating = newcomers.flatMap((spectator) => {
+      // Someone who dropped out and came back under another name gets their own seat, and no role is added for them.
+      const before = asString((data.replacing as ActionData | undefined)?.[spectator.id]);
+      const gone = before === undefined ? undefined : (players.find(({ id }) => id === before) ?? reject('Player not found.'));
+      if (gone?.connected) reject('That player is here again.');
+      if (gone) {
+        players.splice(players.indexOf(gone), 1);
+        taken.delete(gone.name.toLowerCase());
+        replaced.push(gone);
+      }
       const name = freeName(spectator.name, taken);
-      const seatNo = Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
-      const { id, language, tokenHash } = spectator;
-      players.push({ id, name, seatNo, connected: true, language, tokenHash });
-      return seatSpectator(spectator, name, seatNo);
+      const seatNo = gone?.seatNo ?? Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
+      const { id, language, tokenHash, accountId, username } = spectator;
+      players.push({ id, name, seatNo, connected: true, language, tokenHash, accountId, username });
+      return [...(gone ? vacateSeat(room.id, gone.id) : []), ...seatSpectator(spectator, name, seatNo)];
     });
+    players.sort((a, b) => a.seatNo - b.seatNo);
     const roleCounts = parseRoleCounts(data.roleCounts) ?? { ...state.roleCounts };
     const problem = validateRoleSetup(players.length, roleCounts);
     if (problem) reject(problem);
@@ -173,6 +195,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       settings: { ...state.settings, timers: room.timers },
     });
     await saveNewGame(next, state, [...seating, resetSpectatorAccess(room.id)]);
+    for (const player of replaced) showOut(io, room.id, player);
     await broadcastRoom(io, room.id);
     return { ok: true, gameId: next.id, phase: next.phase };
   });

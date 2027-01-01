@@ -4,7 +4,7 @@ import { Seat, SeatContent } from '../../components/Avatar';
 import { RadioCards, type RadioCardOption } from '../../components/RadioCards';
 import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
-import { roleNameOf } from '../../players';
+import { fullName, roleNameOf } from '../../players';
 
 const LETTER_LENGTH = 120;
 
@@ -18,9 +18,12 @@ export interface ChoiceProps {
 }
 
 function targetOptions({ view, prompt, lang }: ChoiceProps): RadioCardOption[] {
+  const wantedBy = (id: string) =>
+    prompt.pack.filter((member) => member.id !== view.you.id && member.targets.some((target) => target.id === id)).map(({ name }) => name);
   return prompt.legalTargets.map(({ id, name, seatNo }) => ({
     id,
-    label: id === view.you.id ? pick(lang, `${name} (you)`, `${name} (คุณ)`) : name,
+    description: wantedBy(id).length > 0 ? pick(lang, `${wantedBy(id).join(', ')} chose`, `${wantedBy(id).join(', ')} เลือก`) : undefined,
+    label: id === view.you.id ? pick(lang, `${name} (you)`, `${name} (คุณ)`) : fullName(view.players.find((player) => player.id === id) ?? { name }),
     icon: <SeatContent seatNo={seatNo} avatar={view.players.find((player) => player.id === id)?.avatar} />
   }));
 }
@@ -192,9 +195,12 @@ export function IdentifyAllies({ view, lang, sending, submit }: ChoiceProps) {
 
 /** Everyone else points at one player, or at two. */
 export function PickTargets(props: ChoiceProps) {
-  const { prompt, lang, sending, submit } = props;
+  const { view, prompt, lang, sending, submit } = props;
   const { pickCount } = prompt;
-  const [selected, setSelected] = useState<string[]>([]);
+  // Someone in the pack who changes their mind starts from what they chose before.
+  const [selected, setSelected] = useState<string[]>(
+    () => prompt.pack.find(({ id }) => id === view.you.id)?.targets.map(({ id }) => id) ?? []
+  );
   const [convert, setConvert] = useState(false);
   const targets = targetOptions(props);
   const question =

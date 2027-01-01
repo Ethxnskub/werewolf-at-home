@@ -1,4 +1,4 @@
-import { currentStep, hasEveryoneChosen, playerById } from './helpers.js';
+import { currentStep, isTurnOver, playerById } from './helpers.js';
 import { afterElimination, settleVote } from './day.js';
 import { beginNight, checkWinAndEnd, startDay } from './phases.js';
 import type { GameState } from './types.js';
@@ -10,7 +10,7 @@ import type { GameState } from './types.js';
 export function settle(state: GameState): void {
   if (state.pendingHunterShot) return;
   const step = state.phase === 'NIGHT' ? currentStep(state.night) : null;
-  if (step?.status === 'waiting' && !step.noteOnly && hasEveryoneChosen(state, step)) step.status = 'done';
+  if (step?.status === 'waiting' && !step.noteOnly && isTurnOver(state, step)) step.status = 'done';
   settleVote(state);
 }
 

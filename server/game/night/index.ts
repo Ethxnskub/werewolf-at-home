@@ -1,5 +1,5 @@
 import { applyDeaths, type DeathCause } from '../deaths.js';
-import { addLog, awakeIn, choiceOf, choicesOf, currentStep, hasEveryoneChosen, playerById } from '../helpers.js';
+import { addLog, awakeIn, choiceOf, choicesOf, currentStep, isTurnOver, playerById } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import { checkWinAndEnd, makeDayState, startDay } from '../phases.js';
 import type { GameState, NightResult, NightState } from '../types.js';
@@ -16,14 +16,13 @@ export function advanceNightStep(state: GameState): void {
   const step = currentStep(night);
   if (step) {
     if (step.status === 'waiting') {
-      if (!step.noteOnly && !step.meta?.identify) {
-        addLog(state, 'night.skipped', {
-          roleKey: step.roleKey,
-          kind: step.kind,
-          actorIds: awakeIn(state, step).filter((id) => !choiceOf(night, step, id)),
-        });
+      const actorIds = awakeIn(state, step).filter((id) => !choiceOf(night, step, id));
+      // A pack that chose without agreeing is not skipped: most votes decide.
+      const isTorn = step.kind === 'pack' && actorIds.length === 0;
+      if (!step.noteOnly && !step.meta?.identify && !isTorn) {
+        addLog(state, 'night.skipped', { roleKey: step.roleKey, kind: step.kind, actorIds });
       }
-      step.status = 'skipped';
+      step.status = isTorn ? 'done' : 'skipped';
       // "Never twice in a row" starts anew after a night without a guard.
       if (step.kind === 'bodyguard') for (const id of step.actorIds) delete playerById(state, id)?.flags.bodyguardLastTarget;
     }
@@ -32,7 +31,7 @@ export function advanceNightStep(state: GameState): void {
     // Notes and turns without anyone left need nobody to wake up, but the night always stops at its last step.
     while (night.currentIndex <= last) {
       const next = night.steps[night.currentIndex]!;
-      if (!next.noteOnly && next.status === 'waiting' && hasEveryoneChosen(state, next)) next.status = 'done';
+      if (!next.noteOnly && next.status === 'waiting' && isTurnOver(state, next)) next.status = 'done';
       if (night.currentIndex === last || (next.status !== 'done' && !next.noteOnly)) break;
       night.currentIndex += 1;
     }

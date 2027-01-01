@@ -1043,3 +1043,36 @@ body.in-room .empty .moon-mark {
   width: var(--qr-size);
   aspect-ratio: 1;
 }
+
+/* ---------- Nick (username) ---------- */
+
+.username {
+  /* On a line of its own rather than broken in the middle. */
+  display: inline-block;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: max(12px, 0.84em);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Cut off, the two would read as one name. */
+:is(.role-seen-name, .one-line .name):has(.username) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* In tiles side by side it has a line of its own, so that they all end up equally high. */
+:is(.seat-tile-name, .reveal-name) .username {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.whole-name .username {
+  font-family: var(--font-body);
+  font-size: 15px;
+}

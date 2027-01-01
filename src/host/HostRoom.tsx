@@ -11,6 +11,7 @@ import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } 
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
+import { BackDialog } from './BackDialog';
 import { ConsolePanel } from './console/ConsolePanel';
 import { EndPanel } from './EndPanel';
 import { EventLog } from './EventLog';
@@ -29,6 +30,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const { view, late, changing, online, departure, act } = useRoom<ModeratorView>(moderatorSession ? auth : null);
   const [rewind, setRewind] = useState(0);
   const [inviting, setInviting] = useState(false);
+  const [goingBack, setGoingBack] = useState(false);
   const leaving = useSecondTap();
   const banner = usePhaseBanner(view?.phase, { ms: 3200, quiet: 'DAY' });
   const bannerText = banner && phaseBannerText(banner, lang);
@@ -85,6 +87,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
         lang={lang}
         askingToLeave={Boolean(leaving.armed)}
         onInvite={() => setInviting(true)}
+        onBack={phase === 'LOBBY' ? undefined : () => setGoingBack(true)}
         onUndo={
           view.canUndo && phase !== 'LOBBY'
             ? () => {
@@ -102,6 +105,13 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
         </div>
       )}
       <InviteDialog open={inviting} code={view.roomCode} phase={phase} lang={lang} onClose={() => setInviting(false)} />
+      <BackDialog
+        open={goingBack && phase !== 'LOBBY'}
+        phase={phase}
+        lang={lang}
+        onLobby={() => void send('game.toLobby')}
+        onClose={() => setGoingBack(false)}
+      />
       <VoicePanel auth={auth} view={view} lang={lang} send={send} />
       {phase === 'LOBBY' ? (
         <LobbyPanel view={view} lang={lang} send={send} onInvite={() => setInviting(true)} />

@@ -6,7 +6,7 @@ import { RadioCards } from '../components/RadioCards';
 import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
 import { lastVoteText, pick } from '../i18n';
-import { nameFinder } from '../players';
+import { fullName, nameFinder } from '../players';
 import type { Send } from '../room/useSend';
 
 type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end' | 'sacrifice';
@@ -247,7 +247,7 @@ function Nominate({ day, lang, pending, act, targets }: DayProps & { targets: Pl
     <>
       <RadioCards
         label={pick(lang, 'Nominate someone', 'เสนอชื่อผู้เล่น')}
-        options={targets.map((p) => ({ id: p.id, label: p.name, icon: <SeatContent seatNo={p.seatNo} avatar={p.avatar} /> }))}
+        options={targets.map((p) => ({ id: p.id, label: fullName(p), icon: <SeatContent seatNo={p.seatNo} avatar={p.avatar} /> }))}
         value={selected ? [selected] : []}
         disabled={pending === 'nominate'}
         onChange={(id) => setSelected(selected === id ? '' : id)}

@@ -178,9 +178,26 @@ async function writeGame(state: GameState, guards: Statement[]): Promise<void> {
   savedLog.set(state, new Set(log.map((entry) => entry.id)));
 }
 
+/**
+ * Puts the room back in the lobby, whether its game is over or not. Nobody is in that
+ * game any more: one that was still running is not kept as a result.
+ */
+export async function reopenLobby(state: GameState, alongside: Statement[] = []): Promise<void> {
+  await guardedBatch([
+    assertVersion(state.id, loadedVersions.get(state) ?? 0),
+    // Whoever was just doing something in the game finds that it is gone.
+    { sql: 'UPDATE games SET version = version + 1 WHERE id = ?', args: [state.id] },
+    { sql: "UPDATE rooms SET status = 'LOBBY' WHERE id = ?", args: [state.roomId] },
+    ...alongside,
+    clearSecretChats(state.roomId),
+  ]);
+}
+
+/** The game that is played in a room. A room in the lobby has none, whatever was played before. */
 export async function loadGameForRoom(roomId: string): Promise<GameState | undefined> {
   const row = await get<GameRow>(
-    'SELECT state_json, version FROM games WHERE room_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1',
+    `SELECT state_json, version FROM games WHERE room_id = (SELECT id FROM rooms WHERE id = ? AND status <> 'LOBBY')
+     ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1`,
     roomId,
   );
   return readGameRow(row);
@@ -207,7 +224,8 @@ export function readGameRow(row: GameRow | undefined): GameState | undefined {
 /** Rooms with a game that may have to move on by itself. */
 export async function listActiveGames(): Promise<Array<{ roomId: string }>> {
   return all<{ roomId: string }>(
-    "SELECT DISTINCT room_id AS roomId FROM games WHERE phase IN ('NIGHT', 'DAWN_REVIEW', 'DAY', 'VOTING')",
+    `SELECT DISTINCT room_id AS roomId FROM games WHERE phase IN ('NIGHT', 'DAWN_REVIEW', 'DAY', 'VOTING')
+       AND room_id IN (SELECT id FROM rooms WHERE status <> 'LOBBY')`,
   );
 }
 

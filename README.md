@@ -2,7 +2,7 @@
 
 **A moderator-led Werewolf party game for your phones and one shared screen.**
 
-One person runs the night from the **Nightwatch Console**, a calm, high-contrast game-master dashboard. Everyone else scans a room code or QR link, gets a secret role card on their phone, and the village wakes, argues and votes together. No accounts, no card decks to shuffle, no app install.
+One person runs the night from the **Nightwatch Console**, a calm, high-contrast game-master dashboard. Everyone else scans a room code or QR link, gets a secret role card on their phone, and the village wakes, argues and votes together. No card decks to shuffle, no app install.
 
 Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 
@@ -11,10 +11,11 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **44 roles, one engine.** Village, Werewolves, Vampires and Solo roles from classic Werewolf, with rules enforced on the server.
 - **Moderator console built for the table.** Night phase timer, wake order, secret role handoff, live vote ledger, dawn review and one-tap undo.
 - **Phones stay in players' hands.** Cards stay face down until tapped, roles flip with a 3D reveal, and night prompts walk every player through their action.
-- **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve. Anyone who arrives mid-game watches, and the moderator can add them, with an extra role, to the next one.
+- **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve. Anyone who arrives mid-game watches, and the moderator can add them, with an extra role, to the next one. Someone who came back under a new name gets their old seat instead, without another role.
 - **A table that talks.** Voice chat on every phone, and one chat for the whole room: everyone writes by day, the pack writes to itself in red day and night, and the dead read it all and talk among themselves.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
 - **An icon on the phone.** Add the game to the home screen and it opens full screen, without an app store. There is no service worker, so a phone never keeps an old version.
+- **Accounts that remember.** Players register with a Gmail address, a username and a password, and still choose a nickname for each game. Lists show both, as `NickName (username)`. Wins count for the account, and the same account gets its seat back on any phone. Accounts are off until the server can send mail, see [Accounts](#accounts).
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
 
@@ -28,11 +29,11 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | --- | --- |
 | Lobby | Moderator creates a room, players join by code or QR link, roles are set from quick lineups with balance checks |
 | Dealing | Every phone first shows which roles are in the game and how many of each. Then each player taps their face-down card to reveal their role in secret |
-| Night | Roles wake one at a time in fixed order and submit actions from their phone |
+| Night | Roles wake one at a time in fixed order and submit actions from their phone. The pack sees whom each of its members wants, agrees with one tap, and can think again until the moderator goes on. Without an agreement most votes count |
 | Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
 | Day | 10 minutes of discussion, nominations (45 seconds, and 10 seconds of waiting before the same player may nominate again) and a 60-second public vote with a live tally. More than half of the living players can vote to end the day early |
 | Voting | Nominated players are voted out; ties and special roles resolve in the engine |
-| Ended | Winners, every player's card turned over, and the story of the game: each night and day once more, with who attacked, saved and checked whom. Start a fresh room for another game |
+| Ended | Winners, every player's card turned over, and the story of the game: each night and day once more, with who attacked, saved and checked whom. Play again at once, or go back to the lobby to change players, roles and settings |
 
 On a laptop, the moderator can press **N** to move the night on and **P** to pause or resume the day. On a phone, the console splits into tabs for the running phase, the players and the log. Tap the room code at any time to show a QR code the table can scan.
 
@@ -75,6 +76,8 @@ npm start
 | `TURSO_AUTH_TOKEN` | unset | Auth token for that database |
 | `CORS_ORIGIN` | unset | Comma-separated origins allowed to connect from another host |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | unset | [LiveKit](https://livekit.io) project for voice chat. Voice stays hidden unless all three are set |
+| `MAIL_USER`, `MAIL_PASSWORD` | unset | The Gmail address that sends codes, and its app password. Turns [accounts](#accounts) on |
+| `MAIL_HOST`, `MAIL_PORT` | `smtp.gmail.com`, `465` | Another mail server |
 | `MODERATOR_GRACE_MS` | `15000` | How long after the moderator's last check-in players see "The host is away". The room stays open |
 
 ### Deploying to Vercel
@@ -91,6 +94,18 @@ If you connect Turso from the project's **Storage** tab, Vercel adds both variab
 Without a database URL, API calls that need the database return `503 storage_not_configured`.
 
 A room ends when the moderator chooses **Leave room** or deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
+
+### Accounts
+
+With `MAIL_USER` and `MAIL_PASSWORD` set, everyone who plays or watches needs an account. Without them everyone joins with a nickname only and the leaderboard goes by nickname. The moderator uses the moderator password either way.
+
+1. Make a Gmail address for the game. An app password opens the whole mailbox, so do not use your own.
+2. Turn on 2-Step Verification for it, then create an [app password](https://myaccount.google.com/apppasswords).
+3. Add `MAIL_USER` (the address) and `MAIL_PASSWORD` (the 16 letters) under **Settings > Environment Variables** in the Vercel project, and redeploy.
+
+Gmail takes about 500 letters a day; the app stops at 450. What is kept about a person: the Gmail address, the username, a scrypt hash of the password, and which games they played. Nobody else is shown the address. **Account > Delete my account** on the join page removes all of it, and past games keep only the nickname.
+
+Turning accounts on starts the leaderboard fresh. Games from before stay under **Past games**.
 
 ### Voice chat
 
@@ -217,6 +232,8 @@ The interface follows the **Nightwatch Console** direction: a calm, high-contras
 | `--danger` | `#EE7F73` | Eliminations and destructive actions |
 
 Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The tokens live in `src/css/tokens.css` (the confetti canvas reads the same ones). The other stylesheets go from general to particular: `base`, `layout`, `controls`, `surfaces` and `dialogs` hold what every screen shares, and each screen has its own file after them. Where two rules weigh the same, the later file wins, so a screen can adjust a shared part without `!important`. Solid gold is the action to take, soft gold is the choice made, and a border means a tile can be tapped.
+
+The howl at nightfall is a real pack at Soda Butte in Yellowstone, cut from the park's public-domain [sound library](https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm) (National Park Service & MSU Acoustic Atlas, Jennifer Jerrett).
 
 ## Scripts
 

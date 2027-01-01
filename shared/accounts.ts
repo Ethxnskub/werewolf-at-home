@@ -1,0 +1,21 @@
+// What an account may be made of. The page says so while someone types, and the server
+// checks it again.
+
+export const MIN_PASSWORD = 8;
+export const MAX_PASSWORD = 128;
+export const MAX_USERNAME = 16;
+
+const GMAIL = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:gmail|googlemail)\.com$/i;
+const USERNAME = /^[a-z0-9_]{3,16}$/i;
+
+export const isGmail = (email: string): boolean => GMAIL.test(email);
+export const isUsername = (username: string): boolean => USERNAME.test(username);
+export const isPassword = (password: string): boolean => password.length >= MIN_PASSWORD && password.length <= MAX_PASSWORD;
+
+/** How someone did so far, and their place among everyone who finished a game. */
+export interface AccountRecord {
+  games: number;
+  wins: number;
+  rank: number;
+  people: number;
+}

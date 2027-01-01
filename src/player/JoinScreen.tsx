@@ -22,6 +22,10 @@ import { AvatarPicker } from '../components/AvatarPicker';
 import { CodeInput } from '../components/CodeInput';
 import { ModeratorAccessCard } from '../components/ModeratorAccess';
 import { InstallHint } from './InstallHint';
+import { AccountBar } from '../account/AccountBar';
+import { AccountCard } from '../account/AccountCard';
+import { loginRequired, useAccount } from '../account/account';
+import { ConnectingCard } from '../room/RoomStatus';
 
 /** Someone who lost their session and asked the moderator for their seat. */
 interface SeatRequest {
@@ -169,6 +173,12 @@ export function JoinScreen({
   };
   const navigate = useNavigate();
   const exit = exitFromLine();
+  const { ready, on, account } = useAccount();
+  const username = account?.username;
+  useEffect(() => {
+    // Whoever is logged in most likely plays as last time. One tap and they are in.
+    if (username) setName((typed) => typed || (storage.getNames()[0] ?? ''));
+  }, [username]);
 
   const enter = (roomCode: string, { playerId, token }: StoredSession) => {
     storage.savePlayerSession(roomCode, { playerId, token });
@@ -228,7 +238,11 @@ export function JoinScreen({
       enter(roomCode, res);
     } catch (err) {
       const code = err instanceof ApiError ? err.message : '';
-      if (code === 'name_taken') {
+      if (code === 'account_required') {
+        loginRequired();
+      } else if (code === 'name_taken' && on) {
+        setFieldError({ field: 'name', text: pick(lang, 'Someone in this room has that nickname. Choose another.', 'มีคนในห้องใช้ชื่อเล่นนี้แล้ว เลือกชื่ออื่น') });
+      } else if (code === 'name_taken') {
         setNotice(pick(lang, 'That name is already in the room. Asking the moderator to let you back in…', 'ชื่อนี้มีอยู่ในห้องแล้ว กำลังขออนุญาตกลับเข้าห้อง…'));
         await startReconnect(roomCode, playerName);
       } else if (code === 'not_found') {
@@ -271,6 +285,13 @@ export function JoinScreen({
               </a>
             </section>
           )}
+          {!ready ? (
+            <section className="pl-card join-card" role="status" aria-live="polite">
+              <ConnectingCard lang={lang} />
+            </section>
+          ) : on && !account ? (
+            <AccountCard lang={lang} hasLinkCode={hasLinkCode} />
+          ) : (
           <section className="pl-card join-card">
             <h2 className="join-heading">{pick(lang, 'Join a game', 'เข้าร่วมเกม')}</h2>
             <p className="muted">
@@ -278,6 +299,7 @@ export function JoinScreen({
                 ? pick(lang, 'Your room code is filled in. Add your name to take a seat.', 'กรอกรหัสห้องให้แล้ว ใส่ชื่อของคุณเพื่อเข้าร่วม')
                 : pick(lang, 'Ask the moderator for the 6-digit room code.', 'ขอรหัสห้อง 6 หลักจากผู้ดำเนินเกม')}
             </p>
+            {account && <AccountBar account={account} lang={lang} />}
             <form onSubmit={submit} noValidate>
               <div className="field">
                 <label htmlFor="room-code">{pick(lang, 'Room code', 'รหัสห้อง')}</label>
@@ -300,7 +322,7 @@ export function JoinScreen({
                 )}
               </div>
               <div className="field">
-                <label htmlFor="join-name">{pick(lang, 'Your name', 'ชื่อของคุณ')}</label>
+                <label htmlFor="join-name">{account ? pick(lang, 'Your nickname', 'ชื่อเล่นของคุณ') : pick(lang, 'Your name', 'ชื่อของคุณ')}</label>
                 <input
                   id="join-name"
                   ref={nameRef}
@@ -367,8 +389,9 @@ export function JoinScreen({
               </p>
             )}
           </section>
+          )}
           <ModeratorAccessCard lang={lang} onUnlocked={() => navigate('/host')} />
-          {savedCodes.length > 0 && (
+          {savedCodes.length > 0 && (!on || account) && (
             <section className="pl-card">
               <h3 className="section-label">{pick(lang, 'Continue on this device', 'เล่นต่อในเครื่องนี้')}</h3>
               <div className="saved-row">

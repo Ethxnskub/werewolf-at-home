@@ -93,6 +93,43 @@ describe('joining a room with a game in progress', () => {
     expect((await call('GET', state, { 'x-spectator-token': stays.token })).status).toBe(200);
   });
 
+  it('gives someone who came back under a new name their own seat, without another role', async () => {
+    const { code, act, watch, join } = await startedRoom();
+    const before = (await act('client.sync')).body.view.players;
+    const [ada, , cora] = before;
+    const [ten, mind] = [await watch('Ten'), await watch('Mind')];
+    await act('moderator.override', { action: 'endGame', winner: 'village' });
+    const again = (replacing: Record<string, string>, spectatorIds = [ten.spectatorId], roleCounts?: Record<string, number>) =>
+      act('game.playAgain', { spectatorIds, replacing, ...(roleCounts && { roleCounts }) });
+
+    // Nobody takes the seat of someone who is there, of nobody, or a seat that is taken already.
+    const { setPlayerConnected } = await import('../server/store.js');
+    await setPlayerConnected(cora!.id, true);
+    expect((await again({ [ten.spectatorId]: cora!.id })).body.ack.error).toBe('That player is here again.');
+    await setPlayerConnected(cora!.id, false);
+    expect((await again({ [ten.spectatorId]: 'nobody' })).body.ack.error).toBe('Player not found.');
+    const both = [ten.spectatorId, mind.spectatorId];
+    expect((await again({ [ten.spectatorId]: cora!.id, [mind.spectatorId]: cora!.id }, both)).body.ack.error).toBe('Player not found.');
+
+    // The same five roles fit, with one newcomer in an old seat.
+    const next = (await again({ [ten.spectatorId]: cora!.id })).body;
+    expect(next.ack.ok).toBe(true);
+    expect(next.view.players.map(({ name, seatNo }) => `${seatNo} ${name}`)).toEqual(['1 Ada', '2 Ben', '3 Ten', '4 Dex', '5 Eli']);
+    expect(next.view.roleCounts).toEqual({ werewolf: 1, villager: 4 });
+    const state = `/api/rooms/${code}/state`;
+    const phone = await call<{ view: PlayerView }>('GET', state, { 'x-player-token': ten.token });
+    expect(phone.body.view.you).toMatchObject({ name: 'Ten', seatNo: 3 });
+    // The old name is free, and nobody has to approve anything for a seat that is gone.
+    expect(await join('Cora')).toMatchObject({ status: 409, body: { error: 'already_started' } });
+    expect(ada!.name).toBe('Ada');
+
+    // An old seat and a new one in the same round.
+    await act('moderator.override', { action: 'endGame', winner: 'wolf' });
+    const last = (await again({ [mind.spectatorId]: ada!.id }, [mind.spectatorId, (await watch('Ada')).spectatorId], { werewolf: 2, villager: 4 })).body;
+    expect(last.ack.ok).toBe(true);
+    expect(last.view.players.map(({ name, seatNo }) => `${seatNo} ${name}`)).toEqual(['1 Mind', '2 Ben', '3 Ten', '4 Dex', '5 Eli', '6 Ada']);
+  });
+
   it('hides roles from spectators until the moderator approves them, game by game', async () => {
     const { code, act, watch } = await startedRoom();
     const [friend, sneaky] = [await watch('Friend'), await watch('Sneaky')];
@@ -148,7 +185,7 @@ describe('NextGamePanel', () => {
   });
 
   it('asks for one role per newcomer who is still watching', () => {
-    const players = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `P${i}` })) as ModeratorView['players'];
+    const players = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, seatNo: i + 1, connected: true })) as ModeratorView['players'];
     const spectators = [
       { id: 's1', name: 'Mind', connected: true, access: 'pending' as const },
       { id: 's2', name: 'Gone', connected: false, access: 'pending' as const },
@@ -157,6 +194,19 @@ describe('NextGamePanel', () => {
     const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => true }));
     expect(html.match(/<select/g)).toHaveLength(1);
     expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toContain('6 players');
+  });
+
+  it('asks whether a newcomer is someone who went offline', () => {
+    const players = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, seatNo: i + 1, connected: i !== 2 })) as ModeratorView['players'];
+    const spectators = [{ id: 's1', name: 'Mind', connected: true, access: 'pending' as const }];
+    const view = { players, spectators, roleCounts: { werewolf: 1, villager: 4 } };
+    const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => true }));
+    expect(html).toContain('aria-label="Who is Mind?"');
+    expect(html).toContain('New player (+1 role)');
+    expect(html).toContain('Was P2 (no new role)');
+    expect(html).not.toContain('Was P1');
+    // Until the moderator says so, they are a new player.
     expect(html).toContain('6 players');
   });
 });

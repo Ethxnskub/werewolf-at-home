@@ -3,11 +3,13 @@ import { ROLE_DEFINITIONS } from '../../shared/roles';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { LineupBar } from '../components/LineupBar';
+import { bySeat } from '../players';
 import { Icon } from '../components/ui';
 import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
 import type { Send } from '../room/useSend';
 import { Panel } from './Panel';
+import { PlayerName } from '../components/PlayerName';
 
 const MIN_PLAYERS = 5;
 const MAX_PLAYERS = 20;
@@ -55,8 +57,17 @@ export function NextGamePanel({
   const [choices, setChoices] = useState<Record<string, boolean>>({});
   const [picks, setPicks] = useState<Array<string | undefined>>([]);
   const [busy, setBusy] = useState(false);
+  /** Which player of the last game a newcomer really is, by the newcomer's id. */
+  const [before, setBefore] = useState<Record<string, string>>({});
   const joining = view.spectators.filter((s) => choices[s.id] ?? s.connected);
-  const playerCount = view.players.length + joining.length;
+  // Someone who is here cannot be the one who came back under another name.
+  const offline = bySeat(view.players.filter((player) => !player.connected));
+  const replaced = new Map<string, ModeratorView['players'][number]>();
+  for (const { id } of joining) {
+    const player = offline.find((entry) => entry.id === before[id]);
+    if (player && ![...replaced.values()].includes(player)) replaced.set(id, player);
+  }
+  const playerCount = view.players.length + joining.length - replaced.size;
   const { counts, chosen, mode } = useMemo(
     () => fitLineup(view.roleCounts, playerCount, picks),
     [view.roleCounts, playerCount, picks]
@@ -66,7 +77,8 @@ export function NextGamePanel({
 
   const start = async () => {
     setBusy(true);
-    await send('game.playAgain', { spectatorIds: joining.map((s) => s.id), roleCounts: counts });
+    const replacing = Object.fromEntries([...replaced].map(([id, player]) => [id, player.id]));
+    await send('game.playAgain', { spectatorIds: joining.map((s) => s.id), replacing, roleCounts: counts });
     setBusy(false);
   };
 
@@ -84,20 +96,46 @@ export function NextGamePanel({
       {view.spectators.length > 0 && (
         <fieldset className="next-game-group">
           <legend>{pick(lang, 'New players waiting to join', 'ผู้เล่นใหม่ที่รอเข้าร่วม')}</legend>
-          <ul className="role-seen-grid">
+          {offline.length > 0 && (
+            <p className="small muted">
+              {pick(
+                lang,
+                'Did someone come back under a new name? Choose who they were: they get their seat back and no role is added.',
+                'มีใครกลับมาด้วยชื่อใหม่ไหม? เลือกว่าเดิมคือใคร เขาจะได้ที่นั่งเดิมและไม่ต้องเพิ่มบทบาท'
+              )}
+            </p>
+          )}
+          <ul className="next-game-people">
             {view.spectators.map((s) => (
-              <li key={s.id}>
-                <label className="role-seen-item next-game-person">
+              <li key={s.id} className="next-game-newcomer">
+                <label className="next-game-person">
                   <input
                     type="checkbox"
                     checked={choices[s.id] ?? s.connected}
                     onChange={(e) => setChoices((prev) => ({ ...prev, [s.id]: e.target.checked }))}
                   />
-                  <span className="role-seen-name">{s.name}</span>
+                  <span className="role-seen-name"><PlayerName {...s} /></span>
                   <span className="small muted">
                     {s.connected ? pick(lang, 'Watching', 'กำลังรับชม') : pick(lang, 'Offline', 'ออฟไลน์')}
                   </span>
                 </label>
+                {offline.length > 0 && joining.includes(s) && (
+                  <select
+                    className="input"
+                    aria-label={pick(lang, `Who is ${s.name}?`, `${s.name} คือใคร?`)}
+                    value={replaced.get(s.id)?.id ?? ''}
+                    onChange={(e) => setBefore((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                  >
+                    <option value="">{pick(lang, 'New player (+1 role)', 'ผู้เล่นใหม่ (+1 บทบาท)')}</option>
+                    {offline
+                      .filter((player) => replaced.get(s.id) === player || ![...replaced.values()].includes(player))
+                      .map((player) => (
+                        <option key={player.id} value={player.id}>
+                          {pick(lang, `Was ${player.name} (no new role)`, `คือ ${player.name} (ไม่เพิ่ม)`)}
+                        </option>
+                      ))}
+                  </select>
+                )}
               </li>
             ))}
           </ul>

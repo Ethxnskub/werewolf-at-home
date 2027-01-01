@@ -10,14 +10,21 @@ import {
   findPlayerByName,
   getAvatar,
   getReconnectRequest,
-  NoSeatError,
+  listPlayers,
+  listSpectators,
   loadGameForRoom,
   loadRoomSnapshot,
+  NoSeatError,
   parseAvatar,
+  type PlayerRecord,
+  pruneAccountLeftovers,
   pruneExpiredRooms,
+  reissueToken,
+  renamePlayer,
   setAvatar,
 } from '../store.js';
 import { findRoom, readBody, readVisitor, requireModerator, requireRoomAccess, roomCode } from './access.js';
+import { requireAccount } from './accountRoutes.js';
 import { fail, route } from './errors.js';
 
 /** Opening a room and getting into one. */
@@ -29,7 +36,7 @@ export function roomRoutes(router: Router, io: Server): void {
       const asked = readBody(req);
       const setting = (name: string) => (asked[name] === undefined ? undefined : Boolean(asked[name]));
       // Serverless instances have no background timer, so expired rooms are cleared here.
-      await pruneExpiredRooms().catch((error: unknown) => console.error(error));
+      await Promise.all([pruneExpiredRooms(), pruneAccountLeftovers()]).catch((error: unknown) => console.error(error));
       const { room } = await createRoom({ revealOnDeath: setting('revealOnDeath'), amuletOn: setting('amuletOn') });
       res.status(201).json({ code: room.code, roomCode: room.code, expiresAt: room.expiresAt });
     }),
@@ -49,7 +56,7 @@ export function roomRoutes(router: Router, io: Server): void {
         started: Boolean(state),
         playerCount: players.length,
         // Whoever lost their place finds their name here, and asks the moderator to let them back in.
-        away: players.filter((player) => !player.connected).map((player) => player.name),
+        away: players.filter((player) => !player.connected && !player.accountId).map((player) => player.name),
       });
     }),
   );
@@ -59,15 +66,28 @@ export function roomRoutes(router: Router, io: Server): void {
     route(async (req, res) => {
       const { name, language } = readVisitor(req);
       if (!name) fail(400, 'name_required');
+      const account = await requireAccount(req);
       const { room, state, players } = (await loadRoomSnapshot(roomCode(req))) ?? fail(404, 'not_found');
+      const giveBack = async ({ id, seatNo }: PlayerRecord) => {
+        // In the lobby they may have come back to play under another name.
+        if (!state) await renamePlayer(room.id, id, name);
+        res.json({ playerId: id, token: await reissueToken('players', id), code: room.code, seatNo });
+      };
+      const own = account && players.find(({ accountId }) => accountId === account.id);
+      if (own) return giveBack(own);
       const taken = players.some((player) => player.name.trim().toLowerCase() === name.toLowerCase());
-      // A player who lost their session asks for their seat back; anyone else watches.
-      if (state && state.phase !== 'LOBBY') fail(409, taken ? 'name_taken' : 'already_started');
-      const { player, token } = await createPlayer(room.id, name, language).catch((error: unknown) => {
-        if (error instanceof NoSeatError) return fail(409, error.reason);
-        throw error;
-      });
-      res.status(201).json({ playerId: player.id, token, code: room.code, seatNo: player.seatNo });
+      // A guest who lost their session asks for their seat back. With an account it is theirs, so anyone else watches.
+      if (state && state.phase !== 'LOBBY') fail(409, taken && !account ? 'name_taken' : 'already_started');
+      try {
+        const { player, token } = await createPlayer(room.id, name, language, account);
+        res.status(201).json({ playerId: player.id, token, code: room.code, seatNo: player.seatNo });
+      } catch (error) {
+        if (!(error instanceof NoSeatError)) throw error;
+        // Two taps on the button at once.
+        const seat = error.reason === 'already_seated' && (await listPlayers(room.id)).find(({ accountId }) => accountId === account?.id);
+        if (!seat) return fail(409, error.reason);
+        await giveBack(seat);
+      }
     }),
   );
 
@@ -77,8 +97,14 @@ export function roomRoutes(router: Router, io: Server): void {
       const room = await findRoom(req);
       const game = await loadGameForRoom(room.id);
       if (!game || game.phase === 'LOBBY') fail(409, 'not_started');
+      const account = await requireAccount(req);
+      const own = account && (await listSpectators(room.id)).find(({ accountId }) => accountId === account.id);
+      if (own) {
+        res.json({ spectatorId: own.id, token: await reissueToken('spectators', own.id), code: room.code, name: own.name });
+        return;
+      }
       const { name, language } = readVisitor(req);
-      const { spectator, token } = await createSpectator(room.id, name, language);
+      const { spectator, token } = await createSpectator(room.id, name, language, account);
       await broadcastRoom(io, room.id);
       res.status(201).json({ spectatorId: spectator.id, token, code: room.code, name: spectator.name });
     }),
@@ -89,7 +115,8 @@ export function roomRoutes(router: Router, io: Server): void {
     route(async (req, res) => {
       const room = await findRoom(req);
       const { name, language } = readVisitor(req);
-      if (!(await findPlayerByName(room.id, name))) fail(404, 'not_found');
+      // A seat with an account is given back to whoever logs in, and to nobody else.
+      if ((await findPlayerByName(room.id, name))?.accountId !== null) fail(404, 'not_found');
       const request = await createReconnectRequest(room.id, name, language);
       await broadcastRoom(io, room.id);
       res.status(201).json({ requestId: request.id });

@@ -1,17 +1,21 @@
 import { parseTimers } from '../../shared/timers.js';
 import { overrideKickPlayer } from '../game/engine.js';
-import { readName } from '../names.js';
-import { broadcastRoom, closeRoom, roomChannel, socketsInRoom } from '../realtime.js';
+import { freeName, readName } from '../names.js';
+import { broadcastRoom, closeRoom, roomChannel, showOut } from '../realtime.js';
 import {
   approveReconnectRequest,
   denyReconnectRequest,
   getPlayerById,
   getReconnectRequest,
+  listPlayers,
+  listSpectators,
   loadGameForRoom,
+  NoSeatError,
   removePlayer,
   renamePlayer,
   renameSender,
   reorderPlayers,
+  seatInLobby,
   setSpectatorAccess,
   updateRoomSettings,
   type RoomSettingsPatch,
@@ -47,6 +51,17 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     await broadcastRoom(io, room.id);
   });
 
+  moderator('spectator.seat', async ({ room, data }) => {
+    if (room.status !== 'LOBBY') reject('Players can only be added in the lobby.');
+    const spectator = (await listSpectators(room.id)).find(({ id }) => id === data.spectatorId) ?? reject('Spectator not found.');
+    const taken = new Set((await listPlayers(room.id)).map(({ name }) => name.toLowerCase()));
+    await seatInLobby(spectator, freeName(spectator.name, taken)).catch((error: unknown) => {
+      if (error instanceof NoSeatError) reject('There is no free seat.');
+      throw error;
+    });
+    await broadcastRoom(io, room.id);
+  });
+
   moderator('room.leave', async ({ room }) => {
     await closeRoom(io, room);
     socket.leave(roomChannel(room.id));
@@ -59,11 +74,7 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     const state = await loadGameForRoom(room.id);
     if (state && overrideKickPlayer(state, playerId).ok) await commitState(io, state);
     await removePlayer(playerId, room.id);
-    for (const other of socketsInRoom(io, room.id, { playerId })) {
-      other.emit('player.kicked', { playerId, name: target.name });
-      other.leave(roomChannel(room.id));
-      other.disconnect(true);
-    }
+    showOut(io, room.id, target);
     await broadcastRoom(io, room.id);
     return { ok: true, playerId };
   });

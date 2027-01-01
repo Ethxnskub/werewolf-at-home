@@ -56,7 +56,7 @@ export function phaseWord(phase: Phase | string | undefined, lang: Language): st
     case 'ENDED':
       return pick(lang, 'Game over', 'จบเกม');
     default:
-      return pick(lang, 'Lobby', 'ล็อบบี้');
+      return pick(lang, 'Lobby', 'ห้องรอ');
   }
 }
 
@@ -125,6 +125,8 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'lobby.reorder': ['Reorder players', 'จัดลำดับผู้เล่น'],
   'moderator.override': ['Apply moderator override', 'ใช้คำสั่งผู้ดำเนินเกม'],
   'game.playAgain': ['Start a new game', 'เริ่มเกมใหม่'],
+  'game.toLobby': ['Go back to the lobby', 'กลับห้องรอ'],
+  'spectator.seat': ['Give a seat', 'ให้ที่นั่ง'],
   'voice.toggle': ['Change voice chat', 'เปลี่ยนการตั้งค่าแชทเสียง'],
   'voice.mute': ['Change a microphone', 'เปลี่ยนการตั้งค่าไมค์'],
   'spectator.decide': ['Update spectator', 'อัปเดตผู้ชม']

@@ -103,11 +103,23 @@ export function targetsIn(state: GameState, step: NightStep): string[] {
   return step.legalTargets.filter((id) => playerById(state, id)?.alive);
 }
 
-export function hasEveryoneChosen(state: GameState, step: NightStep): boolean {
+function hasEveryoneChosen(state: GameState, step: NightStep): boolean {
   return awakeIn(state, step).every((id) => choiceOf(state.night!, step, id));
 }
 
-/** Keeps a choice. The Alpha Wolf may choose again, which replaces the first. */
+/** Whether everyone who has chosen wants the same victims. Always true where nobody has to agree. */
+function isOfOneMind(state: GameState, step: NightStep): boolean {
+  if (step.kind !== 'pack' || step.meta?.identify) return true;
+  const wishes = awakeIn(state, step).flatMap((id) => choiceOf(state.night!, step, id) ?? []);
+  return new Set(wishes.map(({ targetIds = [] }) => [...targetIds].sort().join())).size <= 1;
+}
+
+/** A turn is over once everyone in it has chosen. The pack also has to agree, or the moderator goes on without that. */
+export function isTurnOver(state: GameState, step: NightStep): boolean {
+  return hasEveryoneChosen(state, step) && isOfOneMind(state, step);
+}
+
+/** Keeps a choice. The pack may choose again, which replaces the first but keeps its place. */
 export function keepChoice(night: NightState, action: NightAction): void {
   const earlier = choiceOf(night, action, action.actorId);
   const key = Object.keys(night.actions).find((id) => night.actions[id] === earlier) ?? `${action.kind}:${action.actorId}`;
