@@ -6,7 +6,7 @@ import { storage } from './storage';
  * In the order a game needs them. Phones keep them for a day, so a sound that
  * changes gets a new name.
  */
-const SOUNDS = ['nightfall', 'dawn', 'day', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
+const SOUNDS = ['nightfall', 'dawn', 'day', 'death', 'nomination', 'vote', 'win', 'pack'] as const;
 export type SoundName = (typeof SOUNDS)[number];
 
 /** A sound that could not start by now is about something that already happened. */
@@ -155,7 +155,7 @@ export function soundCues(before: Moment, after: Moment): { now: SoundName | nul
   if (after.phase === 'DAY' && wasNight) return { now, scene: died ? null : 'day' };
   if (after.phase === 'ENDED') {
     const dark = ['wolf', 'lone_wolf', 'vampire', 'cult', 'draw'].includes(after.winner ?? 'draw');
-    return { now, scene: dark ? 'wolves' : 'win' };
+    return { now, scene: dark ? 'pack' : 'win' };
   }
   return { now, scene: null };
 }
