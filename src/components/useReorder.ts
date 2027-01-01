@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLatest } from '../hooks';
 import { prefersReducedMotion } from './motion';
 
@@ -36,14 +36,11 @@ interface Drag {
 
 /**
  * Lets people put the items of a list in another order. `ids` are the items as they are
- * shown, `onMove` takes one out and puts it in another place, and `onTap` is for a handle
- * that was only pressed.
+ * shown, and `onMove` takes one out and puts it in another place.
  */
-export function useReorder(ids: string[], onMove: (from: number, to: number) => void, onTap: (id: string) => void) {
+export function useReorder(ids: string[], onMove: (from: number, to: number) => void) {
   const listRef = useRef<HTMLUListElement>(null);
   const drag = useRef<Drag | null>(null);
-  /** When a finger or mouse was last lifted. The click that may follow has been dealt with by then. */
-  const lifted = useRef(-Infinity);
   /** What was let go a moment ago, and where on the page that was. */
   const landed = useRef<{ id: string; x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -160,13 +157,10 @@ export function useReorder(ids: string[], onMove: (from: number, to: number) => 
       }
       place(current);
     },
-    onPointerUp: (event: PointerEvent) => {
+    onPointerUp: () => {
       const current = drag.current;
       if (!current) return;
-      lifted.current = event.timeStamp;
-      // Not left to the click: browsers keep that back when a tap soon follows a drag.
-      if (!current.moving) onTap(id);
-      else {
+      if (current.moving) {
         const box = current.items[current.from]!.getBoundingClientRect();
         landed.current = { id, x: box.left, y: box.top + window.scrollY };
       }
@@ -174,10 +168,6 @@ export function useReorder(ids: string[], onMove: (from: number, to: number) => 
       if (current.to !== current.from) latestMove.current(current.from, current.to);
     },
     onPointerCancel: stop,
-    /** From a keyboard or a screen reader. */
-    onClick: (event: MouseEvent) => {
-      if (event.timeStamp - lifted.current > 700) onTap(id);
-    },
     onKeyDown: (event: KeyboardEvent) => {
       const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
       const from = ids.indexOf(id);

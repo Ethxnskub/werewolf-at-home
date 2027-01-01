@@ -10,9 +10,8 @@ import { useReorder } from './useReorder';
 
 // Ported from 21st.dev "Agent Roster" by @vamsiy78 (MIT).
 // Status-count filters over a card grid; cards keep the host's seat controls
-// (drag handle, move up/down, kick) instead of being toggle buttons. The handle
-// follows a finger as well as a mouse. A tap on it brings out the arrows on a phone,
-// where there is no room for them next to a name.
+// (kick, and a handle to drag) instead of being toggle buttons. The handle follows a
+// finger as well as a mouse, and listens to the arrow keys.
 
 export type RosterStatus = 'ready' | 'online' | 'offline';
 
@@ -39,7 +38,7 @@ type PlayerRosterProps = {
   lang: Language;
   /** Takes someone out of their seat and puts them in another. */
   onMove: (from: number, to: number) => void;
-  renderActions?: (player: RosterPlayer, index: number) => ReactNode;
+  renderActions?: (player: RosterPlayer) => ReactNode;
 };
 
 export function PlayerRoster({
@@ -60,7 +59,6 @@ export function PlayerRoster({
   const shown = filter === 'all' ? indexed : indexed.filter(({ player }) => player.status === filter);
   const statusLabel = (status: RosterStatus) => pick(lang, STATUS_META[status].label[0], STATUS_META[status].label[1]);
 
-  const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState('');
   const move = (from: number, to: number) => {
     const [who, where] = [shown[from]!, shown[to]!];
@@ -69,8 +67,7 @@ export function PlayerRoster({
   };
   const { listRef, dragging, handleProps } = useReorder(
     shown.map(({ player }) => player.id),
-    move,
-    (id) => setPicked((before) => (before === id ? null : id))
+    move
   );
 
   return (
@@ -107,11 +104,11 @@ export function PlayerRoster({
         </div>
       ) : (
         <ul className="nw-roster-grid" ref={listRef} data-dragging={dragging ? true : undefined}>
-          {shown.map(({ player, index }) => {
+          {shown.map(({ player }) => {
             const meta = STATUS_META[player.status];
             return (
               <li key={player.id} className="nw-roster-item" data-dragging={dragging === player.id || undefined}>
-                <article className="nw-roster-card" data-status={player.status} data-picked={picked === player.id || undefined}>
+                <article className="nw-roster-card" data-status={player.status}>
                   <TalkRing id={player.id} />
                   <div className="nw-roster-head">
                     <Avatar className="nw-roster-avatar" name={player.name} avatar={player.avatar} />
@@ -133,7 +130,7 @@ export function PlayerRoster({
                   {player.detail ? <p className="nw-roster-detail">{player.detail}</p> : null}
                   <div className="nw-roster-foot">
                     {renderActions ? (
-                      <div className="nw-roster-actions">{renderActions(player, index)}</div>
+                      <div className="nw-roster-actions">{renderActions(player)}</div>
                     ) : (
                       <span />
                     )}
@@ -142,7 +139,6 @@ export function PlayerRoster({
                       className="nw-roster-drag"
                       aria-label={pick(lang, `Move ${player.name}. Drag, or use the arrow keys`, `ย้าย ${player.name} ลาก หรือใช้ปุ่มลูกศร`)}
                       title={pick(lang, 'Drag to reorder seats', 'ลากเพื่อจัดลำดับที่นั่ง')}
-                      aria-expanded={picked === player.id}
                       {...handleProps(player.id)}
                     >
                       <Icon name="grip" size={18} />

@@ -44,10 +44,10 @@ test('the moderator drags players to other seats with a finger', async ({ browse
   await expect(host.locator('.nw-roster-item[data-dragging]')).toHaveCount(0);
   expect(await host.locator('.nw-roster-item').evaluateAll((items) => items.some((item) => (item as HTMLElement).style.transform !== ''))).toBe(false);
 
-  // Without dragging: a tap on the handle brings out the arrows, and a keyboard has its own.
-  await expect(host.getByRole('button', { name: 'Move down' })).toHaveCount(0);
+  // A tap alone moves nobody. A keyboard does it with its arrow keys.
   await handle('Ben').tap();
-  await host.getByRole('button', { name: 'Move down' }).tap();
+  await expect(seats.first()).toHaveText('Ben');
+  await handle('Ben').press('ArrowDown');
   await expect(seats.nth(1)).toHaveText('Ben');
   await handle('Fay').focus();
   await host.keyboard.press('ArrowUp');

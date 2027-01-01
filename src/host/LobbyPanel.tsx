@@ -167,36 +167,16 @@ export function LobbyPanel({
                       : undefined
                 }))}
                 onMove={seatAt}
-                renderActions={(p, index) => (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon seat-arrow"
-                      aria-label={pick(lang, 'Move up', 'เลื่อนขึ้น')}
-                      disabled={index === 0}
-                      onClick={() => seatAt(index, index - 1)}
-                    >
-                      <Icon name="chevron-up" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost btn-icon seat-arrow"
-                      aria-label={pick(lang, 'Move down', 'เลื่อนลง')}
-                      disabled={index === players.length - 1}
-                      onClick={() => seatAt(index, index + 1)}
-                    >
-                      <Icon name="chevron-down" size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm btn-icon kick-btn ${kick.armed === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
-                      aria-label={kickNotice(lang, kick.armed === p.id, p.name)}
-                      title={kick.armed === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
-                      onClick={() => askKick(p.id)}
-                    >
-                      {kick.armed === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
-                    </button>
-                  </>
+                renderActions={(p) => (
+                  <button
+                    type="button"
+                    className={`btn btn-sm btn-icon kick-btn ${kick.armed === p.id ? 'btn-danger kick-confirm' : 'btn-ghost'}`}
+                    aria-label={kickNotice(lang, kick.armed === p.id, p.name)}
+                    title={kick.armed === p.id ? pick(lang, 'Click again to kick', 'คลิกอีกครั้งเพื่อเตะ') : pick(lang, 'Kick player', 'เตะผู้เล่น')}
+                    onClick={() => askKick(p.id)}
+                  >
+                    {kick.armed === p.id ? pick(lang, 'Kick?', 'เตะ?') : <Icon name="kick" size={14} />}
+                  </button>
                 )}
               />
             )}

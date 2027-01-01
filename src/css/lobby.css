@@ -560,21 +560,11 @@ button.nw-join-qr {
   padding: 0 12px;
 }
 
-/* For fingers the handle takes the place of the arrows, so that the name has room. A tap on it
-   swaps them for the kick button. */
-@media (pointer: coarse), (max-width: 560px) {
-  .nw-roster-card:not([data-picked]) .seat-arrow,
-  .nw-roster-card[data-picked] .kick-btn {
-    display: none;
-  }
-
+/* A finger needs more to hold on to. */
+@media (pointer: coarse) {
   .nw-roster-drag {
     width: 40px;
     height: 44px;
-  }
-
-  .nw-roster-card[data-picked] .nw-roster-drag {
-    color: var(--accent);
   }
 }
 
