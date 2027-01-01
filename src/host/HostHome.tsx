@@ -6,7 +6,10 @@ import { phaseWord, pick } from '../i18n';
 import { storage } from '../storage';
 import { Icon } from '../components/ui';
 import { StatsButton } from '../components/StatsDialog';
-import { RoomOptions } from './RoomOptions';
+import { NightCall } from './NightCall';
+
+/** Where every room starts. Both can be changed in its lobby. */
+const NEW_ROOM: GameSettings = { revealOnDeath: true, amuletOn: false };
 
 type SavedRoomStatus =
   | { state: 'checking' }
@@ -16,7 +19,6 @@ type SavedRoomStatus =
 
 export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: () => void }) {
   const navigate = useNavigate();
-  const [options, setOptions] = useState<GameSettings>({ revealOnDeath: true, amuletOn: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState<string[]>(() => storage.listHostCodes());
@@ -84,7 +86,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
     setBusy(true);
     setError('');
     try {
-      const { code } = await createRoom(options);
+      const { code } = await createRoom(NEW_ROOM);
       storage.saveHostRoom(code);
       setSaved(storage.listHostCodes());
       navigate(`/host/${code}`);
@@ -102,8 +104,8 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
   return (
     <main className="nightwatch-home">
       <section className="nw-hero" aria-labelledby="nw-hero-title">
+        <img className="nw-hero-art" src="/generated/dusk-village.webp" alt="" aria-hidden="true" decoding="async" />
         <div className="nw-hero-copy">
-          <p className="eyebrow nw-eyebrow">{pick(lang, 'Game master console', 'คอนโซลผู้ดำเนินเกม')}</p>
           <h1 id="nw-hero-title" className="hero-title">
             {lang === 'th' ? (
               'คุมจังหวะหมู่บ้านให้ต่อเนื่อง'
@@ -120,37 +122,21 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               'กำหนดบทบาท เรียกช่วงกลางคืน และนับคะแนนโหวตโดยไม่เสียเนื้อเรื่อง'
             )}
           </p>
-          <div className="nw-hero-stats">
-            <StatsButton auth={null} lang={lang} canDelete />
+          <div className="nw-hero-actions">
+            <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={create}>
+              {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
+              {!busy && <Icon name="arrow-right" size={18} className="arrow" />}
+            </button>
+            <StatsButton auth={null} lang={lang} canDelete className="btn btn-lg" />
           </div>
-        </div>
-
-        <section className="panel setup-card nw-setup" aria-label={pick(lang, 'Room setup', 'ตั้งค่าห้อง')}>
-          <div className="nw-card-head">
-            <div>
-              <h2>{pick(lang, 'New room', 'ห้องใหม่')}</h2>
-              <p className="muted small">
-                {pick(lang, 'You can change both options in the lobby.', 'เปลี่ยนทั้งสองตัวเลือกได้ในห้องรอ')}
-              </p>
-            </div>
-          </div>
-          <RoomOptions
-            options={options}
-            idPrefix="home-switch"
-            lang={lang}
-            onChange={(change) => setOptions((before) => ({ ...before, ...change }))}
-          />
-          <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={create}>
-            {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
-            {!busy && <Icon name="arrow-right" size={18} className="arrow" />}
-          </button>
           {error && (
             <p className="error nw-error" role="alert">
               <Icon name="close" size={16} />
               <span>{error}</span>
             </p>
           )}
-        </section>
+        </div>
+        <NightCall lang={lang} />
       </section>
 
       {saved.length > 0 && (
