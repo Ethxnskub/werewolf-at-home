@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
-import { timerRemaining, type Language, type PlayerView } from '../api';
+import type { Language, PlayerView } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
 import { SeatContent } from '../components/Avatar';
 import { RadioCards } from '../components/RadioCards';
-import { TimerRing } from '../components/TimerRing';
+import { DayRing, SecondsLeft } from '../components/clock';
 
 export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Language; send: (event: string, payload?: unknown) => Promise<boolean> }) {
   const day = view.day;
-  const [now, setNow] = useState(() => Date.now());
   const [selected, setSelected] = useState('');
   const [pending, setPending] = useState<'second' | 'live' | 'die' | 'nominate' | 'end' | null>(null);
   const [actionError, setActionError] = useState('');
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(id);
-  }, []);
   useEffect(() => {
     setPending(null);
     setActionError('');
@@ -48,7 +43,6 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
       </section>
     );
   }
-  const remaining = timerRemaining(day, view.phase, now);
   const nom = day.nomination;
   const targets = view.players.filter((p) => p.alive && p.id !== view.you.id && p.id !== nom?.nominee?.id);
   const nameOf = (id: string | undefined | null) => view.players.find((p) => p.id === id)?.name ?? id ?? '?';
@@ -72,11 +66,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
       : pick(lang, 'Discuss with the village and wait for a nomination.', 'พูดคุยกับทุกคนในหมู่บ้านและรอการเสนอชื่อ');
   const votesCast = nom?.votesCast ?? 0;
   const eligible = Math.max(1, nom?.eligibleCount ?? 1);
-  const secondsToSecond = day.nominationDeadline ? Math.max(0, Math.ceil((day.nominationDeadline - now) / 1000)) : null;
-
-  const secondsLeft = secondsToSecond !== null && (
-    <span className="tabular"> {pick(lang, `${secondsToSecond}s left.`, `เหลือ ${secondsToSecond} วินาที`)}</span>
-  );
+  const secondsLeft = day.nominationDeadline ? <SecondsLeft deadline={day.nominationDeadline} lang={lang} /> : null;
 
   return (
     <section className="pl-card pl-day">
@@ -85,10 +75,10 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
           <h2 className="pl-title">{title}</h2>
           {subtitle && <p className="muted small">{subtitle}</p>}
         </div>
-        <TimerRing
-          remainingMs={remaining ?? 0}
+        <DayRing
+          day={day}
+          phase={view.phase}
           totalMs={day.timerTotalMs}
-          paused={day.paused}
           label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')}
         />
       </div>

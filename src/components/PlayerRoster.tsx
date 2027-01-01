@@ -17,7 +17,7 @@ export type RosterPlayer = {
   seatNo: number;
   avatar?: string | null;
   status: RosterStatus;
-  detail?: string;
+  detail?: ReactNode;
 };
 
 const STATUS_ORDER: RosterStatus[] = ['ready', 'online', 'offline'];

@@ -3,30 +3,22 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { storage } from '../api';
 import { pick } from '../i18n';
-import { preloadImage } from '../preload';
+import { loadRoute } from '../routes';
 import { MoonMark } from './ui';
 import { prefersReducedMotion } from './motion';
 
 type RoomVeil = { key: number; label: string; code: string; leaving: boolean };
 
-const BOOT_MIN_MS = 500;
-const BOOT_MAX_MS = 2500;
-const ROOM_HOLD_MS = 340;
+/** Counted from when the page was opened: shorter than this reads as a flicker. */
+const BOOT_MIN_MS = 450;
+/** Waiting for the typefaces stops here. */
+const BOOT_MAX_MS = 1800;
+const ROOM_HOLD_MS = 160;
 // Both match the fade-out in the stylesheets.
-const BOOT_EXIT_MS = 280;
-const ROOM_EXIT_MS = 240;
+const BOOT_EXIT_MS = 200;
+const ROOM_EXIT_MS = 180;
 const BOOT_FLAG = 'mv-veil-booted';
 const ROOM_ROUTE = /^\/(join|host|watch)\/([^/]+)/;
-const LANDING_ROUTE = /^\/(join\/?)?$/;
-const LANDING_ART = [
-  '/generated/dusk-village.jpg',
-  '/cards/role-villager.jpg',
-  '/cards/role-seer.jpg',
-  '/cards/role-werewolf.jpg',
-  '/cards/role-witch.jpg',
-  '/cards/role-hunter.jpg'
-];
-
 function bootSeenBefore() {
   try {
     const seen = window.sessionStorage.getItem(BOOT_FLAG) === '1';
@@ -58,8 +50,9 @@ function useBootScreen(path: string) {
       return;
     }
     const quick = bootSeenBefore() || prefersReducedMotion();
-    const tasks: Array<Promise<unknown>> = [document.fonts?.ready ?? Promise.resolve()];
-    if (!quick && LANDING_ROUTE.test(path)) tasks.push(...LANDING_ART.map(preloadImage));
+    // Pictures are not waited for: the page is ready to use without them.
+    const route = loadRoute(path).catch(() => undefined);
+    const tasks: Array<Promise<unknown>> = [route, document.fonts?.ready ?? Promise.resolve()];
     let done = 0;
     for (const task of tasks) {
       void task.finally(() => {
@@ -67,9 +60,11 @@ function useBootScreen(path: string) {
         screen.style.setProperty('--boot-progress', String(0.3 + (0.7 * done) / tasks.length));
       });
     }
+    const until = (ms: number) =>
+      new Promise<void>((resolve) => window.setTimeout(resolve, Math.max(0, ms - performance.now())));
     const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-    const ready = quick ? Promise.resolve() : Promise.all([...tasks, wait(BOOT_MIN_MS)]);
-    void Promise.race([ready, wait(BOOT_MAX_MS)]).then(async () => {
+    const ready = quick ? route : Promise.race([Promise.all([...tasks, until(BOOT_MIN_MS)]), Promise.all([route, until(BOOT_MAX_MS)])]);
+    void ready.then(async () => {
       screen.classList.add('is-leaving');
       cover(false);
       await wait(BOOT_EXIT_MS);
@@ -84,6 +79,11 @@ export function PreloadVeil() {
   const lastPath = useRef(pathname);
   const [veil, setVeil] = useState<RoomVeil | null>(null);
   useBootScreen(pathname);
+
+  // A game lasts an hour. Without this, the drifting sky behind the panels keeps the phone drawing all that time.
+  useLayoutEffect(() => {
+    document.body.classList.toggle('in-room', ROOM_ROUTE.test(pathname));
+  }, [pathname]);
 
   // Before paint, so the new page is never seen ahead of its curtain.
   useLayoutEffect(() => {

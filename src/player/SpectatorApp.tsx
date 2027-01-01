@@ -16,7 +16,7 @@ import {
 import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
 import { Seat } from '../components/Avatar';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
-import { TimerRing } from '../components/TimerRing';
+import { DayRing } from '../components/clock';
 import { VoteBars } from '../components/VoteBars';
 import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
@@ -56,7 +56,6 @@ export default function SpectatorApp() {
   const [authLost, setAuthLost] = useState(false);
   const [, setError] = useState('');
   const [phaseBanner, setPhaseBanner] = useState('');
-  const [now, setNow] = useState(() => Date.now());
   const socketRef = useRef<RoomSocket | null>(null);
   const prevPhase = useRef<PlayerView['phase'] | null>(null);
   const bannerTimer = useRef<number | null>(null);
@@ -69,11 +68,6 @@ export default function SpectatorApp() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [code]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (spectatorToken || !rawCode) {
@@ -228,7 +222,6 @@ export default function SpectatorApp() {
   }
 
   const phase = view?.phase ?? 'LOBBY';
-  const remaining = view?.day ? timerRemaining(view.day, phase, now) : null;
   const ended = phase === 'ENDED';
 
   return (
@@ -273,11 +266,11 @@ export default function SpectatorApp() {
             </span>
             <span className="pl-status-sub">{pick(lang, `Room ${code}`, `ห้อง ${code}`)}</span>
           </div>
-          {remaining !== null && (
-            <TimerRing
-              remainingMs={remaining}
-              totalMs={view?.day?.timerTotalMs}
-              paused={view?.day?.paused}
+          {view?.day && timerRemaining(view.day, phase, Date.now()) !== null && (
+            <DayRing
+              day={view.day}
+              phase={phase}
+              totalMs={view.day.timerTotalMs}
               compact
               label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')}
             />

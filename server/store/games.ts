@@ -19,6 +19,8 @@ export class StaleGameError extends Error {
 // through if the stored version is still the one this copy was loaded from.
 const loadedVersions = new WeakMap<GameState, number>();
 const stagedSnapshots = new WeakMap<GameState, Statement>();
+/** Log entries that are in the database already, so a long game does not write them all again. */
+const savedLog = new WeakMap<GameState, Set<string>>();
 
 /** Aborts the whole batch when `condition` is false, by breaking a NOT NULL rule. */
 function assertStatement(condition: string, args: Statement['args']): Statement {
@@ -116,23 +118,25 @@ async function writeGame(state: GameState, guards: Statement[]): Promise<void> {
     { sql: 'DELETE FROM assignments WHERE game_id = ?', args: [state.id] },
   ];
 
-  for (const player of state.players) {
-    const team = roleDefinition(player.role)?.team ?? 'village';
+  if (state.players.length > 0) {
     statements.push({
       sql: `INSERT INTO assignments (game_id, player_id, role_key, team, alive, flags_json)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      args: [
+       VALUES ${state.players.map(() => '(?, ?, ?, ?, ?, ?)').join(', ')}`,
+      args: state.players.flatMap((player) => [
         state.id,
         player.id,
         player.role,
-        team,
+        roleDefinition(player.role)?.team ?? 'village',
         player.alive ? 1 : 0,
         JSON.stringify(player.flags ?? {}),
-      ],
+      ]),
     });
   }
 
-  for (const entry of state.log ?? []) {
+  const log = state.log ?? [];
+  const alreadySaved = savedLog.get(state);
+  for (const entry of log) {
+    if (alreadySaved?.has(entry.id)) continue;
     statements.push({
       sql: 'INSERT OR IGNORE INTO log_entries (id, game_id, time, type, detail_json) VALUES (?, ?, ?, ?, ?)',
       args: [entry.id, state.id, entry.at, entry.type, JSON.stringify(entry.detail ?? {})],
@@ -171,6 +175,7 @@ async function writeGame(state: GameState, guards: Statement[]): Promise<void> {
   const results = await guardedBatch(statements);
   stagedSnapshots.delete(state);
   loadedVersions.set(state, Number(results[guards.length]?.rows[0]?.version));
+  savedLog.set(state, new Set(log.map((entry) => entry.id)));
 }
 
 export async function loadGameForRoom(roomId: string): Promise<GameState | undefined> {
@@ -178,10 +183,16 @@ export async function loadGameForRoom(roomId: string): Promise<GameState | undef
     'SELECT state_json, version FROM games WHERE room_id = ? ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1',
     roomId,
   );
+  return readGameRow(row);
+}
+
+/** Remembers which version was read, so a later save notices if someone else saved first. */
+export function readGameRow(row: GameRow | undefined): GameState | undefined {
   if (!row) return undefined;
   try {
     const state = JSON.parse(row.state_json) as GameState;
     loadedVersions.set(state, Number(row.version));
+    savedLog.set(state, new Set((state.log ?? []).map((entry) => entry.id)));
     return state;
   } catch {
     return undefined;
@@ -242,13 +253,21 @@ export async function saveSnapshot(state: GameState, label = ''): Promise<void> 
   ]);
 }
 
+/** The latest undo points. `game` is SQL for the game's id, with `arg` as its one parameter. */
+export function snapshotList(game: string, arg: string, limit = 80): Statement {
+  return {
+    sql: `SELECT id, seq, round, phase, label, created_at FROM game_snapshots
+     WHERE game_id = ${game} ORDER BY seq DESC, id DESC LIMIT ?`,
+    args: [arg, limit],
+  };
+}
+
 export async function listSnapshots(gameId: string, limit = 80): Promise<SnapshotSummary[]> {
-  const rows = await all<SnapshotRow>(
-    `SELECT id, seq, round, phase, label, created_at FROM game_snapshots
-     WHERE game_id = ? ORDER BY seq DESC, id DESC LIMIT ?`,
-    gameId,
-    limit,
-  );
+  const { sql, args } = snapshotList('?', gameId, limit);
+  return readSnapshotRows(await all<SnapshotRow>(sql, ...args));
+}
+
+export function readSnapshotRows(rows: SnapshotRow[]): SnapshotSummary[] {
   return rows.map((row) => ({
     id: Number(row.id),
     seq: Number(row.seq),

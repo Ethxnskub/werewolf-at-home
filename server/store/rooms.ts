@@ -154,9 +154,8 @@ export async function createPlayer(
 ): Promise<{ player: PlayerRecord; token: string }> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error('Player name is required.');
-  if (await findPlayerByName(roomId, trimmed)) throw new Error('NAME_TAKEN');
-
   const players = await listPlayers(roomId);
+  if (players.some((player) => player.name.trim().toLowerCase() === trimmed.toLowerCase())) throw new Error('NAME_TAKEN');
   const seatNo = players.reduce((max, player) => Math.max(max, player.seatNo), 0) + 1;
   const id = randomUUID();
   const token = generateSecret();
@@ -354,12 +353,8 @@ export async function touchModerator(roomId: string): Promise<void> {
   await run('UPDATE rooms SET moderator_seen_at = ? WHERE id = ?', Date.now(), roomId);
 }
 
-export async function getModeratorSeenAt(roomId: string): Promise<number> {
-  const row = await get<{ moderator_seen_at: number }>(
-    'SELECT moderator_seen_at FROM rooms WHERE id = ?',
-    roomId,
-  );
-  return Number(row?.moderator_seen_at ?? 0);
+export async function touchSpectator(spectatorId: string): Promise<void> {
+  await run('UPDATE spectators SET last_seen_at = ? WHERE id = ?', Date.now(), spectatorId);
 }
 
 export async function touchPlayerPresence(playerId: string): Promise<void> {

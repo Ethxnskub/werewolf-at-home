@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { timerRemaining, type DayView, type Language, type ModeratorView } from '../api';
+import type { DayView, Language, ModeratorView } from '../api';
 import { nominationStatusLabel, pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
-import { FlipCountdown } from '../components/FlipCountdown';
+import { DayFlip } from '../components/clock';
 import { Kbd, useShortcut } from '../components/Kbd';
 import { VoteBars } from '../components/VoteBars';
 
@@ -10,16 +10,13 @@ export function DayPanel({
   view,
   day,
   lang,
-  send,
-  now
+  send
 }: {
   view: ModeratorView;
   day: DayView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
-  now: number;
 }) {
-  const remaining = timerRemaining(day, view.phase, now);
   const nameOf = (id: string | undefined | null) => view.players.find((p) => p.id === id)?.name ?? id ?? '?';
   const nom = day.nomination;
   const votes = nom?.votes ?? {};
@@ -55,11 +52,7 @@ export function DayPanel({
             </span>
           )}
         </div>
-        <FlipCountdown
-          remainingMs={remaining ?? 0}
-          paused={day.paused}
-          label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')}
-        />
+        <DayFlip day={day} phase={view.phase} label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')} />
       </div>
       <div className="day-controls">
         <button type="button" className="btn btn-sm" aria-keyshortcuts="P" onClick={togglePause}>

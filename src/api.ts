@@ -147,6 +147,8 @@ interface TransportEvent {
 interface StateResponse {
   role?: 'moderator' | 'player' | 'spectator';
   view?: unknown;
+  /** Names the content of `view`. Sent back with the next update, which then skips a view that is the same. */
+  version?: string;
   events?: TransportEvent[];
   moderatorAway?: boolean;
   playerId?: string;
@@ -167,6 +169,8 @@ function transportHeaders(auth: SocketAuth): Record<string, string> {
 }
 
 const POLL_INTERVAL_MS = 1000;
+/** While nobody is looking at this page. */
+const HIDDEN_POLL_INTERVAL_MS = 3000;
 // Longer than the server keeps retrying an action that collided with another one.
 const ACTION_TIMEOUT_MS = 15_000;
 
@@ -194,7 +198,9 @@ export class RoomSocket {
   private abort: AbortController | null = null;
   private stopped = false;
   private firstResolved = false;
-  private lastView = '';
+  private version = '';
+  /** Counts actions, so an update that set out before one cannot undo what it showed. */
+  private actions = 0;
   private moderatorAway: boolean | null = null;
 
   constructor(private auth: SocketAuth) {
@@ -205,7 +211,16 @@ export class RoomSocket {
       this.timer = null;
       void this.poll();
     }, 0);
+    document.addEventListener('visibilitychange', this.onVisible);
   }
+
+  /** Picking the phone up again shows the game as it is now, not as it was. */
+  private onVisible = (): void => {
+    if (document.hidden || this.timer === null) return;
+    window.clearTimeout(this.timer);
+    this.timer = null;
+    void this.poll();
+  };
 
   on(event: string, listener: Listener): void {
     let set = this.listeners.get(event);
@@ -234,6 +249,7 @@ export class RoomSocket {
 
   async request(event: string, payload: unknown = {}): Promise<Record<string, unknown>> {
     if (this.stopped || !this.connected) throw new Error('offline');
+    this.actions += 1;
     const controller = new AbortController();
     let timedOut = false;
     const timeout = window.setTimeout(() => {
@@ -255,6 +271,7 @@ export class RoomSocket {
     }
     window.clearTimeout(timeout);
     const data = await res.json().catch(() => null) as ActionResponse | null;
+    this.actions += 1;
     if (res.status === 404) {
       this.emit('room.closed', { reason: data?.reason ?? 'not_found' });
       this.connected = false;
@@ -280,7 +297,7 @@ export class RoomSocket {
     } else {
       this.applyEvents(data.events);
       this.applyPresence(data.moderatorAway);
-      if (data.view && data.role) this.deliverView(data.role, data.view);
+      this.deliverView(data);
     }
     return data.ack && typeof data.ack === 'object' ? data.ack : { ok: true };
   }
@@ -301,15 +318,15 @@ export class RoomSocket {
     this.emit('moderator.presence', { away });
   }
 
-  private deliverView(role: string, view: unknown): void {
-    const serialized = JSON.stringify(view);
-    if (serialized === this.lastView) return;
-    this.lastView = serialized;
+  private deliverView({ role, view, version }: StateResponse): void {
+    if (!role || !view || (version && version === this.version)) return;
+    this.version = version ?? '';
     this.emit('state.sync', { role, view });
   }
 
   private stop(): void {
     this.stopped = true;
+    document.removeEventListener('visibilitychange', this.onVisible);
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
       this.timer = null;
@@ -326,13 +343,14 @@ export class RoomSocket {
   private async poll(): Promise<void> {
     if (this.stopped || this.inFlight) return;
     this.inFlight = true;
+    const { actions } = this;
     const controller = new AbortController();
     this.abort = controller;
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     let res: Response | null = null;
     try {
       res = await fetch(`/api/rooms/${encodeURIComponent(this.auth.code)}/state`, {
-        headers: transportHeaders(this.auth),
+        headers: { ...transportHeaders(this.auth), ...(this.version && { 'x-view-version': this.version }) },
         cache: 'no-store',
         signal: controller.signal
       });
@@ -386,7 +404,7 @@ export class RoomSocket {
     }
     this.applyEvents(data.events);
     this.applyPresence(data.moderatorAway);
-    if (data.view && data.role) this.deliverView(data.role, data.view);
+    if (actions === this.actions) this.deliverView(data);
     this.schedule();
   }
 
@@ -408,7 +426,7 @@ export class RoomSocket {
     this.timer = window.setTimeout(() => {
       this.timer = null;
       void this.poll();
-    }, POLL_INTERVAL_MS);
+    }, document.hidden ? HIDDEN_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
   }
 }
 
@@ -425,6 +443,7 @@ export function emitAck<T extends AckResult = AckResult>(socket: RoomSocket | nu
 
 const LANG_KEY = 'moonlit.lang';
 const SOUND_KEY = 'moonlit.sound';
+const RELOAD_KEY = 'moonlit.reloaded';
 const PICTURE_KEY = 'moonlit.picture';
 const HOST_PREFIX = 'moonlit.host.';
 const PLAYER_PREFIX = 'moonlit.player.';
@@ -469,6 +488,13 @@ function listCodes(prefix: string): string[] {
 }
 
 export const storage = {
+  /** True at most once a minute, so a page that cannot load its files does not reload for ever. */
+  claimReload(): boolean {
+    const now = Date.now();
+    if (now - Number(safeGet(RELOAD_KEY) ?? 0) < 60_000) return false;
+    safeSet(RELOAD_KEY, String(now));
+    return true;
+  },
   getLang(): Language {
     return safeGet(LANG_KEY) === 'th' ? 'th' : 'en';
   },

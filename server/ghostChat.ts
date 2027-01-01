@@ -1,7 +1,6 @@
-import type { GhostChatView } from '../shared/views.js';
+import type { GhostChatView, GhostMessageView } from '../shared/views.js';
 import type { GameState } from './game/types.js';
 import type { SocketAuth } from './realtime.js';
-import { listGhostMessages } from './store.js';
 
 /**
  * Who may join the eliminated players' chat. Null means the chat is not for them.
@@ -16,14 +15,16 @@ export function ghostChatAccess(state: GameState, playerId: string | undefined):
   return state.pendingHunterShot?.hunterId === player.id ? 'shot' : 'open';
 }
 
-export async function ghostChatView(auth: SocketAuth, state: GameState | undefined): Promise<GhostChatView | null> {
+export function ghostChatView(
+  auth: SocketAuth,
+  state: GameState | undefined,
+  messages: GhostMessageView[],
+): GhostChatView | null {
   if (!state) return null;
   if (auth.role === 'moderator') {
-    if (state.players.every((player) => player.alive)) return null;
-    return { access: 'read', messages: await listGhostMessages(state.id) };
+    return state.players.every((player) => player.alive) ? null : { access: 'read', messages };
   }
   if (auth.role !== 'player') return null;
   const access = ghostChatAccess(state, auth.playerId);
-  if (!access) return null;
-  return { access, messages: access === 'open' ? await listGhostMessages(state.id) : [] };
+  return access && { access, messages: access === 'open' ? messages : [] };
 }

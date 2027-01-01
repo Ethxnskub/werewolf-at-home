@@ -236,10 +236,13 @@ const COLUMNS: Array<{ table: string; column: string; definition: string }> = [
 async function initSchema(db: Client): Promise<void> {
   await db.batch(SCHEMA, 'write');
   const has = new Set<string>();
-  for (const table of new Set(COLUMNS.map((column) => column.table))) {
-    const info = await db.execute(`PRAGMA table_info(${table})`);
-    for (const row of info.rows) has.add(`${table}.${String(row.name)}`);
-  }
+  // Together rather than one by one: someone is waiting for this server to wake up.
+  await Promise.all(
+    [...new Set(COLUMNS.map((column) => column.table))].map(async (table) => {
+      const info = await db.execute(`PRAGMA table_info(${table})`);
+      for (const row of info.rows) has.add(`${table}.${String(row.name)}`);
+    }),
+  );
   for (const { table, column, definition } of COLUMNS) {
     if (has.has(`${table}.${column}`)) continue;
     await db.execute(`ALTER TABLE ${table} ADD COLUMN ${definition}`).catch((error: unknown) => {
@@ -281,6 +284,12 @@ export async function run(sql: string, ...args: InValue[]): Promise<number> {
 export async function batch(statements: InStatement[]): Promise<ResultSet[]> {
   const db = await ready();
   return db.batch(statements, 'write');
+}
+
+/** Several reads in one trip, all seeing the same moment. */
+export async function readBatch(statements: InStatement[]): Promise<ResultSet[]> {
+  const db = await ready();
+  return db.batch(statements, 'read');
 }
 
 export const db = {

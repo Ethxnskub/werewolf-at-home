@@ -65,6 +65,8 @@ export function JoinScreen({
     }
   };
 
+  const [artLoaded, setArtLoaded] = useState(false);
+
   useEffect(() => {
     if (!reconnect) return;
     let stopped = false;
@@ -144,7 +146,14 @@ export function JoinScreen({
       </header>
       <main className="join-gate">
         <div className="gate-backdrop" aria-hidden="true">
-          <img className="gate-art" src="/generated/dusk-village.jpg" alt="" />
+          <img
+            className="gate-art"
+            src="/generated/dusk-village.webp"
+            alt=""
+            decoding="async"
+            data-loaded={artLoaded || undefined}
+            onLoad={() => setArtLoaded(true)}
+          />
         </div>
         <section className="gate-intro" aria-label={pick(lang, 'About the game', 'เกี่ยวกับเกม')}>
           <h1 className="gate-title">
@@ -166,11 +175,11 @@ export function JoinScreen({
             )}
           </p>
           <div className="gate-fan" aria-hidden="true">
-            <img src="/cards/role-villager.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
-            <img src="/cards/role-seer.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
-            <img src="/cards/role-werewolf.jpg" alt="" width={296} height={402} decoding="async" />
-            <img src="/cards/role-witch.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
-            <img src="/cards/role-hunter.jpg" alt="" width={296} height={402} loading="lazy" decoding="async" />
+            <img src="/cards/role-villager.webp" alt="" width={296} height={402} loading="lazy" decoding="async" />
+            <img src="/cards/role-seer.webp" alt="" width={296} height={402} loading="lazy" decoding="async" />
+            <img src="/cards/role-werewolf.webp" alt="" width={296} height={402} loading="lazy" decoding="async" />
+            <img src="/cards/role-witch.webp" alt="" width={296} height={402} loading="lazy" decoding="async" />
+            <img src="/cards/role-hunter.webp" alt="" width={296} height={402} loading="lazy" decoding="async" />
           </div>
         </section>
         <div className="join-wrap">

@@ -13,7 +13,7 @@
         position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; overflow: hidden;
         background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
         color: #d7a84b; text-align: center; pointer-events: none;
-        transition: opacity 280ms cubic-bezier(0.4, 0, 1, 1);
+        transition: opacity 200ms cubic-bezier(0.4, 0, 1, 1);
       }
       .boot.is-leaving { opacity: 0; }
       .boot-glow {
@@ -23,7 +23,7 @@
       }
       .boot-core {
         position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px;
-        transition: transform 280ms cubic-bezier(0.4, 0, 1, 1);
+        transition: transform 200ms cubic-bezier(0.4, 0, 1, 1);
       }
       .boot.is-leaving .boot-core { transform: translateY(-10px) scale(1.03); }
       .boot-emblem { position: relative; display: grid; place-items: center; width: 86px; height: 86px; }

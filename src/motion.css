@@ -28,7 +28,7 @@ body.veil-open #root *::after {
   place-items: center;
   background: radial-gradient(120% 90% at 50% 38%, #1b2530 0%, #0e1216 62%, #090c0f 100%);
   pointer-events: none;
-  transition: opacity 240ms var(--ease-exit);
+  transition: opacity 180ms var(--ease-exit);
 }
 
 .room-veil.is-leaving {

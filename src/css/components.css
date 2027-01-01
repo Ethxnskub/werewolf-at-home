@@ -214,6 +214,35 @@
   font-size: 12px;
 }
 
+/* Both bars are solid, so blurring what lies behind them was work nobody could see. */
+.room-bar,
+.tab-bar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.tab-bar {
+  background: var(--nw-bg);
+}
+
+/* ---------- A still background during a game ---------- */
+
+body.in-room::before,
+body.in-room::after,
+body.in-room .brand-mark .moon-mark,
+body.in-room .empty .moon-mark {
+  animation: none;
+}
+
+/* The picture arrives after the page does. */
+.gate-art:not([data-loaded]) {
+  opacity: 0;
+}
+
+.gate-art {
+  transition: opacity 500ms ease-out;
+}
+
 /* ---------- Seats: flat numbers ---------- */
 
 .seat:not(:has(> .photo)),

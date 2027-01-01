@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, errorText, storage, verifyModeratorPassword, type Language } from '../api';
 import { pick } from '../i18n';
+import { loadRoute } from '../routes';
 import { Icon } from './ui';
 
 export function ModeratorPasswordForm({
@@ -95,6 +96,11 @@ export function ModeratorPasswordDialog({
   onUnlocked: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+
+  // The console arrives while the password is being typed.
+  useEffect(() => {
+    void loadRoute('/host').catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const dialog = ref.current;
