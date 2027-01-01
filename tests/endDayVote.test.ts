@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nominate, tickGame, voteToEndDay } from '../server/game/engine';
+import { nominate, secondNomination, tickGame, voteToEndDay } from '../server/game/engine';
 import type { GameState } from '../server/game/types';
 import { buildPlayerView } from '../server/views';
 import type { RoomRecord } from '../server/store/common';
@@ -13,8 +13,8 @@ function day(players = 6): GameState {
 }
 
 const vote = (state: GameState, ...ids: string[]) => ids.map((id) => voteToEndDay(state, id, true).ok);
-const endVote = (state: GameState, id: string) =>
-  buildPlayerView({ id: 'r', code: '1' } as RoomRecord, state, id, [])?.day?.endVote;
+const dayOf = (state: GameState, id: string) => buildPlayerView({ id: 'r', code: '1' } as RoomRecord, state, id, [])?.day;
+const endVote = (state: GameState, id: string) => dayOf(state, id)?.endVote;
 
 describe('voting to end the day early', () => {
   it('needs more than half of the living players', () => {
@@ -84,3 +84,29 @@ describe('voting to end the day early', () => {
     expect(state.phase).toBe('NIGHT');
   });
 });
+
+describe('seconding a nomination', () => {
+  it('takes a raised hand and no voice, so a silenced player may do it', () => {
+    const state = day(6);
+    state.players[1]!.flags.silencedRound = state.round;
+    expect(nominate(state, 'p2', 'p5')).toMatchObject({ ok: false });
+    expect(nominate(state, 'p1', 'p5').ok).toBe(true);
+    expect(dayOf(state, 'p2')?.canSecond).toBe(true);
+    expect(secondNomination(state, 'p2').ok).toBe(true);
+    expect(state.day!.nomination).toMatchObject({ seconderId: 'p2', status: 'voting' });
+    expect(state.phase).toBe('VOTING');
+  });
+
+  it('is not for those who are away or out, nor for the two it is about', () => {
+    const state = day(6);
+    state.players[1]!.flags.banishedRound = state.round;
+    state.players[2]!.alive = false;
+    nominate(state, 'p1', 'p5');
+    for (const id of ['p1', 'p2', 'p3', 'p5']) {
+      expect(Boolean(dayOf(state, id)?.canSecond), id).toBe(false);
+      expect(secondNomination(state, id).ok, id).toBe(false);
+    }
+    expect(dayOf(state, 'p4')?.canSecond).toBe(true);
+  });
+});
+

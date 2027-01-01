@@ -341,3 +341,24 @@ test('someone who came back under a new name gets their seat back, and no role i
   await expect(host.getByTitle('New Cora')).toBeVisible();
   for (const page of [host, here]) await page.context().close();
 });
+
+test('whoever is silenced cannot nominate, but can second and vote', async ({ browser, request }) => {
+  const { as, seats, moderate, playToDay, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'spellcaster', 'villager', 'villager', 'villager', 'villager']);
+  // The Spellcaster wakes from the second night on.
+  await moderate('day.end');
+  await moderate('night.next');
+  await as(1, 'night.action', { targetId: seats[2]!.playerId });
+  let { phase } = await moderate('night.next');
+  while (phase === 'NIGHT') ({ phase } = await moderate('night.next'));
+  await moderate('night.confirm');
+
+  const cora = await openSeat(browser, 2);
+  await expect(cora.getByText('You are silenced today. You can still second a nomination and vote.')).toBeVisible();
+  await expect(cora.getByRole('radiogroup', { name: 'Nominate someone' })).toHaveCount(0);
+  await as(3, 'nomination.make', { nomineeId: seats[0]!.playerId });
+  await cora.getByRole('button', { name: 'Second the nomination' }).click();
+  await cora.getByRole('button', { name: /Vote die/ }).click();
+  await expect(cora.getByText('You voted die')).toBeVisible();
+  await cora.context().close();
+});

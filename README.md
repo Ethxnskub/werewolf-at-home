@@ -147,7 +147,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | P.I. | Village | Once | Learn whether a player or either living neighbour is a Werewolf or Vampire. |
 | Tough Guy | Village | No night action | A pack attack kills you one night later. |
 | Diseased | Village | On death | If the pack kills you, they cannot kill the next night. |
-| Spellcaster | Village | Later nights | Silence one player for the next day. You may choose yourself, but never the same player twice. |
+| Spellcaster | Village | Later nights | Silence one player for the next day. They cannot talk, write or nominate, but they can second and vote. You may choose yourself, but never the same player twice. |
 | Old Hag | Village | Later nights | Send one player away for a day. You may choose yourself. |
 | Troublemaker | Village | Once | Cause two eliminations the next day. |
 | Martyr | Village | Special | Once, at a vote-out, you may die in place of the chosen player. |

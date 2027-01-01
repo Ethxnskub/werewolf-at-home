@@ -176,7 +176,7 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
     canSecond:
       phase === 'DAY' &&
       !waiting &&
-      canSpeak &&
+      canVote &&
       nomination?.status === 'nominated' &&
       self.id !== nomination.nominatorId &&
       self.id !== nomination.nomineeId,

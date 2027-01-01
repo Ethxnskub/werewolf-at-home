@@ -109,7 +109,8 @@ export function secondNomination(state: GameState, actorId: string): Outcome {
   if (nomination.status !== 'nominated') return refuse('This nomination is no longer open.');
   const actor = playerById(state, actorId);
   if (!actor) return refuse('Unknown player.');
-  if (!canSpeakToday(state, actor)) return refuse('You cannot second right now.');
+  // It takes a raised hand and no voice, so whoever is silenced may second as well.
+  if (!canVoteToday(state, actor)) return refuse('You cannot second right now.');
   if (actor.id === nomination.nominatorId) return refuse('The nominator cannot second their own nomination.');
   if (actor.id === nomination.nomineeId) return refuse('The nominee cannot second their own nomination.');
 
