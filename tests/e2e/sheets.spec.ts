@@ -3,18 +3,23 @@ import { phone, table } from './table';
 
 const names = ['Ada', 'Ben', 'Cora', 'Dex', 'Eli', 'Fay'];
 
-/** Draws a finger down the screen, in steps of 16 ms. */
+/** Draws a finger down the screen, in steps of 16 ms by its own clock: a busy computer must not make it slower. */
 async function pull(page: Page, from: { x: number; y: number }, way: number, steps: number, rest = 120): Promise<void> {
   const session = await page.context().newCDPSession(page);
-  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
-    session.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: from.x, y }] });
-  await send('touchStart', from.y);
+  const began = Date.now();
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', after: number, y?: number) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: from.x, y }],
+      timestamp: (began + after) / 1000,
+    });
+  await send('touchStart', 0, from.y);
   for (let step = 1; step <= steps; step += 1) {
-    await send('touchMove', from.y + (way * step) / steps);
+    await send('touchMove', step * 16, from.y + (way * step) / steps);
     await page.waitForTimeout(16);
   }
   await page.waitForTimeout(rest);
-  await send('touchEnd');
+  await send('touchEnd', steps * 16 + 8 + rest);
 }
 
 const sheet = (page: Page) => page.getByRole('dialog');
@@ -25,7 +30,8 @@ test('on a phone a window is a sheet that a finger can pull away', async ({ brow
   await moderate('game.start', { roleCounts: { werewolf: 2, seer: 1, villager: 3 } });
   const page = await openSeat(browser, 2);
   await expect(sheet(page)).toBeVisible();
-  await page.waitForTimeout(600);
+  // It slides in, and is only worth measuring once it stands still.
+  await sheet(page).evaluate((panel) => Promise.all(panel.getAnimations().map(({ finished }) => finished)));
   const box = (await sheet(page).boundingBox())!;
   expect(Math.round(box.x)).toBe(0);
   expect(Math.round(box.width)).toBe(phone.viewport.width);
