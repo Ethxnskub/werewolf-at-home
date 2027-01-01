@@ -10,6 +10,7 @@ import { pick } from '../i18n';
 import { storage } from '../storage';
 import { startSession } from './account';
 import { problemOf, type AccountField, type Problem } from './problems';
+import { strengthOf, type Strength } from './strength';
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -166,16 +167,15 @@ export function AccountCard({ lang, hasLinkCode }: { lang: Language; hasLinkCode
       spellCheck: false,
       enterKeyHint: step === 'forgot' ? 'send' : 'next'
     });
-  const newPassword = (label: string) =>
-    field(
+  const newPassword = (label: string) => {
+    const strength = strengthOf(values.password, [values.username, values.email]);
+    return field(
       'password',
       label,
       { name: 'new-password', autoComplete: 'new-password', enterKeyHint: 'send' },
-      <span className="account-rule" data-met={isPassword(values.password) || undefined}>
-        <Icon name="check" size={14} />
-        {pick(lang, `At least ${MIN_PASSWORD} characters`, `อย่างน้อย ${MIN_PASSWORD} ตัวอักษร`)}
-      </span>
+      <PasswordHint strength={strength} empty={!values.password} lang={lang} />
     );
+  };
   const code = () => (
     <div className="field">
       <label htmlFor="account-code">{pick(lang, 'Code from the email', 'รหัสจากอีเมล')}</label>
@@ -422,5 +422,36 @@ function Resend({ sentAt, lang, busy, onResend }: { sentAt: number; lang: Langua
     <button type="button" className="btn btn-ghost btn-sm tabular" disabled={busy || left > 0} onClick={onResend}>
       {left > 0 ? pick(lang, `New code in ${left} s`, `ขอรหัสใหม่ได้ใน ${left} วิ`) : pick(lang, 'Send a new code', 'ส่งรหัสใหม่')}
     </button>
+  );
+}
+
+const STRENGTHS: Array<[string, string]> = [
+  ['Too short', 'สั้นเกินไป'],
+  ['Easy to guess', 'เดาง่าย'],
+  ['Fair', 'พอใช้'],
+  ['Good', 'ดี'],
+  ['Strong', 'แข็งแรง']
+];
+
+/** After 21st.dev "Password Strength" by @ddoemonn (id 23542). Advice, apart from the length. */
+function PasswordHint({ strength, empty, lang }: { strength: Strength; empty: boolean; lang: Language }) {
+  return (
+    <span className="strength" data-strength={empty ? undefined : strength}>
+      <span className="strength-bars" aria-hidden="true">
+        {[1, 2, 3, 4].map((step) => (
+          <span key={step} data-on={(!empty && strength >= step) || undefined} />
+        ))}
+      </span>
+      <span className="strength-text">
+        <span className="account-rule" data-met={strength > 0 || undefined}>
+          <Icon name="check" size={14} />
+          {pick(lang, `At least ${MIN_PASSWORD} characters`, `อย่างน้อย ${MIN_PASSWORD} ตัวอักษร`)}
+        </span>
+        {!empty && strength > 0 && <strong className="strength-word">{pick(lang, ...STRENGTHS[strength]!)}</strong>}
+      </span>
+      {(strength === 1 || strength === 2) && (
+        <span>{pick(lang, 'Longer is stronger: three or four random words work well.', 'ยิ่งยาวยิ่งดี ลองใช้คำสุ่มสามหรือสี่คำ')}</span>
+      )}
+    </span>
   );
 }
