@@ -180,6 +180,21 @@ playtest/        Scripted multi-agent playtest runner and captured flow report
 
 Game logic lives in plain functions under `server/game/`, separate from sockets and rendering, so every rule can be tested without a server. Each socket receives only what its role is allowed to see, computed in `server/views/`.
 
+## Keeping it fast
+
+- Every phone asks for an update about once a second. One update is one trip to the database (`server/store/snapshot.ts`), and a phone that already has the current view gets a short "unchanged" answer. `tests/updateCost.test.ts` fails if either stops being true.
+- Clocks redraw themselves (`src/components/clock.tsx`). Do not keep the time in the state of a whole screen: that rebuilds all of it on every tick.
+- The moderator's and spectator's screens are separate files (`src/routes.ts`), so players do not download them.
+- Each role card needs two WebP files next to its JPG, one in full and one for lists:
+
+```bash
+convert public/cards/role-NAME.jpg -quality 80 public/cards/role-NAME.webp
+```
+
+```bash
+convert public/cards/role-NAME.jpg -resize 168x228! -quality 78 public/cards/small/role-NAME.webp
+```
+
 ## Design
 
 The interface follows the **Nightwatch Console** direction: a calm, high-contrast game-master control room in warm ink and lantern gold. Four 21st.dev components are adapted inside those tokens: Dusk CRT Auth (the join gate's painted backdrop, staged join card and numbered steps), Poll Results (animated Live/Die vote bars with a leading tick), Moderato FlipCountdown (the host's split-flap day timer) and GooseUI Confetti (the dependency-free winner burst).

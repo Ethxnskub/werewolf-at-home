@@ -51,9 +51,10 @@ export const ROLE_CARD_KEYS = new Set([
   'revealer'
 ]);
 
-export function roleArt(key?: string | null): string | null {
+/** `small` is for lists, where the card is no bigger than a thumbnail. */
+export function roleArt(key?: string | null, size: 'full' | 'small' = 'full'): string | null {
   if (!key || !ROLE_CARD_KEYS.has(key)) return null;
-  return `/cards/role-${key}.jpg`;
+  return `/cards/${size === 'small' ? 'small/' : ''}role-${key}.webp`;
 }
 
 /** Both sides of a role card. The parent `.role-flip` turns it over with `.flipped`. */

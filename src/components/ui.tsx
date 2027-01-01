@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Language } from '../api';
 
 const ICONS = {
@@ -268,11 +267,10 @@ export function QrCode({ value, size = 132, label }: { value: string; size?: num
   const [src, setSrc] = useState('');
   useEffect(() => {
     let cancelled = false;
-    QRCode.toDataURL(value, {
-      width: size * 2,
-      margin: 1,
-      color: { dark: '#0c1714', light: '#f4f1e8' }
-    })
+    void import('qrcode')
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(value, { width: size * 2, margin: 1, color: { dark: '#0c1714', light: '#f4f1e8' } })
+      )
       .then((url) => {
         if (!cancelled) setSrc(url);
       })
@@ -283,6 +281,7 @@ export function QrCode({ value, size = 132, label }: { value: string; size?: num
       cancelled = true;
     };
   }, [value, size]);
-  if (!src) return null;
+  // Holds its place while the code is drawn, so nothing around it moves.
+  if (!src) return <span className="qr-code qr-code-blank" style={{ '--qr-size': `${size}px` } as CSSProperties} aria-hidden="true" />;
   return <img className="qr-code" src={src} width={size} height={size} alt={label ?? 'QR code'} />;
 }

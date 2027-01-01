@@ -2,11 +2,14 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Phase } from '../shared/views';
 import { storage } from './api';
 
-const SOUNDS = ['nomination', 'night', 'dawn', 'death', 'vote', 'win', 'wolves'] as const;
+/** In the order a game needs them. */
+const SOUNDS = ['night', 'dawn', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
 export type SoundName = (typeof SOUNDS)[number];
 
 /** A sound that could not start by now is about something that already happened. */
 const LATE_MS = 1000;
+/** Sounds start downloading this long after the game appears, so they never hold it up. */
+const LOAD_DELAY_MS = 1200;
 /** Sounds that arrive together follow each other this closely. */
 const OVERLAP = 0.6;
 
@@ -134,9 +137,24 @@ export function soundCues(before: Moment, after: Moment): { now: SoundName[]; sc
 export function useGameSounds(moment: Moment | undefined, hold = false): void {
   const last = useRef<Moment | undefined>(undefined);
   const waiting = useRef<SoundName | null>(null);
+  const wanted = useSoundOn() && moment !== undefined;
 
   useEffect(() => {
-    SOUNDS.forEach((name) => void loadClip(name));
+    if (!wanted) return;
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      for (const name of SOUNDS) {
+        if (cancelled) return;
+        await loadClip(name);
+      }
+    }, LOAD_DELAY_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [wanted]);
+
+  useEffect(() => {
     // Browsers allow sound only after a tap, and phones suspend it again after a lock or a call.
     const unlock = () => {
       const ctx = audio();

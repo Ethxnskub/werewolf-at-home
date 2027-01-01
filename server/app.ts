@@ -1,5 +1,5 @@
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Server } from 'socket.io';
 import { ROOM_CODE_LENGTH } from '../shared/constants.js';
 import type { RoleAccess } from '../shared/views.js';
@@ -11,11 +11,9 @@ import {
   createSpectator,
   findPlayerByName,
   getAvatar,
-  getModeratorSeenAt,
   getPlayerByToken,
   getReconnectRequest,
   getRoomByCode,
-  getRoomById,
   getSpectatorByToken,
   hasSnapshot,
   listPlayers,
@@ -23,6 +21,7 @@ import {
   listSnapshots,
   listSpectators,
   loadGameForRoom,
+  loadRoomSnapshot,
   loadStats,
   markStalePlayersOffline,
   parseAvatar,
@@ -31,7 +30,9 @@ import {
   setAvatar,
   touchModerator,
   touchPlayerPresence,
+  touchSpectator,
   type RoomRecord,
+  type RoomSnapshot,
 } from './store.js';
 import {
   buildLobbyModeratorView,
@@ -40,8 +41,8 @@ import {
   buildPlayerView,
 } from './views.js';
 import { buildSpectatorView } from './views/spectator.js';
-import { broadcastRoom, viewForAuth, type AuthCredentials, type SocketAuth } from './realtime.js';
-import { createActionDispatcher, tickRoom } from './socketHandlers.js';
+import { broadcastRoom, buildView, type SocketAuth } from './realtime.js';
+import { createActionDispatcher, tickState } from './socketHandlers.js';
 import { hasModeratorSocket } from './socketSupport.js';
 import { db, StorageNotConfiguredError } from './db.js';
 import { createVoiceTicket, openMicrophone, syncVoice } from './voice.js';
@@ -51,10 +52,13 @@ import {
   revokeModeratorSession,
   verifyModeratorPassword,
   verifyModeratorSession,
+  verifySecret,
 } from './auth.js';
 
 const MODERATOR_GRACE_MS = Number(process.env.MODERATOR_GRACE_MS ?? 15 * 1000);
 const PLAYER_STALE_MS = Number(process.env.PLAYER_STALE_MS ?? 15 * 1000);
+/** Often enough that one missed update never makes someone look gone. */
+const PRESENCE_WRITE_MS = Math.min(5000, PLAYER_STALE_MS / 3, MODERATOR_GRACE_MS / 3);
 
 function normalizeCode(input: string): string {
   return input.replace(/\D/g, '').slice(0, ROOM_CODE_LENGTH);
@@ -85,72 +89,80 @@ function readModeratorToken(req: Request): string | undefined {
   return undefined;
 }
 
-function readTransportCredentials(req: Request): AuthCredentials {
-  const playerToken = req.header('x-player-token')?.trim() || undefined;
-  const spectatorToken = req.header('x-spectator-token')?.trim() || undefined;
+function readTransportCredentials(req: Request) {
   return {
     moderatorSession: readModeratorToken(req),
-    playerToken,
-    spectatorToken,
+    playerToken: req.header('x-player-token')?.trim() || undefined,
+    spectatorToken: req.header('x-spectator-token')?.trim() || undefined,
   };
 }
 
 type ResolvedAuth =
-  | { ok: true; auth: SocketAuth; room: RoomRecord }
+  | { ok: true; auth: SocketAuth; room: RoomRecord; snapshot: RoomSnapshot }
   | { ok: false; status: number; error: string; playerId?: string };
 
+/** Loads the room and finds out who is asking, in one trip to the database. */
 async function resolveTransportAuth(req: Request, code: string): Promise<ResolvedAuth> {
   if (!code) return { ok: false, status: 400, error: 'room_code_required' };
-  const room = await getRoomByCode(code);
-  if (!room || room.expiresAt <= Date.now()) return { ok: false, status: 404, error: 'not_found' };
-  const credentials = readTransportCredentials(req);
+  const { moderatorSession, playerToken, spectatorToken } = readTransportCredentials(req);
+  const snapshot = await loadRoomSnapshot(code, moderatorSession);
+  if (!snapshot || snapshot.room.expiresAt <= Date.now()) return { ok: false, status: 404, error: 'not_found' };
+  const { room } = snapshot;
+  const as = (auth: Pick<SocketAuth, 'role' | 'playerId' | 'spectatorId'>): ResolvedAuth => ({
+    ok: true,
+    auth: { roomId: room.id, code: room.code, ...auth },
+    room,
+    snapshot,
+  });
 
-  const moderatorSession =
-    typeof credentials.moderatorSession === 'string' ? credentials.moderatorSession : undefined;
   if (moderatorSession) {
-    if (!(await verifyModeratorSession(moderatorSession))) {
-      return { ok: false, status: 401, error: 'unauthorized' };
-    }
-    return { ok: true, auth: { roomId: room.id, code: room.code, role: 'moderator' }, room };
+    if ((snapshot.sessionExpiresAt ?? 0) > Date.now()) return as({ role: 'moderator' });
+    // Also clears the session away once it has expired.
+    await verifyModeratorSession(moderatorSession);
+    return { ok: false, status: 401, error: 'unauthorized' };
   }
 
-  const playerToken = typeof credentials.playerToken === 'string' ? credentials.playerToken : undefined;
+  const token = playerToken ?? spectatorToken;
+  if (!token) return { ok: false, status: 401, error: 'unauthorized' };
+  const player = snapshot.players.find((entry) => verifySecret(token, entry.tokenHash));
   if (playerToken) {
-    const player = await getPlayerByToken(room.id, playerToken);
-    if (!player) return { ok: false, status: 403, error: 'player_removed' };
-    return {
-      ok: true,
-      auth: { roomId: room.id, code: room.code, role: 'player', playerId: player.id },
-      room,
-    };
+    return player ? as({ role: 'player', playerId: player.id }) : { ok: false, status: 403, error: 'player_removed' };
   }
-
-  const spectatorToken =
-    typeof credentials.spectatorToken === 'string' ? credentials.spectatorToken : undefined;
-  if (spectatorToken) {
-    const spectator = await getSpectatorByToken(room.id, spectatorToken);
-    if (!spectator) {
-      // The moderator added this watcher to the next game: same token, now a player.
-      const player = await getPlayerByToken(room.id, spectatorToken);
-      return player
-        ? { ok: false, status: 403, error: 'spectator_promoted', playerId: player.id }
-        : { ok: false, status: 403, error: 'spectator_removed' };
-    }
-    return {
-      ok: true,
-      auth: { roomId: room.id, code: room.code, role: 'spectator', spectatorId: spectator.id },
-      room,
-    };
-  }
-
-  return { ok: false, status: 401, error: 'unauthorized' };
+  const spectator = snapshot.spectators.find((entry) => verifySecret(token, entry.tokenHash));
+  if (spectator) return as({ role: 'spectator', spectatorId: spectator.id });
+  // The moderator added this watcher to the next game: same token, now a player.
+  return player
+    ? { ok: false, status: 403, error: 'spectator_promoted', playerId: player.id }
+    : { ok: false, status: 403, error: 'spectator_removed' };
 }
 
-async function touchPresence(auth: SocketAuth): Promise<void> {
+/**
+ * Notes that someone is here. Phones report in every second, but nobody counts as
+ * gone for many seconds, so most of those reports need no write.
+ */
+async function touchPresence(auth: SocketAuth, snapshot: RoomSnapshot): Promise<void> {
+  const now = Date.now();
+  const due = (seenAt: number) => now - seenAt >= PRESENCE_WRITE_MS;
   if (auth.role === 'moderator') {
-    await touchModerator(auth.roomId);
-  } else if (auth.role === 'player' && auth.playerId) {
-    await touchPlayerPresence(auth.playerId);
+    if (due(snapshot.moderatorSeenAt)) await touchModerator(auth.roomId);
+    const cutoff = now - PLAYER_STALE_MS;
+    const gone = snapshot.players.filter((player) => player.connected && player.lastSeenAt < cutoff);
+    if (gone.length > 0) {
+      await markStalePlayersOffline(auth.roomId, cutoff);
+      for (const player of gone) player.connected = false;
+    }
+    return;
+  }
+  if (auth.role === 'spectator') {
+    const spectator = snapshot.spectators.find((entry) => entry.id === auth.spectatorId);
+    if (spectator && due(spectator.lastSeenAt)) await touchSpectator(spectator.id);
+    return;
+  }
+  const player = snapshot.players.find((entry) => entry.id === auth.playerId);
+  if (player && (!player.connected || due(player.lastSeenAt))) {
+    await touchPlayerPresence(player.id);
+    player.connected = true;
+    player.lastSeenAt = now;
   }
 }
 
@@ -158,9 +170,23 @@ async function touchPresence(auth: SocketAuth): Promise<void> {
  * An absent moderator never closes the room: a locked phone or a background tab
  * also stops polling. Rooms end only on `room.leave` or when they expire.
  */
-async function isModeratorAway(io: Server, auth: SocketAuth): Promise<boolean> {
+function isModeratorAway(io: Server, auth: SocketAuth, snapshot: RoomSnapshot): boolean {
   if (auth.role === 'moderator' || hasModeratorSocket(io, auth.roomId)) return false;
-  return Date.now() - (await getModeratorSeenAt(auth.roomId)) > MODERATOR_GRACE_MS;
+  return Date.now() - snapshot.moderatorSeenAt > MODERATOR_GRACE_MS;
+}
+
+/**
+ * Names a view by its content, so a phone that already has it can be told that
+ * nothing changed. Leaves out what moves by itself: the phone counts a running
+ * timer down on its own, and only shows when someone was last seen once they left.
+ */
+function viewVersion(view: unknown): string {
+  const json = JSON.stringify(view, function (this: { paused?: boolean; connected?: boolean }, key, value: unknown) {
+    if (key === 'remainingMs' && !this.paused) return undefined;
+    if (key === 'lastSeenAt' && this.connected) return undefined;
+    return value;
+  });
+  return createHash('sha1').update(json).digest('base64url');
 }
 
 export function installApp(app: express.Express, io: Server): void {
@@ -200,17 +226,12 @@ export function installApp(app: express.Express, io: Server): void {
     '/api/rooms/:code',
     route(async (req, res) => {
       const code = normalizeCode(req.params.code);
-      const room = code.length === ROOM_CODE_LENGTH ? await getRoomByCode(code) : undefined;
-      if (!room) {
+      const snapshot = code.length === ROOM_CODE_LENGTH ? await loadRoomSnapshot(code) : undefined;
+      if (!snapshot || snapshot.room.expiresAt <= Date.now()) {
         res.status(404).json({ error: 'not_found' });
         return;
       }
-      if (room.expiresAt <= Date.now()) {
-        res.status(404).json({ error: 'not_found' });
-        return;
-      }
-      const game = await loadGameForRoom(room.id);
-      const players = await listPlayers(room.id);
+      const { room, state: game, players } = snapshot;
       res.json({
         code: room.code,
         phase: game ? game.phase : 'LOBBY',
@@ -279,20 +300,19 @@ export function installApp(app: express.Express, io: Server): void {
         res.status(400).json({ error: 'name_required' });
         return;
       }
-      const room = await getRoomByCode(code);
-      if (!room) {
+      const snapshot = await loadRoomSnapshot(code);
+      if (!snapshot) {
         res.status(404).json({ error: 'not_found' });
         return;
       }
-      const game = await loadGameForRoom(room.id);
+      const { room, state: game, players } = snapshot;
       if (game && game.phase !== 'LOBBY') {
         // A player who lost their session asks for their seat back; anyone else watches.
-        const seated = await findPlayerByName(room.id, name);
+        const seated = players.some((player) => player.name.trim().toLowerCase() === name.toLowerCase());
         res.status(409).json({ error: seated ? 'name_taken' : 'already_started' });
         return;
       }
-      const existingPlayers = await listPlayers(room.id);
-      if (existingPlayers.length >= 20) {
+      if (players.length >= 20) {
         res.status(409).json({ error: 'room_full' });
         return;
       }
@@ -432,14 +452,14 @@ export function installApp(app: express.Express, io: Server): void {
         return;
       }
       const { auth } = resolved;
-      await touchPresence(auth);
+      let { snapshot } = resolved;
       const capture = createPollCapture();
-      await tickRoom(capture.io, resolved.room.id);
-      if (auth.role === 'moderator') {
-        await markStalePlayersOffline(resolved.room.id, Date.now() - PLAYER_STALE_MS);
+      await touchPresence(auth, snapshot);
+      if (snapshot.state && (await tickState(capture.io, snapshot.state)) === 'stale') {
+        snapshot = (await loadRoomSnapshot(code, readModeratorToken(req))) ?? snapshot;
       }
-      const room = (await getRoomById(resolved.room.id)) ?? resolved.room;
-      const [view] = await Promise.all([viewForAuth(auth, room, Date.now()), room.voiceOn && syncVoice(room.id)]);
+      if (snapshot.room.voiceOn) await syncVoice(snapshot.room.id);
+      const view = buildView(auth, snapshot, Date.now());
       if (!view) {
         if (auth.role === 'player') {
           res.status(403).json({ error: 'player_removed' });
@@ -448,11 +468,13 @@ export function installApp(app: express.Express, io: Server): void {
         res.status(404).json({ error: 'not_found', reason: 'room_closed' });
         return;
       }
+      const version = viewVersion(view);
       res.json({
         role: auth.role,
-        view,
+        version,
+        ...(req.header('x-view-version') === version ? { unchanged: true } : { view }),
         events: capture.takeEvents(),
-        moderatorAway: await isModeratorAway(io, auth),
+        moderatorAway: isModeratorAway(io, auth, snapshot),
       });
     }),
   );
@@ -475,8 +497,8 @@ export function installApp(app: express.Express, io: Server): void {
       }
       const { auth } = resolved;
       const capture = createPollCapture();
-      await touchPresence(auth);
-      await tickRoom(capture.io, resolved.room.id);
+      await touchPresence(auth, resolved.snapshot);
+      if (resolved.snapshot.state) await tickState(capture.io, resolved.snapshot.state);
       const socket = createRequestSocket(auth, `http:${randomUUID()}`, capture);
       const dispatch = createActionDispatcher(capture.io, socket);
       const payload =
@@ -485,15 +507,13 @@ export function installApp(app: express.Express, io: Server): void {
           : {};
       const ack = await dispatch(event, payload);
       const events = capture.takeEvents();
-      const roomAfter = await getRoomById(resolved.room.id);
-      if (!roomAfter) {
+      const after = await loadRoomSnapshot(code, readModeratorToken(req));
+      if (!after) {
         res.json({ ack, events, closed: true, role: auth.role, view: null });
         return;
       }
-      const [view] = await Promise.all([
-        viewForAuth(auth, roomAfter, Date.now()),
-        roomAfter.voiceOn && syncVoice(roomAfter.id),
-      ]);
+      if (after.room.voiceOn) await syncVoice(after.room.id);
+      const view = buildView(auth, after, Date.now());
       if (!view && auth.role === 'player') {
         res.status(403).json({ error: 'player_removed', ack, events });
         return;
@@ -504,7 +524,8 @@ export function installApp(app: express.Express, io: Server): void {
         closed: false,
         role: auth.role,
         view,
-        moderatorAway: await isModeratorAway(io, auth),
+        version: viewVersion(view),
+        moderatorAway: isModeratorAway(io, auth, after),
       });
     }),
   );

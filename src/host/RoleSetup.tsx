@@ -187,11 +187,11 @@ export function RoleSetup({
           const count = counts[role.key] ?? 0;
           const name = lang === 'th' ? role.th : role.en;
           const description = lang === 'th' ? role.descriptionTh : role.descriptionEn;
-          const art = roleArt(role.key);
+          const art = roleArt(role.key, 'small');
           return (
             <li key={role.key} className="role-pick" data-team={role.team} data-picked={count > 0 || undefined}>
               <span className="role-pick-art" aria-hidden="true">
-                {art && <img src={art} alt="" width={296} height={402} loading="lazy" decoding="async" />}
+                {art && <img src={art} alt="" width={168} height={228} loading="lazy" decoding="async" />}
               </span>
               <span className="role-pick-copy">
                 <strong>

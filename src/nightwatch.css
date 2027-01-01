@@ -1872,7 +1872,7 @@ h2 {
   stroke: var(--nw-accent);
   stroke-width: 3;
   stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear, stroke 220ms ease;
+  transition: stroke 220ms ease;
 }
 
 .timer-ring-digits {
@@ -1885,7 +1885,9 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Gliding redraws the ring 60 times a second, so only the last seconds do it. */
 .timer-ring-urgent .timer-ring-progress {
+  transition: stroke-dashoffset 1s linear, stroke 220ms ease;
   stroke: var(--nw-danger);
 }
 

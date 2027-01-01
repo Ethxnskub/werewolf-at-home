@@ -2517,6 +2517,12 @@ body.mod-dialog-open #root {
   flex-wrap: wrap;
 }
 
+.qr-code-blank {
+  display: block;
+  width: var(--qr-size);
+  aspect-ratio: 1;
+}
+
 .qr-code {
   border-radius: var(--r-sm);
   border: 1px solid var(--line-strong);

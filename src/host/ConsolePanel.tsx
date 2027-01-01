@@ -8,7 +8,8 @@ import { ActionMenu } from '../components/ActionMenu';
 import { Kbd, useShortcut } from '../components/Kbd';
 import { StepProgress } from '../components/StepProgress';
 import { TabBar } from '../components/TabBar';
-import { kickNotice, lastSeenText } from './helpers';
+import { kickNotice } from './helpers';
+import { LastSeen } from './LastSeen';
 import { roleDefinition } from '../../shared/roles';
 import { nightActionText } from './nightText';
 import { DayPanel } from './DayPanel';
@@ -31,12 +32,6 @@ export function ConsolePanel({
   deathIds: string[];
   setDeathIds: (ids: string[]) => void;
 }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(id);
-  }, []);
-
   const nameOf = (id: string | undefined | null) => view.players.find((p) => p.id === id)?.name ?? id ?? '?';
   const players = [...view.players].sort((a, b) => a.seatNo - b.seatNo);
   const night = view.night;
@@ -395,7 +390,7 @@ export function ConsolePanel({
           )}
 
           {day && (
-            <DayPanel view={view} day={day} lang={lang} send={send} now={now} />
+            <DayPanel view={view} day={day} lang={lang} send={send} />
           )}
 
           {view.pendingHunterShot && (
@@ -462,7 +457,12 @@ export function ConsolePanel({
                     {!p.connected && (
                       <span className="small muted block">
                         {pick(lang, 'Offline', 'ออฟไลน์')}
-                        {p.lastSeenAt ? ` · ${lastSeenText(now, p.lastSeenAt, lang)}` : ''}
+                        {p.lastSeenAt ? (
+                          <>
+                            {' · '}
+                            <LastSeen at={p.lastSeenAt} lang={lang} />
+                          </>
+                        ) : null}
                       </span>
                     )}
                   </span>

@@ -5,7 +5,8 @@ import { Icon, MoonMark, QrCode } from '../components/ui';
 import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { TabBar } from '../components/TabBar';
-import { joinUrlFor, kickNotice, lastSeenText } from './helpers';
+import { joinUrlFor, kickNotice } from './helpers';
+import { LastSeen } from './LastSeen';
 import { ReconnectRequests } from './ReconnectRequests';
 import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
@@ -142,7 +143,7 @@ export function LobbyPanel({
                   detail: p.ready
                     ? pick(lang, 'Card revealed and ready to start', 'เปิดการ์ดแล้ว พร้อมเริ่ม')
                     : !p.connected && p.lastSeenAt
-                      ? lastSeenText(Date.now(), p.lastSeenAt, lang)
+                      ? <LastSeen at={p.lastSeenAt} lang={lang} />
                       : undefined
                 }))}
                 dragId={dragId}

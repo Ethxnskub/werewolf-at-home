@@ -1,5 +1,6 @@
 import type { Server, Socket } from 'socket.io';
 import { tickGame } from './game/engine.js';
+import type { GameState } from './game/types.js';
 import {
   listActiveGameStates,
   loadGameForRoom,
@@ -97,30 +98,37 @@ export function createActionDispatcher(
   };
 }
 
-export async function tickRoom(io: Server, roomId: string): Promise<boolean> {
+export async function tickRoom(io: Server, roomId: string): Promise<void> {
   const state = await loadGameForRoom(roomId);
-  if (!state) return false;
+  if (state) await tickState(io, state);
+}
+
+/**
+ * Moves a loaded game on if one of its timers has run out. Returns 'stale' when
+ * another request did so first, which leaves `state` unusable.
+ */
+export async function tickState(io: Server, state: GameState): Promise<'idle' | 'moved' | 'stale'> {
   const wasVoting = state.phase === 'VOTING';
   const hadOpenNomination = state.day?.nomination?.status === 'nominated';
-  if (!tickGame(state)) return false;
+  if (!tickGame(state)) return 'idle';
   try {
     await saveGameState(state);
   } catch (error) {
     // Another request saved first; the next tick works from its result.
-    if (error instanceof StaleGameError) return false;
+    if (error instanceof StaleGameError) return 'stale';
     throw error;
   }
-  await broadcastRoom(io, roomId);
+  await broadcastRoom(io, state.roomId);
   if (wasVoting && state.phase !== 'VOTING') {
     const result = state.day?.lastVoteResult ?? null;
     if (result) emitVoteResult(io, state, result);
   }
   if (hadOpenNomination && !state.day?.nomination) {
-    emitSafe(io, roomId, 'nomination.expired', {});
+    emitSafe(io, state.roomId, 'nomination.expired', {});
   }
   emitGameEndedIfNeeded(io, state);
   emitNightPromptIfNeeded(io, state);
-  return true;
+  return 'moved';
 }
 
 export function registerSocketHandlers(io: Server): void {

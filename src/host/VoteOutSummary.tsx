@@ -6,7 +6,7 @@ import { MoonMark } from '../components/ui';
 /** Reminds the moderator who just left, and as what, while they announce it. */
 export function VoteOutSummary({ voteOut, lang }: { voteOut: VoteOutView; lang: Language }) {
   const { player } = voteOut;
-  const art = roleArt(player.roleKey);
+  const art = roleArt(player.roleKey, 'small');
   return (
     <section className="panel vote-out-summary" aria-label={pick(lang, 'Voted out', 'ถูกโหวตออก')}>
       <div className="result-my-art">{art ? <img src={art} alt="" /> : <MoonMark size={26} />}</div>

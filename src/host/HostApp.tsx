@@ -8,7 +8,6 @@ import { ForbiddenPage } from '../components/StatusPage';
 import { PhaseCurtain } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
 
-import { useRoleArt } from '../preload';
 import { momentOf, useGameSounds } from '../sound';
 import { SoundToggle } from '../components/SoundToggle';
 import { GhostChat } from '../components/GhostChat';
@@ -96,7 +95,7 @@ export default function HostApp() {
           <LangToggle lang={lang} onChange={setLang} />
         </div>
       </header>
-      {access === 'checking' ? (
+      {access === 'checking' && !code ? (
         <main className="kicked-screen status-screen">
           <section className="kicked-card status-card" aria-live="polite">
             <BrandMark />
@@ -127,7 +126,6 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
     }
   }, []);
   const socketRef = useRef<RoomSocket | null>(null);
-  useRoleArt(Object.keys(view?.roleCounts ?? {}));
   useGameSounds(useMemo(() => momentOf(view), [view]));
   const [deathIds, setDeathIds] = useState<string[]>([]);
   const serverDeathsRef = useRef('');

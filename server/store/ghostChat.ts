@@ -38,16 +38,32 @@ export async function addGhostMessage(
   return true;
 }
 
-export async function listGhostMessages(gameId: string): Promise<GhostMessageView[]> {
-  const rows = await all<{ id: string; sender_id: string; name: string; text: string; created_at: number }>(
-    `SELECT id, sender_id, name, text, created_at FROM ghost_messages
-     WHERE game_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?`,
-    gameId,
-    LISTED_MESSAGES,
-  );
-  return rows
+export interface GhostMessageRow {
+  id: string;
+  sender_id: string;
+  name: string;
+  text: string;
+  created_at: number;
+}
+
+/** The latest messages. `game` is SQL for the game's id, with `arg` as its one parameter. */
+export function ghostMessageList(game: string, arg: string): Statement {
+  return {
+    sql: `SELECT id, sender_id, name, text, created_at FROM ghost_messages
+     WHERE game_id = ${game} ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+    args: [arg, LISTED_MESSAGES],
+  };
+}
+
+export function readGhostMessages(rows: GhostMessageRow[]): GhostMessageView[] {
+  return [...rows]
     .reverse()
     .map((row) => ({ id: row.id, senderId: row.sender_id, name: row.name, text: row.text, at: Number(row.created_at) }));
+}
+
+export async function listGhostMessages(gameId: string): Promise<GhostMessageView[]> {
+  const { sql, args } = ghostMessageList('?', gameId);
+  return readGhostMessages(await all<GhostMessageRow>(sql, ...args));
 }
 
 export function clearGhostMessages(roomId: string): Statement {

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { storage } from './api';
+import { loadRoute } from './routes';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource-variable/ibm-plex-sans';
@@ -15,10 +16,23 @@ import './css/index.css';
 
 document.documentElement.lang = storage.getLang();
 
-createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-);
+// After an update is published, a page opened before it asks for files that are gone. Opening it again gets the new ones.
+window.addEventListener('vite:preloadError', (event) => {
+  if (!storage.claimReload()) return;
+  event.preventDefault();
+  window.location.reload();
+});
+
+const root = createRoot(document.getElementById('root') as HTMLElement);
+// The loading screen is up until the page can be drawn in one go.
+void loadRoute(window.location.pathname)
+  .catch(() => undefined)
+  .then(() =>
+    root.render(
+      <React.StrictMode>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </React.StrictMode>
+    )
+  );

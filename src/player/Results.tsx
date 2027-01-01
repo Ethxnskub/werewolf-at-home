@@ -52,7 +52,7 @@ export function Results({
     roles: roles.filter((role) => resultTeam(role.roleKey) === team)
   })).filter((group) => group.roles.length > 0);
   const ownRole = roleDefinition(view.you.roleKey ?? '');
-  const ownArt = roleArt(view.you.roleKey);
+  const ownArt = roleArt(view.you.roleKey, 'small');
   const ownRoleName =
     (lang === 'th' ? view.you.roleNameTh ?? view.you.roleNameEn : view.you.roleNameEn ?? view.you.roleNameTh) ??
     pick(lang, 'Unknown role', 'ไม่ทราบบทบาท');
@@ -139,7 +139,7 @@ export function Results({
                       </div>
                       <ul className="result-role-grid">
                         {group.roles.map((r) => {
-                          const art = roleArt(r.roleKey);
+                          const art = roleArt(r.roleKey, 'small');
                           const isYou = r.id === view.you.id;
                           const isWinner = winnerIds.has(r.id);
                           return (
