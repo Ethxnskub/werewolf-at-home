@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { all, get, run } from '../db.js';
-import type { ChatMessageView } from '../../shared/views.js';
+import type { ChatChannel, ChatMessageView } from '../../shared/views.js';
 import type { Statement } from './common.js';
 
-const LISTED_MESSAGES = 60;
+const LISTED_MESSAGES = 50;
 const BURST = 5;
 const BURST_MS = 5000;
 
@@ -11,12 +11,20 @@ const BURST_MS = 5000;
 // be rolled back by an undo, or show up in the event log.
 
 /**
- * Where a message belongs. The table was made for the eliminated players of one
- * game, so its `game_id` holds that game, or the room itself for the lobby.
+ * Where a message belongs. The table was made for the eliminated players of one game,
+ * so its `game_id` holds that game. The pack has a name next to it, and everyone has
+ * the room itself: that chat goes on from one game to the next.
  */
 export interface Chat {
   roomId: string;
   chatId: string;
+}
+
+export const WOLVES_SUFFIX = ':wolves';
+
+export function chatIdOf(channel: ChatChannel, roomId: string, gameId: string | undefined): string {
+  if (channel === 'all' || !gameId) return roomId;
+  return channel === 'wolves' ? gameId + WOLVES_SUFFIX : gameId;
 }
 
 /** False when this person is sending faster than anyone can read. */
@@ -54,24 +62,24 @@ export interface ChatRow {
   created_at: number;
 }
 
-/** The latest messages. `chat` is SQL for the chat's id and `args` are its parameters, also those of `when`. */
-export function chatList(chat: string, args: string[], when = ''): Statement {
+/** The latest messages. `chat` is SQL for the chat's id and `args` are its parameters. */
+export function chatList(chat: string, args: string[]): Statement {
   return {
     sql: `SELECT id, sender_id, name, text, created_at FROM ghost_messages
-     WHERE game_id = ${chat} ${when && `AND ${when}`} ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+     WHERE game_id = ${chat} ORDER BY created_at DESC, rowid DESC LIMIT ?`,
     args: [...args, LISTED_MESSAGES],
   };
 }
 
-export function readChatRows(rows: ChatRow[]): ChatMessageView[] {
+export function readChatRows(channel: ChatChannel, rows: ChatRow[]): ChatMessageView[] {
   return [...rows]
     .reverse()
-    .map((row) => ({ id: row.id, senderId: row.sender_id, name: row.name, text: row.text, at: Number(row.created_at) }));
+    .map((row) => ({ id: row.id, channel, senderId: row.sender_id, name: row.name, text: row.text, at: Number(row.created_at) }));
 }
 
-export async function listChatMessages(chatId: string): Promise<ChatMessageView[]> {
+export async function listChatMessages(channel: ChatChannel, chatId: string): Promise<ChatMessageView[]> {
   const { sql, args } = chatList('?', [chatId]);
-  return readChatRows(await all<ChatRow>(sql, ...args));
+  return readChatRows(channel, await all<ChatRow>(sql, ...args));
 }
 
 /** Someone's earlier messages get their new name, so that everyone knows who wrote them. */
@@ -79,8 +87,8 @@ export async function renameSender(chatId: string, senderId: string, name: strin
   await run('UPDATE ghost_messages SET name = ? WHERE game_id = ? AND sender_id = ?', name, chatId, senderId);
 }
 
-/** What the eliminated players of earlier games wrote. The lobby chat stays. */
-export function clearGhostMessages(roomId: string): Statement {
+/** What was said in secret during earlier games. The chat of everyone stays. */
+export function clearSecretChats(roomId: string): Statement {
   return { sql: 'DELETE FROM ghost_messages WHERE room_id = ? AND game_id <> ?', args: [roomId, roomId] };
 }
 

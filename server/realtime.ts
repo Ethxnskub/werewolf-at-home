@@ -1,5 +1,6 @@
 import type { Server, Socket } from 'socket.io';
 import {
+  chatIdOf,
   deleteRoom,
   getPlayerByToken,
   getRoomByCode,
@@ -14,7 +15,7 @@ import {
   type RoomRecord,
   type RoomSnapshot,
 } from './store.js';
-import { ghostChatView, isLobbyOpen, lobbyChatView } from './chat.js';
+import { chatView } from './chat.js';
 import { closeVoice, voiceView } from './voice.js';
 import { verifyModeratorSession } from './auth.js';
 import {
@@ -92,7 +93,7 @@ export async function authenticateSocket(socket: Socket, credentials: Record<str
 /** What a view is built from. A `RoomSnapshot` has all of it. */
 export type RoomData = Pick<
   RoomSnapshot,
-  'room' | 'players' | 'state' | 'spectators' | 'ghostMessages' | 'lobbyMessages' | 'requests' | 'history'
+  'room' | 'players' | 'state' | 'spectators' | 'chat' | 'requests' | 'history'
 >;
 
 type RoomView = ModeratorView | PlayerView | SpectatorView;
@@ -105,25 +106,26 @@ async function loadRoomData(room: RoomRecord): Promise<RoomData> {
     listSpectators(room.id),
     listReconnectRequests(room.id),
   ]);
-  const [lobbyMessages, ghostMessages, history] = await Promise.all([
-    isLobbyOpen(state) ? listChatMessages(room.id) : [],
-    state ? listChatMessages(state.id) : [],
+  const secret = (channel: 'wolves' | 'dead') => (state ? listChatMessages(channel, chatIdOf(channel, room.id, state.id)) : []);
+  const [everyone, wolves, dead, history] = await Promise.all([
+    listChatMessages('all', room.id),
+    secret('wolves'),
+    secret('dead'),
     state ? listSnapshots(state.id) : [],
   ]);
-  return { room, players, state, spectators, ghostMessages, lobbyMessages, requests, history };
+  return { room, players, state, spectators, chat: { all: everyone, wolves, dead }, requests, history };
 }
 
 /** What one person may see of a room, or null if they have no place in it. */
 export function buildView(auth: SocketAuth, data: RoomData, now: number): RoomView | null {
   const view = buildGameView(auth, data, now);
   if (!view) return null;
-  const shared = {
+  const { roleAccess } = data.spectators.find(({ id }) => id === auth.spectatorId) ?? {};
+  return {
+    ...view,
     voice: voiceView(auth, data.room, data.state, data.players),
-    lobbyChat: lobbyChatView(data.state, data.lobbyMessages),
+    chat: chatView(data.state, { ...auth, roleAccess }, data.chat),
   };
-  return view.role === 'spectator'
-    ? { ...view, ...shared }
-    : { ...view, ...shared, ghostChat: ghostChatView(auth, data.state, data.ghostMessages) };
 }
 
 function buildGameView(

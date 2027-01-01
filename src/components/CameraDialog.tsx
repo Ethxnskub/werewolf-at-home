@@ -54,11 +54,13 @@ function Viewfinder({ videoRef, live, lang, onChange }: { videoRef: RefObject<HT
  * a phone that is short of memory drop the page.
  */
 export function CameraDialog({
+  open,
   lang,
   onClose,
   onPhoto,
   onUseApp
 }: {
+  open: boolean;
   lang: Language;
   onClose: () => void;
   onPhoto: (picture: string) => void;
@@ -68,6 +70,9 @@ export function CameraDialog({
   const videoRef = useRef<HTMLVideoElement>(null);
   const shootRef = useRef<HTMLButtonElement>(null);
   const [camera, setCamera] = useState<Camera>('starting');
+  useEffect(() => {
+    if (open) setCamera('starting');
+  }, [open]);
 
   const shoot = () => {
     const video = videoRef.current;
@@ -77,7 +82,7 @@ export function CameraDialog({
 
   return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
       title={pick(lang, 'Take a photo', 'ถ่ายรูป')}
       closeLabel={pick(lang, 'Close', 'ปิด')}
@@ -113,7 +118,8 @@ export function CameraDialog({
               )}
         </p>
       ) : (
-        <Viewfinder videoRef={videoRef} live={camera === 'live'} lang={lang} onChange={setCamera} />
+        // Off at once when it closes, not when it is out of sight.
+        open && <Viewfinder videoRef={videoRef} live={camera === 'live'} lang={lang} onChange={setCamera} />
       )}
     </Modal>
   );

@@ -176,6 +176,8 @@ export interface DayState {
   remainingMs: number;
   paused: boolean;
   nomination: Nomination | null;
+  /** Until when each player whose nomination is over has to wait with the next one. */
+  nominateAfter?: Record<string, number>;
   nominationDeadline?: number | null;
   voteDeadline: number | null;
   doubleElimination: boolean;

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Language, PlayerView, SocketAuth } from '../api';
 import { groupLogByRound, keyVotesFromLog, keyVoteOutcomeLabel } from '../gameLog';
-import { pick, teamLabel, winnerLabel } from '../i18n';
-import { bySeat, nameFinder, ownRoleName, roleNameOf } from '../players';
+import { pick, winnerLabel } from '../i18n';
+import { nameFinder, withPictures } from '../players';
 import { Icon, MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
 import { SegmentedTabs } from '../components/SegmentedTabs';
@@ -10,11 +10,9 @@ import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
 import { StatsButton } from '../components/StatsDialog';
-import { roleDefinition } from '../../shared/roles';
-import { roleArt } from '../components/RoleCard';
+import { RoleReveal } from '../components/RoleReveal';
 
-type ResultTab = 'roles' | 'votes' | 'log';
-const TEAMS = ['village', 'wolf', 'vampire', 'solo'] as const;
+type ResultTab = 'votes' | 'log';
 
 /** `hold` keeps the celebration back until the final vote has been announced. */
 export function Results({
@@ -30,17 +28,10 @@ export function Results({
   auth: SocketAuth;
   children?: ReactNode;
 }) {
-  const [tab, setTab] = useState<ResultTab>('roles');
+  const [tab, setTab] = useState<ResultTab>('votes');
   const game = view.game;
   if (!game) return null;
-  const winnerIds = new Set(game.winnerPlayerIds);
-  const won = winnerIds.has(view.you.id);
-  const roles = bySeat(game.allRoles);
-  const roleGroups = TEAMS.map((team) => ({
-    team,
-    roles: roles.filter((role) => (roleDefinition(role.roleKey)?.team ?? 'village') === team)
-  })).filter((group) => group.roles.length > 0);
-  const ownArt = roleArt(view.you.roleKey, 'small');
+  const won = game.winnerPlayerIds.includes(view.you.id);
   const log = game.log ?? [];
   const nameOf = nameFinder(view.players);
   const rounds = groupLogByRound(log);
@@ -67,33 +58,9 @@ export function Results({
             ? pick(lang, 'You won this game.', 'คุณชนะเกมนี้')
             : pick(lang, 'Your team did not win this time.', 'ฝ่ายของคุณไม่ได้ชนะในเกมนี้')}
         </p>
-        <p className="small" style={{ marginTop: '12px' }}>
-          {pick(lang, 'Winners', 'ผู้ชนะ')}:{' '}
-          {game.winnerPlayerIds.length > 0
-            ? game.winnerPlayerIds.map(nameOf).join(', ')
-            : pick(lang, 'No winners recorded for this game.', 'ไม่มีผู้ชนะในเกมนี้')}
-        </p>
-        {view.you.roleKey && (
-          <div className={`result-my-card ${won ? 'is-winner' : ''}`}>
-            <div className="result-my-art">
-              {ownArt ? (
-                <img src={ownArt} alt="" />
-              ) : (
-                <MoonMark size={26} />
-              )}
-            </div>
-            <div className="result-my-copy">
-              <span className="section-label">{pick(lang, 'Your card', 'การ์ดของคุณ')}</span>
-              <strong>{ownRoleName(view.you, lang)}</strong>
-              <span className="small muted">
-                {teamLabel(view.you.team, lang)} · {pick(lang, 'Seat', 'ที่นั่ง')} {view.you.seatNo}
-              </span>
-            </div>
-            {won && <span className="pill pill-ok result-my-win">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
-          </div>
-        )}
         <StatsButton auth={auth} lang={lang} />
       </section>
+      <RoleReveal players={withPictures(game.allRoles, view.players)} winnerIds={game.winnerPlayerIds} youId={view.you.id} lang={lang} hold={hold} />
       <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
       {children}
       <section className="pl-card result-details">
@@ -103,59 +70,11 @@ export function Results({
           value={tab}
           onChange={setTab}
           items={[
-            { value: 'roles', label: pick(lang, 'Roles', 'บทบาท') },
             { value: 'votes', label: pick(lang, 'Votes', 'โหวต') },
             { value: 'log', label: pick(lang, 'Log', 'บันทึก') }
           ]}
         />
         <div id={`result-panel-${tab}`} role="tabpanel" aria-labelledby={`result-tab-${tab}`}>
-          {tab === 'roles' &&
-            (roleGroups.length > 0 ? (
-              <div className="result-teams">
-                {roleGroups.map((group) => {
-                  const groupWon = group.roles.some((role) => winnerIds.has(role.id));
-                  return (
-                    <div key={group.team} className={`result-team ${groupWon ? 'is-winner' : ''}`}>
-                      <div className="result-team-head">
-                        <h4>{teamLabel(group.team, lang)}</h4>
-                        <span className="pill">{group.roles.length}</span>
-                      </div>
-                      <ul className="result-role-grid">
-                        {group.roles.map((r) => {
-                          const art = roleArt(r.roleKey, 'small');
-                          const isYou = r.id === view.you.id;
-                          const isWinner = winnerIds.has(r.id);
-                          return (
-                            <li
-                              key={r.id}
-                              className={`result-role-card ${r.alive ? '' : 'dead'} ${isYou ? 'is-you' : ''} ${
-                                isWinner ? 'is-winner' : ''
-                              }`}
-                            >
-                              <div className="result-role-art">
-                                {art ? <img src={art} alt="" loading="lazy" /> : <MoonMark size={22} />}
-                                {isYou && <span className="result-role-flag you">{pick(lang, 'You', 'คุณ')}</span>}
-                                {!r.alive && <span className="result-role-flag dead">{pick(lang, 'Dead', 'ตาย')}</span>}
-                              </div>
-                              <div className="result-role-info">
-                                <span className="result-role-seat">{pick(lang, 'Seat', 'ที่นั่ง')} {r.seatNo}</span>
-                                <strong>{r.name}</strong>
-                                <span>{roleNameOf(r, lang)}</span>
-                              </div>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="empty">
-                <MoonMark size={20} />
-                <p>{pick(lang, 'No roles were recorded for this game.', 'ไม่มีบันทึกบทบาทในเกมนี้')}</p>
-              </div>
-            ))}
           {tab === 'votes' &&
             (keyVotes.length > 0 ? (
               <ol className="vote-summary">

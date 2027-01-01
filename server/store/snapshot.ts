@@ -1,5 +1,5 @@
 import { readBatch } from '../db.js';
-import type { ChatMessageView } from '../../shared/views.js';
+import type { ChatMessages } from '../chat.js';
 import { hashSecret } from '../auth.js';
 import type { GameState } from '../game/types.js';
 import { mapPlayer, mapReconnect, mapRoom, mapSpectator } from './common.js';
@@ -17,7 +17,7 @@ import type {
   SpectatorRow,
   Statement,
 } from './common.js';
-import { chatList, readChatRows, type ChatRow } from './chat.js';
+import { chatList, readChatRows, WOLVES_SUFFIX, type ChatRow } from './chat.js';
 import { readGameRow, readSnapshotRows, snapshotList } from './games.js';
 
 /** Everything one request needs to know about a room. */
@@ -27,9 +27,8 @@ export interface RoomSnapshot {
   players: PlayerRecord[];
   state: GameState | undefined;
   spectators: SpectatorRecord[];
-  ghostMessages: ChatMessageView[];
-  /** Empty while a game is being played, when nobody may read them. */
-  lobbyMessages: ChatMessageView[];
+  /** Every circle. `chatView` picks what its reader may see. */
+  chat: ChatMessages;
   requests: ReconnectRequestRecord[];
   history: SnapshotSummary[];
   /** When the given moderator session ends, or null if there is no such session. */
@@ -39,7 +38,6 @@ export interface RoomSnapshot {
 const ROOM_ID = '(SELECT id FROM rooms WHERE code = ?)';
 const LATEST_GAME = `WHERE room_id = ${ROOM_ID} ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1`;
 const GAME_ID = `(SELECT id FROM games ${LATEST_GAME})`;
-const NO_GAME_RUNS = `COALESCE((SELECT phase FROM games ${LATEST_GAME}), 'ENDED') = 'ENDED'`;
 
 /**
  * Reads a room in one trip to the database. Every phone asks for its room once a
@@ -52,8 +50,9 @@ export async function loadRoomSnapshot(code: string, moderatorSession?: string):
     { sql: `SELECT * FROM players WHERE room_id = ${ROOM_ID} ORDER BY seat_no ASC, created_at ASC`, args: [code] },
     { sql: `SELECT state_json, version FROM games ${LATEST_GAME}`, args: [code] },
     { sql: `SELECT * FROM spectators WHERE room_id = ${ROOM_ID} ORDER BY created_at ASC, rowid ASC`, args: [code] },
+    chatList(ROOM_ID, [code]),
+    chatList(`(${GAME_ID} || '${WOLVES_SUFFIX}')`, [code]),
     chatList(GAME_ID, [code]),
-    chatList(ROOM_ID, [code, code], NO_GAME_RUNS),
   ];
   if (moderatorSession !== undefined) {
     statements.push(
@@ -70,17 +69,20 @@ export async function loadRoomSnapshot(code: string, moderatorSession?: string):
 
   const room = rows<RoomRow & { moderator_seen_at: number }>(0)[0];
   if (!room) return undefined;
-  const session = rows<{ expires_at: number }>(8)[0];
+  const session = rows<{ expires_at: number }>(9)[0];
   return {
     room: mapRoom(room),
     moderatorSeenAt: Number(room.moderator_seen_at ?? 0),
     players: rows<PlayerRow>(1).map(mapPlayer),
     state: readGameRow(rows<GameRow>(2)[0]),
     spectators: rows<SpectatorRow>(3).map(mapSpectator),
-    ghostMessages: readChatRows(rows<ChatRow>(4)),
-    lobbyMessages: readChatRows(rows<ChatRow>(5)),
-    requests: rows<ReconnectRow>(6).map(mapReconnect),
-    history: readSnapshotRows(rows<SnapshotRow>(7)),
+    chat: {
+      all: readChatRows('all', rows<ChatRow>(4)),
+      wolves: readChatRows('wolves', rows<ChatRow>(5)),
+      dead: readChatRows('dead', rows<ChatRow>(6)),
+    },
+    requests: rows<ReconnectRow>(7).map(mapReconnect),
+    history: readSnapshotRows(rows<SnapshotRow>(8)),
     sessionExpiresAt: session ? Number(session.expires_at) : null,
   };
 }

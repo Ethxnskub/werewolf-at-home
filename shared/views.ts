@@ -53,23 +53,28 @@ export interface StatsView {
   games: PastGame[];
 }
 
+/** Everyone, the living wolves, or those who are out together with the watchers. */
+export type ChatChannel = 'all' | 'wolves' | 'dead';
+
+/** Why someone cannot write to everyone right now. */
+export type ChatClosed = 'night' | 'silenced' | 'away' | 'out' | 'letters' | 'shot' | 'watching';
+
 export interface ChatMessageView {
   id: string;
+  channel: ChatChannel;
   senderId: string;
   name: string;
   text: string;
   at: number;
 }
 
-/** For everyone in the room, before and after a game. */
-export interface LobbyChatView {
+/** One list with everything that this person may read, the oldest first. */
+export interface ChatView {
   messages: ChatMessageView[];
-}
-
-/** Chat between eliminated players. The moderator only reads along. */
-export interface GhostChatView {
-  access: 'open' | 'read' | 'letters' | 'shot';
-  messages: ChatMessageView[];
+  read: ChatChannel[];
+  /** Whom they can write to now. The first one is where a message goes unless they choose. */
+  write: ChatChannel[];
+  closed: ChatClosed | null;
 }
 
 export interface PlayerTargetView {
@@ -129,6 +134,8 @@ export interface ModeratorPlayerView {
   role: string | null;
   roleNameEn: string | null;
   roleNameTh: string | null;
+  /** The card they were dealt, which may have become another one since. */
+  dealtKey?: string;
   isBanished: boolean;
   isSilenced: boolean;
 }
@@ -223,8 +230,7 @@ export interface ModeratorView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
-  ghostChat?: GhostChatView | null;
-  lobbyChat?: LobbyChatView | null;
+  chat?: ChatView | null;
   phase: Phase;
   round: number;
   status: string;
@@ -400,6 +406,8 @@ export interface PlayerDayView {
   canSpeak: boolean;
   canVote: boolean;
   canNominate: boolean;
+  /** Until when they have to wait, because a nomination of theirs has just ended. */
+  nominateAfter: number | null;
   canSecond: boolean;
   canVoteLive: boolean;
   canVoteDie: boolean;
@@ -438,6 +446,8 @@ export interface PlayerGameOverView {
     roleKey: string;
     roleNameEn: string;
     roleNameTh: string;
+    /** The card they were dealt, which may have become another one since. */
+    dealtKey: string;
   }>;
   log?: LogEntry[];
 }
@@ -463,8 +473,7 @@ export interface PlayerView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
-  ghostChat?: GhostChatView | null;
-  lobbyChat?: LobbyChatView | null;
+  chat?: ChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;
@@ -490,7 +499,7 @@ export interface SpectatorView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
-  lobbyChat?: LobbyChatView | null;
+  chat?: ChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;

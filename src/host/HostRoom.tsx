@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Language, ModeratorView } from '../api';
-import { GhostChat } from '../components/Chat';
 import { PhaseCurtain } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
 import { MoonMark } from '../components/ui';
@@ -109,8 +108,6 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
       ) : phase === 'ENDED' ? (
         <>
           <EndPanel view={view} lang={lang} send={send} auth={auth} />
-          {/* During play the ghost chat and the log sit beside the players, in ConsolePanel. */}
-          <GhostChat chat={view.ghostChat} lang={lang} />
           <EventLog view={view} lang={lang} send={send} />
         </>
       ) : (

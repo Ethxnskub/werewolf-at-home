@@ -208,7 +208,7 @@ export function buildModeratorView(
     settings: { ...state.settings, timers: state.phase === 'ENDED' ? room.timers : state.settings.timers },
     awards: gameAwards(state),
     players: seatOrder(state).map((player) => {
-      const { id, name, seatNo, alive, ready, role } = player;
+      const { id, name, seatNo, alive, ready, role, originalRole } = player;
       const record = records.find((entry) => entry.id === id);
       const { roleNameEn, roleNameTh } = roleNames(role);
       return {
@@ -225,6 +225,7 @@ export function buildModeratorView(
         role,
         roleNameEn,
         roleNameTh,
+        dealtKey: originalRole,
         isBanished: isBanished(state, player),
         isSilenced: isSilenced(state, player),
       };

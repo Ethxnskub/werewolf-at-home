@@ -3,7 +3,7 @@ import { saveAvatar, type Language, type PlayerView, type SocketAuth } from '../
 import { StatsButton } from '../components/StatsDialog';
 import { avatarUrl, Seat } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
-import { LobbyChat } from '../components/Chat';
+import { ChatPanel } from '../components/Chat';
 import { pick } from '../i18n';
 import { bySeat } from '../players';
 import type { Send } from '../room/useSend';
@@ -107,16 +107,15 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
         </ul>
         <StatsButton auth={auth} lang={lang} className="btn btn-block" />
       </section>
-      {renaming && (
-        <RenameDialog
-          name={view.you.name}
-          others={players.filter((p) => p.id !== view.you.id).map((p) => p.name)}
-          lang={lang}
-          send={send}
-          onClose={() => setRenaming(false)}
-        />
-      )}
-      <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
+      <RenameDialog
+        open={renaming}
+        name={view.you.name}
+        others={players.filter((p) => p.id !== view.you.id).map((p) => p.name)}
+        lang={lang}
+        send={send}
+        onClose={() => setRenaming(false)}
+      />
+      <ChatPanel chat={view.chat} lang={lang} youId={view.you.id} send={send} />
       <section className="pl-card">
         <h3 className="lobby-round-title">{pick(lang, 'How a round goes', 'หนึ่งรอบเป็นอย่างไร')}</h3>
         <ol className="lobby-round">

@@ -302,7 +302,7 @@ describe('voting, win checks and endgame', () => {
     expect(first?.princeSurvived).toBe(true);
     expect(prince.alive).toBe(true);
     expect(prince.flags.princeUsed).toBe(true);
-    expect(nominate(state, others[0].id, prince.id).ok).toBe(true);
+    expect(nominate(state, others[2].id, prince.id).ok).toBe(true);
     secondNomination(state, others[1].id);
     for (const voter of state.players) castVote(state, voter.id, voter.id === prince.id ? 'live' : 'die');
     expect(prince.alive).toBe(false);

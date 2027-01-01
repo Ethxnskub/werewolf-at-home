@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { phone, table } from './table';
 
 const names = ['Ada', 'Ben', 'Cora', 'Dex', 'ลาเต้กับบราวนี่ของแท้', 'Fay'];
@@ -111,7 +111,7 @@ test('players see which roles are in the game before their own card', async ({ b
 
 test('a player changes their name in the lobby', async ({ browser, request }) => {
   const { as, openHost, openSeat } = await table(request, names);
-  await as(0, 'lobby.send', { text: 'Who am I?' });
+  await as(0, 'chat.send', { channel: 'all', text: 'Who am I?' });
   const host = await openHost(browser);
   const ada = await openSeat(browser, 0);
   const pen = ada.getByRole('button', { name: 'Change your name' });
@@ -129,4 +129,83 @@ test('a player changes their name in the lobby', async ({ browser, request }) =>
   await expect(host.locator('.chat-message', { hasText: 'Who am I?' })).toContainText('Ada the Great');
   await ada.context().close();
   await host.context().close();
+});
+
+test('the pack talks behind the same button as everyone, in red', async ({ browser, request }) => {
+  const { as, seats, moderate, playToDay, openHost, openSeat } = await table(request, [...names, 'Gus']);
+  await playToDay(['werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  await as(1, 'chat.send', { channel: 'wolves', text: 'Seat 3 is the seer' });
+  const [host, wolf, villager] = [await openHost(browser), await openSeat(browser, 0), await openSeat(browser, 2)];
+  const button = (page: Page) => page.getByRole('button', { name: /^Chat/ });
+  const sheet = (page: Page) => page.getByRole('dialog', { name: 'Chat' });
+  for (const page of [wolf, villager]) await button(page).click();
+  await expect(sheet(wolf)).toContainText('Seat 3 is the seer');
+  await expect(sheet(villager)).not.toContainText('Seat 3 is the seer');
+  await expect(sheet(villager).getByRole('radio')).toHaveCount(0);
+
+  // What a wolf writes stays in the pack unless they choose otherwise.
+  await sheet(wolf).getByPlaceholder('Message the pack').fill('Tonight, then');
+  await wolf.keyboard.press('Enter');
+  await expect(sheet(wolf).locator('.chat-message[data-mine]')).toHaveAttribute('data-channel', 'wolves');
+  await expect(sheet(wolf)).toHaveClass(/tone-wolves/);
+  await sheet(wolf).getByRole('radio', { name: 'Everyone' }).click();
+  await expect(sheet(wolf)).not.toHaveClass(/tone-wolves/);
+  await sheet(wolf).getByPlaceholder('Message everyone').fill('I trust Cora');
+  await wolf.keyboard.press('Enter');
+  await expect(sheet(villager)).toContainText('I trust Cora');
+  await expect(sheet(villager)).not.toContainText('Tonight, then');
+  await expect(host.locator('.chat-box')).toContainText('Tonight, then');
+
+  // At night the village only reads, and the pack is back to itself.
+  await sheet(villager).getByRole('button', { name: 'Close' }).click();
+  await moderate('day.end');
+  await expect(sheet(wolf).getByPlaceholder('Message the pack')).toBeVisible({ timeout: 8000 });
+  await host.getByPlaceholder('Message everyone').fill('Close your eyes');
+  await host.keyboard.press('Enter');
+  await expect(button(villager)).toContainText('1');
+  await button(villager).click();
+  await expect(sheet(villager)).toContainText('The village writes by day.');
+  await expect(button(villager)).not.toContainText('1');
+
+  // Once out, they see everything.
+  await moderate('moderator.override', { action: 'kill', playerId: seats[2]!.playerId });
+  await expect(sheet(villager)).toContainText('Tonight, then');
+  await expect(sheet(villager)).toHaveClass(/tone-dead/);
+  await expect(sheet(villager).getByPlaceholder('Message the dead')).toBeVisible();
+  for (const page of [host, wolf, villager]) await page.context().close();
+});
+
+test('whoever nominated waits ten seconds before the next time', async ({ browser, request }) => {
+  const { as, seats, playToDay, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  await as(1, 'nomination.make', { nomineeId: seats[2]!.playerId });
+  await as(3, 'nomination.second');
+  for (const seat of [0, 1, 2, 3, 4, 5]) await as(seat, 'vote.cast', { choice: 'live' });
+  const [nominator, other] = [await openSeat(browser, 1), await openSeat(browser, 4)];
+  const wait = nominator.getByRole('button', { name: /You can nominate again in \d+ s/ });
+  await expect(wait).toBeDisabled();
+  await other.getByRole('radio', { name: /Dex/ }).or(other.getByRole('button', { name: /Dex/ })).first().click();
+  await expect(other.getByRole('button', { name: 'Nominate Dex' })).toBeEnabled();
+  await expect(nominator.getByRole('button', { name: 'Pick a player to nominate' })).toBeVisible({ timeout: 13_000 });
+  for (const page of [nominator, other]) await page.context().close();
+});
+
+test('the end of a game tells every screen who had which role', async ({ browser, request }) => {
+  const { as, seats, moderate, playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'tanner', 'villager', 'seer', 'villager', 'villager']);
+  const [host, seer] = [await openHost(browser), await openSeat(browser, 3)];
+  await moderate('moderator.override', { action: 'kill', playerId: seats[3]!.playerId });
+  // The vote that ends the game is announced first, and the cards wait for that.
+  await as(0, 'nomination.make', { nomineeId: seats[1]!.playerId });
+  await as(2, 'nomination.second');
+  for (const seat of [0, 2, 4, 5, 1]) await as(seat, 'vote.cast', { choice: seat === 1 ? 'live' : 'die' });
+  for (const page of [host, seer]) {
+    const reveal = page.getByRole('region', { name: 'Who was who' });
+    await expect(reveal.getByRole('listitem')).toHaveCount(names.length, { timeout: 10_000 });
+    await expect(reveal.getByRole('listitem').first()).toContainText('Tanner');
+    await expect(reveal.getByRole('listitem').filter({ hasText: 'Dex' })).toContainText('Seer');
+    await expect(reveal.getByRole('listitem').filter({ hasText: names[0]! })).toContainText('Werewolf');
+  }
+  await expect(seer.getByRole('region', { name: 'Who was who' }).getByRole('listitem').filter({ hasText: 'Dex' })).toContainText('You · Out');
+  for (const page of [host, seer]) await page.context().close();
 });

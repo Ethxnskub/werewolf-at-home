@@ -27,9 +27,9 @@ import {
   voteWeight,
 } from '../game/helpers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
-import { ghostChatAccess } from '../chat.js';
+import { outAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
-import { canSacrifice } from '../game/day.js';
+import { canSacrifice, nominateAfter } from '../game/day.js';
 import { endDayTally } from '../game/engine.js';
 import {
   apparentRole,
@@ -51,7 +51,7 @@ import {
  * for the Ghost, who still writes to the living, or for a Hunter about to shoot.
  */
 function knowsAllRoles(state: GameState, self: GamePlayer): boolean {
-  return ghostChatAccess(state, self.id) === 'open';
+  return outAccess(state, self.id) === 'open';
 }
 
 /** Whom this role knows from the first night on. */
@@ -152,6 +152,7 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
     canSpeak,
     canVote,
     canNominate: phase === 'DAY' && canSpeak && !nomination && !waiting,
+    nominateAfter: nominateAfter(day, self.id, now),
     canSecond:
       phase === 'DAY' &&
       !waiting &&

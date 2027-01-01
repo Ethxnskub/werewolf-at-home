@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { NOMINATE_AGAIN_MS } from '../../shared/constants.js';
 import { timerMs } from '../../shared/timers.js';
 import type { DayState, GamePlayer, GameState, VoteResult } from './types.js';
 import { announceDayDeath, applyDeaths, type DeathOutcome } from './deaths.js';
@@ -24,6 +25,7 @@ export function nominate(state: GameState, actorId: string, nomineeId: string): 
   if (!nominee.alive) return refuse('That player is already out.');
   if (isBanished(state, nominee)) return refuse('That player is away today.');
   if (actor.id === nominee.id) return refuse('You cannot nominate yourself.');
+  if (nominateAfter(state.day, actor.id, Date.now()) !== null) return refuse('Wait a few seconds before you nominate again.');
   state.day.nomination = {
     id: randomUUID(),
     nomineeId,
@@ -39,11 +41,24 @@ export function nominate(state: GameState, actorId: string, nomineeId: string): 
   return DONE;
 }
 
+/** The nomination is over, and whoever made it lets the others go first for a moment. */
+function closeNomination(day: DayState): void {
+  if (!day.nomination) return;
+  day.nominateAfter = { ...day.nominateAfter, [day.nomination.nominatorId]: Date.now() + NOMINATE_AGAIN_MS };
+  day.nomination = null;
+}
+
+/** When this player may nominate again, or null if that is now. */
+export function nominateAfter(day: DayState, playerId: string, now: number): number | null {
+  const until = day.nominateAfter?.[playerId] ?? 0;
+  return until > now ? until : null;
+}
+
 function resetDayForSecondElimination(state: GameState): void {
   if (!state.day) return;
   state.phase = 'DAY';
   state.day.doubleElimination = false;
-  state.day.nomination = null;
+  closeNomination(state.day);
   state.day.nominationDeadline = null;
   state.day.voteDeadline = null;
   state.day.timerEndsAt = Date.now() + timerMs(state.settings, 'day');
@@ -81,7 +96,7 @@ function dropNomination(state: GameState, skipReason: string): VoteResult | null
   const nomination = state.day?.nomination;
   if (!state.day || !nomination) return null;
   const { nomineeId } = nomination;
-  state.day.nomination = null;
+  closeNomination(state.day);
   state.day.nominationDeadline = null;
   state.day.voteDeadline = null;
   return { nomineeId, live: 0, die: 0, totalVotes: 0, eliminated: false, skipReason };
@@ -210,7 +225,7 @@ export function resolveVote(
 
   const backToDay = (day: DayState, { resumeTimer }: { resumeTimer: boolean }) => {
     state.phase = 'DAY';
-    day.nomination = null;
+    closeNomination(day);
     if (resumeTimer) day.timerEndsAt ??= Date.now() + day.remainingMs;
   };
   if (die <= total / 2) {

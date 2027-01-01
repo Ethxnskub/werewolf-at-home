@@ -47,6 +47,11 @@ export function DayFlip({ day, phase, label }: { day: Day; phase: Phase; label: 
   return <FlipCountdown remainingMs={remaining} paused={day?.paused} label={label} />;
 }
 
+/** Whole seconds until a moment, for as long as the server says it has not come. Never 0, as phones' clocks differ. */
+export function useSecondsUntil(moment: number | null): number {
+  return Math.max(1, Math.ceil(useCountdown((now) => Math.max(0, (moment ?? now) - now)) / 1000));
+}
+
 export function SecondsLeft({ deadline, lang }: { deadline: number; lang: Language }) {
   const seconds = Math.ceil(useCountdown((now) => Math.max(0, deadline - now)) / 1000);
   return <span className="tabular"> {pick(lang, `${seconds}s left.`, `เหลือ ${seconds} วินาที`)}</span>;

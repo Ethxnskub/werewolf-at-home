@@ -2,7 +2,7 @@ import { all, batch, get, run } from '../db.js';
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from '../game/types.js';
 import { clearAvatars } from './avatars.js';
-import { clearChats, clearGhostMessages } from './chat.js';
+import { clearChats, clearSecretChats } from './chat.js';
 import { resultStatement } from './results.js';
 import type { GameRow, SnapshotRow, SnapshotSummary, Statement } from './common.js';
 
@@ -75,7 +75,7 @@ export async function saveNewGame(
       ]
     : [assertStatement("COALESCE((SELECT status FROM rooms WHERE id = ?), '') = 'LOBBY'", [state.roomId])];
   guards.push({ sql: "UPDATE rooms SET status = 'PLAYING' WHERE id = ?", args: [state.roomId] });
-  await writeGame(state, [...guards, ...alongside, clearGhostMessages(state.roomId)]);
+  await writeGame(state, [...guards, ...alongside, clearSecretChats(state.roomId)]);
 }
 
 /** Copies that were not loaded from the store have no version and always win. */

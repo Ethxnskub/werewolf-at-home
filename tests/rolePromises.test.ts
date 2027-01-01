@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   advanceNightStep,
   castVote,
@@ -7,6 +7,7 @@ import {
   hunterShoot,
   nominate,
   offerSacrifice,
+  overrideEndGame,
   overrideKickPlayer,
   overrideKill,
   overrideRevive,
@@ -325,5 +326,62 @@ describe('someone who leaves in the middle', () => {
     overrideKill(state, seer.id);
     expect(buildPlayerView(room, state, seer.id, [])!.nightPrompt).toBeNull();
     expect(submitNightAction(state, seer.id, { kind: 'seer', targetId: 'p2' })).toEqual({ ok: false, error: 'You are not awake for this step.' });
+  });
+});
+
+describe('nominating again', () => {
+  it('has to wait ten seconds after the own nomination is over, and only for the one who made it', () => {
+    vi.useFakeTimers({ now: 1_900_000_000_000 });
+    try {
+      const state = day(['werewolf', V, V, V, V]);
+      const [ada, ben, cora, dex] = state.players;
+      const view = (id: string) => buildPlayerView(room, state, id, [])!.day!;
+      const reject = () => {
+        for (const voter of state.players) castVote(state, voter.id, 'live');
+      };
+      nominate(state, ada!.id, cora!.id);
+      vi.advanceTimersByTime(20_000);
+      secondNomination(state, ben!.id);
+      reject();
+      expect(state.phase).toBe('DAY');
+      expect(nominate(state, ada!.id, dex!.id)).toEqual({ ok: false, error: 'Wait a few seconds before you nominate again.' });
+      expect(view(ada!.id)).toMatchObject({ canNominate: true, nominateAfter: Date.now() + 10_000 });
+      expect(view(ben!.id).nominateAfter).toBeNull();
+
+      // Someone else can go first, and that does not make the wait any longer.
+      vi.advanceTimersByTime(4000);
+      expect(nominate(state, ben!.id, dex!.id)).toEqual(ok);
+      secondNomination(state, cora!.id);
+      reject();
+      vi.advanceTimersByTime(6000);
+      expect(nominate(state, ben!.id, ada!.id).ok).toBe(false);
+      expect(nominate(state, ada!.id, dex!.id)).toEqual(ok);
+
+      // Nobody seconded it: that is over too, once the time is up.
+      vi.advanceTimersByTime(46_000);
+      tickGame(state, Date.now());
+      expect(state.day!.nomination).toBeNull();
+      expect(nominate(state, ada!.id, dex!.id).ok).toBe(false);
+      vi.advanceTimersByTime(10_000);
+      expect(nominate(state, ada!.id, dex!.id)).toEqual(ok);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('who was who', () => {
+  it('names the role at the end and the card it was dealt as, and nothing before that', () => {
+    const state = day(['werewolf', 'cursed', V, V, V]);
+    state.players[1]!.role = 'werewolf';
+    const view = () => buildPlayerView(room, state, state.players[2]!.id, [])!;
+    expect(view().game).toBeNull();
+    expect(JSON.stringify(view())).not.toContain('dealtKey');
+    overrideEndGame(state, 'wolf');
+    expect(view().game!.allRoles.slice(0, 3)).toMatchObject([
+      { roleKey: 'werewolf', dealtKey: 'werewolf' },
+      { roleKey: 'werewolf', dealtKey: 'cursed' },
+      { roleKey: V, dealtKey: V },
+    ]);
   });
 });

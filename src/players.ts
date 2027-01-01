@@ -31,3 +31,11 @@ export function nameFinder(players: ReadonlyArray<{ id: string; name: string }>)
 export function bySeat<T extends { seatNo: number }>(players: readonly T[]): T[] {
   return [...players].sort((a, b) => a.seatNo - b.seatNo);
 }
+
+/** The roles at the end of a game come without pictures, which the list of players has. */
+export function withPictures<T extends { id: string }>(
+  roles: readonly T[],
+  players: ReadonlyArray<{ id: string; avatar?: string | null }>
+): Array<T & { avatar?: string | null }> {
+  return roles.map((role) => ({ ...role, avatar: players.find(({ id }) => id === role.id)?.avatar }));
+}

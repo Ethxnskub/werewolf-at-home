@@ -687,11 +687,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 370px) {
+@media (max-width: 420px) {
   .pl-header:has(.pill) .brand-name {
     display: none;
   }
+}
 
+@media (max-width: 370px) {
   .player-list .pill {
     padding-inline: 7px;
   }

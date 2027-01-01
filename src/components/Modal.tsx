@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -14,6 +15,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Icon } from './ui';
 import { prefersReducedMotion } from './motion';
+import { useKeyboardRoom, useSheetDrag } from './useSheetDrag';
 
 // Ported from 21st.dev "Modal" by @ddoemonn (MIT). Motion runs on CSS tokens instead of framer-motion.
 
@@ -40,7 +42,8 @@ function focusableWithin(root: HTMLElement) {
   );
 }
 
-const EXIT_MS = 160;
+/** The longest way out, which is that of a sheet. */
+const EXIT_MS = 220;
 const isBrowser = typeof window !== 'undefined';
 const useIsomorphicLayoutEffect = isBrowser ? useLayoutEffect : useEffect;
 
@@ -256,6 +259,8 @@ type ModalProps = {
   maxHeight?: string;
   className?: string;
   bodyClassName?: string;
+  /** Stays in the middle on phones too, for an announcement. Everything else is a sheet there. */
+  centered?: boolean;
 };
 
 export function Modal({
@@ -275,7 +280,8 @@ export function Modal({
   maxWidth = 440,
   maxHeight = 'min(78vh, 620px)',
   className,
-  bodyClassName
+  bodyClassName,
+  centered = false
 }: ModalProps) {
   const [mounted, setMounted] = useState(open);
 
@@ -293,8 +299,9 @@ export function Modal({
     return () => window.clearTimeout(timer);
   }, [open, mounted]);
 
+  const shown = open && mounted;
   const { target, titleId, descriptionId, overlayProps, panelProps, close } = useModal({
-    open: open && mounted,
+    open: shown,
     onClose,
     closeOnEscape,
     closeOnBackdrop,
@@ -302,6 +309,9 @@ export function Modal({
     initialFocusRef,
     container
   });
+  const here = shown && target !== null;
+  useSheetDrag(panelProps.ref, { open: here && !centered, canClose: closeOnEscape, onClose });
+  useKeyboardRoom(overlayProps.ref, here);
 
   if (!target || !mounted) return null;
 
@@ -310,14 +320,17 @@ export function Modal({
       {...overlayProps}
       className={`nw-modal-overlay${open ? ' is-open' : ' is-closing'}`}
       data-state={open ? 'open' : 'closed'}
+      data-sheet={!centered || undefined}
     >
       <div className="nw-modal-scrim" aria-hidden="true" />
       <div
         {...panelProps}
         aria-describedby={description ? descriptionId : undefined}
-        style={{ maxWidth, maxHeight }}
+        style={{ '--modal-width': typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth, '--modal-height': maxHeight } as CSSProperties}
         className={`nw-modal-panel${className ? ` ${className}` : ''}`}
       >
+        {/* Bright while the sheet can be pulled away. */}
+        {!centered && <span className="nw-modal-grabber" data-stuck={!closeOnEscape || undefined} aria-hidden="true" />}
         <div className="nw-modal-head">
           <div className="nw-modal-heading">
             <h2 id={titleId} className="nw-modal-title">
