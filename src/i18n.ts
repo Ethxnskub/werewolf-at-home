@@ -92,6 +92,7 @@ export function phaseBannerText(phase: string | undefined, lang: Language): stri
 
 /** What someone tried to do, for when it did not work. */
 const ACTION_LABELS: Record<string, [string, string]> = {
+  'lobby.send': ['Send your message', 'ส่งข้อความ'],
   'ghost.send': ['Send your message', 'ส่งข้อความ'],
   'night.action': ['Submit your night choice', 'ส่งตัวเลือกกลางคืน'],
   'player.ready': ['Mark your role as seen', 'ยืนยันว่าดูบทบาทแล้ว'],

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
+import { LobbyChat } from '../components/Chat';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
@@ -17,6 +18,7 @@ import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../
 import { nameFinder } from '../players';
 import { ConnectionNotice } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom } from '../room/useRoom';
+import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
 import { timerRemaining } from '../time';
@@ -40,7 +42,10 @@ export function SpectatorRoom({
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, spectatorToken: token }), [code, token]);
-  const { view, online, hostAway, departure } = useRoom<SpectatorView>(auth);
+  const { view, online, hostAway, departure, act } = useRoom<SpectatorView>(auth);
+  const send = useSend(act, lang, (title, description) =>
+    toast.add({ key: 'watching', variant: 'error', title, description, duration: 6000 })
+  );
   const death = useAnnouncements(view);
   const voice = useVoice(auth, view?.voice);
   const phase = view?.phase ?? 'LOBBY';
@@ -154,6 +159,7 @@ export function SpectatorRoom({
                 <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}
+            <LobbyChat chat={view.lobbyChat} lang={lang} youId={storage.getSpectatorSession(code)?.playerId} send={send} />
             <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
                 {phase !== 'ENDED' && view.roleAccess !== 'approved' && (
                   <p className="small muted spectator-access" role="status">

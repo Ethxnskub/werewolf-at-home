@@ -53,7 +53,7 @@ export interface StatsView {
   games: PastGame[];
 }
 
-export interface GhostMessageView {
+export interface ChatMessageView {
   id: string;
   senderId: string;
   name: string;
@@ -61,10 +61,15 @@ export interface GhostMessageView {
   at: number;
 }
 
+/** For everyone in the room, before and after a game. */
+export interface LobbyChatView {
+  messages: ChatMessageView[];
+}
+
 /** Chat between eliminated players. The moderator only reads along. */
 export interface GhostChatView {
   access: 'open' | 'read' | 'letters' | 'shot';
-  messages: GhostMessageView[];
+  messages: ChatMessageView[];
 }
 
 export interface PlayerTargetView {
@@ -219,6 +224,7 @@ export interface ModeratorView {
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
   ghostChat?: GhostChatView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   status: string;
@@ -458,6 +464,7 @@ export interface PlayerView {
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
   ghostChat?: GhostChatView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;
@@ -483,6 +490,7 @@ export interface SpectatorView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;

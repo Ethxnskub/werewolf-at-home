@@ -98,22 +98,22 @@
   }
 }
 
-/* ---------- Ghost chat ---------- */
+/* ---------- Written chat: the lobby, and those who are out ---------- */
 
-.ghost-chat .panel-head {
+.chat-box .panel-head {
   margin: 0;
   padding-bottom: 6px;
 }
 
-.ghost-chat > p {
+.chat-box > p {
   margin: 0;
 }
 
-.ghost-chat .panel-head .icon {
+.chat-box .panel-head .icon {
   color: var(--muted);
 }
 
-.ghost-messages {
+.chat-messages {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -125,7 +125,7 @@
   list-style: none;
 }
 
-.ghost-message {
+.chat-message {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -133,12 +133,12 @@
   max-width: 85%;
 }
 
-.ghost-message[data-mine] {
+.chat-message[data-mine] {
   align-items: flex-end;
   align-self: flex-end;
 }
 
-.ghost-text {
+.chat-text {
   padding: 8px 12px;
   border-radius: 14px 14px 14px 4px;
   background: var(--surface-3);
@@ -146,24 +146,28 @@
   white-space: pre-wrap;
 }
 
-.ghost-message[data-mine] .ghost-text {
+.chat-message[data-mine] .chat-text {
   border-radius: 14px 14px 4px;
   background: var(--accent-soft);
   color: var(--heading);
 }
 
-.ghost-chat > .ghost-empty {
+.chat-message[data-host] .chat-text {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.chat-box > .chat-empty {
   margin-top: 4px;
   font-size: 14px;
 }
 
-.ghost-form {
+.chat-form {
   display: flex;
   gap: var(--sp-2);
   margin-top: 14px;
 }
 
-.ghost-form .input {
+.chat-form .input {
   flex: 1;
   min-width: 0;
 }

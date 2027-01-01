@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Language, ModeratorView } from '../../api';
-import { GhostChat } from '../../components/GhostChat';
+import { GhostChat } from '../../components/Chat';
 import { TabBar } from '../../components/TabBar';
 import { Icon } from '../../components/ui';
 import { useSecondTap } from '../../hooks';

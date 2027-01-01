@@ -3,13 +3,15 @@ import { saveAvatar, type Language, type PlayerView, type SocketAuth } from '../
 import { StatsButton } from '../components/StatsDialog';
 import { avatarUrl, Seat } from '../components/Avatar';
 import { AvatarPicker } from '../components/AvatarPicker';
+import { LobbyChat } from '../components/Chat';
 import { pick } from '../i18n';
 import { bySeat } from '../players';
+import type { Send } from '../room/useSend';
 import { Icon, type IconName } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
 import { storage } from '../storage';
 
-export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; auth: SocketAuth }) {
+export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Language; auth: SocketAuth; send: Send }) {
   const players = useMemo(() => bySeat(view.players), [view.players]);
   const savedAvatar = view.players.find((p) => p.id === view.you.id)?.avatar;
   // What was just chosen, until the room has it.
@@ -89,6 +91,7 @@ export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; 
         </ul>
         <StatsButton auth={auth} lang={lang} className="btn btn-block" />
       </section>
+      <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
       <section className="pl-card">
         <h3 className="lobby-round-title">{pick(lang, 'How a round goes', 'หนึ่งรอบเป็นอย่างไร')}</h3>
         <ol className="lobby-round">

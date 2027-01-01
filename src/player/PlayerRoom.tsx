@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
-import { GhostChat } from '../components/GhostChat';
+import { GhostChat, LobbyChat } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
@@ -187,10 +187,12 @@ export function PlayerRoom({
         </div>
       ) : view.game ? (
         <Results view={view} lang={lang} hold={Boolean(death.current)} auth={auth}>
-          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
+          <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
+          {/* Now that everyone can talk, this one is only there to read back. */}
+          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} />
         </Results>
       ) : view.phase === 'LOBBY' ? (
-        <Lobby view={view} lang={lang} auth={auth} />
+        <Lobby view={view} lang={lang} auth={auth} send={send} />
       ) : (
         <>
           <StatusBar view={view} lang={lang} onOpenRole={roleSheet.show} />

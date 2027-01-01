@@ -84,6 +84,7 @@ const THAI: Record<string, string> = {
   'Room not found.': 'ไม่พบห้องนี้',
   'Reconnect request not found.': 'ไม่พบคำขอนี้',
   'This request has already been decided.': 'คำขอนี้ตัดสินไปแล้ว',
+  'The lobby chat is closed during a game.': 'แชทห้องรอปิดระหว่างเล่นเกม',
   'This chat is for eliminated players.': 'แชทนี้สำหรับผู้เล่นที่ออกจากเกมแล้ว',
   'Too many messages at once. Wait a few seconds.': 'ส่งข้อความถี่เกินไป รอสักครู่',
   'Voice chat is not set up on this server.': 'เซิร์ฟเวอร์นี้ยังไม่ได้เปิดใช้แชทเสียง',

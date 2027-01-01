@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+import { phone, table } from './table';
+
+const names = ['Ada', 'Ben', 'Cora', 'Dex', 'ลาเต้กับบราวนี่ของแท้', 'Fay'];
+
+test('everyone talks in the lobby, and not during the game', async ({ browser, request }) => {
+  const { moderate, openHost, openSeat } = await table(request, names);
+  const host = await openHost(browser);
+  const ada = await openSeat(browser, 0);
+  await ada.getByPlaceholder('Message everyone').fill('Is everyone here?');
+  await ada.getByRole('button', { name: 'Send' }).click();
+  await expect(ada.getByPlaceholder('Message everyone')).toHaveValue('');
+  await expect(host.getByText('Is everyone here?')).toBeVisible();
+  await host.getByPlaceholder('Message everyone').fill('Starting now');
+  await host.keyboard.press('Enter');
+  const answer = ada.locator('.chat-message', { hasText: 'Starting now' });
+  await expect(answer).toContainText('Moderator');
+
+  await moderate('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+  await expect(ada.getByText('Starting now')).toHaveCount(0);
+  await ada.context().close();
+  await host.context().close();
+});
+
+test('someone who lost their seat taps their name to ask for it back', async ({ browser, request }) => {
+  const { code, as, playToDay, openHost } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  for (const seat of [0, 1, 2, 3, 5]) await as(seat, 'client.sync');
+  const host = await openHost(browser);
+  const context = await browser.newContext(phone);
+  const back = await context.newPage();
+  await back.goto(`/join/${code}`);
+  await back.getByRole('button', { name: names[4]! }).click();
+  await expect(back.getByRole('textbox', { name: 'Your name' })).toHaveValue(names[4]!);
+  await back.getByRole('button', { name: 'Enter the village' }).click();
+  await host.getByRole('button', { name: 'Approve' }).click();
+  await expect(back.getByText(`${names[4]} · Seat 5`)).toBeVisible();
+
+  // The next time this phone knows the name by itself.
+  await back.goto('/');
+  await back.evaluate((room) => localStorage.removeItem(`moonlit.player.${room}`), code);
+  await back.goto('/join');
+  await expect(back.getByRole('group', { name: 'Names you used on this device' }).getByRole('button')).toHaveText([names[4]!]);
+  await context.close();
+  await host.context().close();
+});
+
+test('everyone sees that the Hunter is choosing, and the vote adds up', async ({ browser, request }) => {
+  const { seats, as, moderate, playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'hunter', 'villager', 'villager', 'villager', 'villager']);
+  await as(0, 'nomination.make', { nomineeId: seats[1]!.playerId });
+  await as(2, 'nomination.second');
+  for (const seat of [0, 1, 2, 3]) await as(seat, 'vote.cast', { choice: 'die' });
+  await moderate('vote.resolve');
+
+  const host = await openHost(browser);
+  const other = await openSeat(browser, 3);
+  await other.getByRole('button', { name: 'Continue' }).click();
+  const title = 'The Hunter is choosing whom to shoot';
+  for (const page of [host, other]) await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(other.getByText('Ben is the Hunter and may take one player along.')).toBeVisible();
+  // Two did not vote, which counts as live.
+  await expect(host.locator('.vote-pct')).toHaveText(['33%', '67%']);
+  await expect(host.getByRole('button', { name: 'End day' })).toBeDisabled();
+
+  await as(1, 'hunter.shoot', { targetId: seats[2]!.playerId });
+  for (const page of [host, other]) await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+  await other.context().close();
+  await host.context().close();
+});

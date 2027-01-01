@@ -1,6 +1,15 @@
-import type { GhostChatView, GhostMessageView } from '../shared/views.js';
+import type { ChatMessageView, GhostChatView, LobbyChatView } from '../shared/views.js';
 import type { GameState } from './game/types.js';
 import type { SocketAuth } from './realtime.js';
+
+/** Everyone in the room may talk here, except while a game is being played. */
+export function isLobbyOpen(state: GameState | undefined): boolean {
+  return !state || state.phase === 'LOBBY' || state.phase === 'ENDED';
+}
+
+export function lobbyChatView(state: GameState | undefined, messages: ChatMessageView[]): LobbyChatView | null {
+  return isLobbyOpen(state) ? { messages } : null;
+}
 
 /**
  * Who may join the eliminated players' chat. Null means the chat is not for them.
@@ -18,7 +27,7 @@ export function ghostChatAccess(state: GameState, playerId: string | undefined):
 export function ghostChatView(
   auth: SocketAuth,
   state: GameState | undefined,
-  messages: GhostMessageView[],
+  messages: ChatMessageView[],
 ): GhostChatView | null {
   if (!state) return null;
   if (auth.role === 'moderator') {

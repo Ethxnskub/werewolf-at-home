@@ -156,6 +156,43 @@ describe('ghost chat', () => {
   });
 });
 
+describe('lobby chat', () => {
+  it('is for everyone in the room, and closed while a game is played', async () => {
+    const { code, players, act, as, see, start, kill } = await room();
+    expect((await as(0, 'lobby.send', { text: ' hi all ' })).view.lobbyChat).toMatchObject({
+      messages: [{ name: 'Ada', text: 'hi all', senderId: players[0]!.id }],
+    });
+    expect((await act('lobby.send', { text: 'welcome' })).view.lobbyChat?.messages).toHaveLength(2);
+    expect((await see(3)).lobbyChat?.messages.map(({ senderId }) => senderId)).toEqual([players[0]!.id, 'moderator']);
+    expect((await as(0, 'lobby.send', { text: ' ' })).ack.ok).toBe(false);
+
+    await start();
+    expect((await see(1)).lobbyChat).toBeNull();
+    expect((await as(1, 'lobby.send', { text: 'psst' })).ack.ok).toBe(false);
+    expect((await act('lobby.send', { text: 'psst' })).ack.ok).toBe(false);
+    const watcher = (await call<{ token: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name: 'Gus' })).body;
+    const watch = { 'x-spectator-token': watcher.token };
+    await kill(1);
+    await as(1, 'ghost.send', { text: 'boo' });
+
+    await act('moderator.override', { action: 'endGame', winner: 'draw' });
+    const url = `/api/rooms/${code}/action`;
+    const sent = await call<Action<PlayerView>>('POST', url, watch, { event: 'lobby.send', payload: { text: 'good game' } });
+    expect(sent.body.ack.ok).toBe(true);
+    // What was said before the game is still there, and the ghosts keep to their own chat.
+    expect((await see(1)).lobbyChat?.messages.map(({ text }) => text)).toEqual(['hi all', 'welcome', 'good game']);
+    expect((await see(1)).ghostChat?.messages.map(({ text }) => text)).toEqual(['boo']);
+    expect((await see(0)).ghostChat).toBeNull();
+  });
+
+  it('ends for someone who was removed', async () => {
+    const { act, as, players } = await room();
+    await act('player.kick', { playerId: players[2]!.id });
+    await as(2, 'lobby.send', { text: 'let me in' });
+    expect((await act('client.sync')).view.lobbyChat?.messages).toEqual([]);
+  });
+});
+
 describe('leaderboard and past games', () => {
   it('outlive the room, survive a kick, and take back an undone ending', async () => {
     const before = await stats();

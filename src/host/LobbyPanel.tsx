@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { MODERATOR_ID } from '../../shared/constants';
 import type { Language, ModeratorView } from '../api';
+import { LobbyChat } from '../components/Chat';
 import { pick } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
 import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
@@ -196,6 +198,7 @@ export function LobbyPanel({
         </div>
 
         <RoleSetup view={view} lang={lang} send={send} onMissing={setMissingRoles} />
+        <LobbyChat chat={view.lobbyChat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'players'} className="panel" />
       </div>
       <TabBar
         label={pick(lang, 'Lobby sections', 'ส่วนของห้องรอ')}

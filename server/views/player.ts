@@ -27,7 +27,7 @@ import {
   voteWeight,
 } from '../game/helpers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
-import { ghostChatAccess } from '../ghostChat.js';
+import { ghostChatAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { canSacrifice } from '../game/day.js';
 import { endDayTally } from '../game/engine.js';
