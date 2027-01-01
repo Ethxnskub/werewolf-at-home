@@ -153,6 +153,7 @@ export interface ModeratorPlayerView {
 
 export interface ModeratorNightActionView {
   actorId: string;
+  /** Names in the night console read "Nick (username)". */
   actorName: string;
   targetId: string | null;
   targetIds: string[];
@@ -220,6 +221,7 @@ export interface EndDayVoteView {
 }
 
 export interface ModeratorDayView {
+  /** Who wants to end it, as "Nick (username)". */
   endVote: EndDayVoteView & { names: string[] };
   timerEndsAt: number | null;
   remainingMs: number;
@@ -313,6 +315,7 @@ export interface PlayerListEntryView {
 export interface DawnPlayerView {
   id: string;
   name: string;
+  username?: string | null;
   seatNo: number;
   roleKey?: string | null;
   roleNameEn?: string | null;
@@ -409,11 +412,17 @@ export interface PlayerNightResultView {
   inspected: Array<{ targetId: string; targetName: string; resultEn: string; resultTh: string; tone: 'danger' | 'safe' | 'neutral' }>;
 }
 
+interface PersonView {
+  id: string;
+  name: string;
+  username?: string | null;
+}
+
 export interface PlayerNominationView {
   id: string;
-  nominee: { id: string; name: string };
-  nominator: { id: string; name: string };
-  seconder: { id: string; name: string } | null;
+  nominee: PersonView;
+  nominator: PersonView;
+  seconder: PersonView | null;
   status: string;
   myVote: 'live' | 'die' | null;
   votesCast: number;
@@ -541,8 +550,11 @@ export interface SpectatorView {
     paused: boolean;
     nomination: {
       id: string;
+      nomineeId: string;
       nomineeName: string;
+      nominatorId: string;
       nominatorName: string;
+      seconderId: string | null;
       seconderName: string | null;
       status: string;
       live: number;

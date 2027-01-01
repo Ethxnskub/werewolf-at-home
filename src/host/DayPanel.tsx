@@ -1,11 +1,12 @@
 import type { Language, ModeratorDayView, ModeratorView } from '../api';
 import { useSecondTap } from '../hooks';
 import { lastVoteText, nominationStatusLabel, pick } from '../i18n';
-import { nameFinder } from '../players';
+import { fullNameFinder, personFinder } from '../players';
 import type { Send } from '../room/useSend';
 import { Icon, MoonMark } from '../components/ui';
 import { DayFlip } from '../components/clock';
 import { Kbd, useShortcut } from '../components/Kbd';
+import { PlayerName } from '../components/PlayerName';
 import { VoteBars } from '../components/VoteBars';
 
 export function DayPanel({
@@ -20,6 +21,7 @@ export function DayPanel({
   send: Send;
 }) {
   const nom = day.nomination;
+  const person = personFinder(view.players);
   const voters = nom?.eligibleVoters ?? [];
   const waiting = voters.filter((voter) => !voter.hasVoted).length;
   const open = nom?.status === 'nominated' || nom?.status === 'voting';
@@ -74,7 +76,7 @@ export function DayPanel({
       )}
       {day.endVote.votes > 0 && (
         <p className="small end-day-tally" role="status">
-          {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed} ({day.endVote.names.join(', ')})
+          {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed} · {day.endVote.names.join(', ')}
         </p>
       )}
       {!nom ? (
@@ -87,10 +89,10 @@ export function DayPanel({
           <div className="nom-head">
             <div>
               <p className="section-label">{pick(lang, 'Nomination', 'การเสนอชื่อ')}</p>
-              <p className="nom-name">{nom.nomineeName}</p>
+              <p className="nom-name"><PlayerName {...person(nom.nomineeId, nom.nomineeName)} /></p>
               <p className="muted small">
-                {pick(lang, 'nominated by', 'ถูกเสนอโดย')} {nom.nominatorName}
-                {nom.seconderName ? ` · ${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconderName}` : ''}
+                {pick(lang, 'nominated by', 'ถูกเสนอโดย')} <PlayerName {...person(nom.nominatorId, nom.nominatorName)} />
+                {nom.seconderName && <> · {pick(lang, 'seconded by', 'รับรองโดย')} <PlayerName {...person(nom.seconderId, nom.seconderName)} /></>}
               </p>
             </div>
             <span className="pill">{nominationStatusLabel(nom.status, lang)}</span>
@@ -101,7 +103,7 @@ export function DayPanel({
               {voters.map((v) => (
                 <li key={v.id} className="voter" data-voted={v.hasVoted || undefined}>
                   <Icon name={v.hasVoted ? 'check' : 'clock'} size={14} />
-                  <span className="voter-name">{v.name}</span>
+                  <span className="voter-name"><PlayerName {...person(v.id, v.name)} /></span>
                   {v.voteWeight > 1 && (
                     <span className="voter-weight">
                       ×{v.voteWeight}
@@ -139,7 +141,7 @@ export function DayPanel({
       )}
       {day.lastVoteResult && (
         <p className="small muted" style={{ marginTop: '12px' }}>
-          {lastVoteText(day.lastVoteResult, nameFinder(view.players), lang)}
+          {lastVoteText(day.lastVoteResult, fullNameFinder(view.players), lang)}
         </p>
       )}
     </section>

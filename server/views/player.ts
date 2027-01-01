@@ -155,7 +155,7 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
   if (!day) return null;
   const { nomination } = day;
   const nameOf = nameLookup(state);
-  const person = (id: string) => ({ id, name: nameOf(id) });
+  const person = (id: string) => ({ id, name: nameOf(id), username: playerById(state, id)?.username });
   const canSpeak = canSpeakToday(state, self);
   const canVote = canVoteToday(state, self);
   const waiting = Boolean(state.pendingHunterShot);

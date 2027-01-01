@@ -12,6 +12,9 @@ export const isGmail = (email: string): boolean => GMAIL.test(email);
 export const isUsername = (username: string): boolean => USERNAME.test(username);
 export const isPassword = (password: string): boolean => password.length >= MIN_PASSWORD && password.length <= MAX_PASSWORD;
 
+/** "Nick (username)" where only words fit. Guests have only the nickname. */
+export const fullName = ({ name, username }: { name: string; username?: string | null }): string => (username ? `${name} (${username})` : name);
+
 /** How someone did so far, and their place among everyone who finished a game. */
 export interface AccountRecord {
   games: number;
