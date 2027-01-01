@@ -107,7 +107,8 @@ test('the controls of a day stay in one row on every phone', async ({ browser, r
   }
   // With a nomination open it asks first, in the same place.
   await as(1, 'nomination.make', { nomineeId: seats[0]!.playerId });
-  const host = await openHost(browser, phone);
+  // Without the motion the panel arrives with, or the button is measured on its way.
+  const host = await openHost(browser, { ...phone, reducedMotion: 'reduce' });
   const end = host.locator('.day-end');
   const before = (await end.boundingBox())!;
   await end.click();
