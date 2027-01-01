@@ -29,7 +29,7 @@ import {
 import type { GamePlayer, GameState } from '../game/types.js';
 import { ghostChatAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
-import { canSacrifice } from '../game/day.js';
+import { canSacrifice, nominateAfter } from '../game/day.js';
 import { endDayTally } from '../game/engine.js';
 import {
   apparentRole,
@@ -152,6 +152,7 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
     canSpeak,
     canVote,
     canNominate: phase === 'DAY' && canSpeak && !nomination && !waiting,
+    nominateAfter: nominateAfter(day, self.id, now),
     canSecond:
       phase === 'DAY' &&
       !waiting &&

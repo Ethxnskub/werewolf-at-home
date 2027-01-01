@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Language, PlayerDayView, PlayerNominationView, PlayerView } from '../api';
 import { SeatContent } from '../components/Avatar';
-import { DayRing, SecondsLeft } from '../components/clock';
+import { DayRing, SecondsLeft, useSecondsUntil } from '../components/clock';
 import { RadioCards } from '../components/RadioCards';
 import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
@@ -239,8 +239,10 @@ function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lan
   );
 }
 
-function Nominate({ lang, pending, act, targets }: DayProps & { targets: PlayerView['players'] }) {
+function Nominate({ day, lang, pending, act, targets }: DayProps & { targets: PlayerView['players'] }) {
   const [selected, setSelected] = useState('');
+  const waiting = day.nominateAfter !== null;
+  const seconds = useSecondsUntil(day.nominateAfter);
   return (
     <>
       <RadioCards
@@ -254,16 +256,18 @@ function Nominate({ lang, pending, act, targets }: DayProps & { targets: PlayerV
         <button
           type="button"
           className="btn btn-primary btn-lg grow"
-          disabled={!selected || pending === 'nominate'}
+          disabled={!selected || waiting || pending === 'nominate'}
           onClick={async () => {
             if (await act('nominate', 'nomination.make', { nomineeId: selected })) setSelected('');
           }}
         >
           {pending === 'nominate'
             ? pick(lang, 'Nominating…', 'กำลังเสนอชื่อ…')
-            : selected
-              ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${nameFinder(targets)(selected)}`
-              : pick(lang, 'Pick a player to nominate', 'เลือกผู้เล่นที่จะเสนอชื่อ')}
+            : waiting
+              ? pick(lang, `You can nominate again in ${seconds} s`, `เสนอชื่อได้อีกครั้งใน ${seconds} วินาที`)
+              : selected
+                ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${nameFinder(targets)(selected)}`
+                : pick(lang, 'Pick a player to nominate', 'เลือกผู้เล่นที่จะเสนอชื่อ')}
         </button>
       </div>
     </>

@@ -32,6 +32,8 @@ describe('awards', () => {
   it('credit good votes, wrong votes, nominations and a clean disguise', () => {
     const state = day(['werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
     vote(state, 'p3', 'p4', 'p5', ['p6']);
+    // Ten seconds later they may nominate again.
+    state.day!.nominateAfter = {};
     vote(state, 'p3', 'p4', 'p5', ['p6']);
     vote(state, 'p4', 'p3', 'p1', ['p3', 'p4']);
     overrideEndGame(state, 'wolf');

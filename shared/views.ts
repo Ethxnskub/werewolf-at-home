@@ -400,6 +400,8 @@ export interface PlayerDayView {
   canSpeak: boolean;
   canVote: boolean;
   canNominate: boolean;
+  /** Until when they have to wait, because a nomination of theirs has just ended. */
+  nominateAfter: number | null;
   canSecond: boolean;
   canVoteLive: boolean;
   canVoteDie: boolean;

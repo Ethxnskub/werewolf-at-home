@@ -35,6 +35,7 @@ const THAI: Record<string, string> = {
   'Nominations only happen during the day.': 'เสนอชื่อได้เฉพาะตอนกลางวัน',
   'A nomination is already open.': 'มีการเสนอชื่ออยู่แล้ว',
   'You cannot nominate right now.': 'ตอนนี้คุณเสนอชื่อไม่ได้',
+  'Wait a few seconds before you nominate again.': 'รอสักครู่ก่อนเสนอชื่ออีกครั้ง',
   'You cannot nominate yourself.': 'เสนอชื่อตัวเองไม่ได้',
   'That player is already out.': 'ผู้เล่นคนนี้ออกจากเกมแล้ว',
   'That player is away today.': 'วันนี้ผู้เล่นคนนี้ถูกส่งตัวออกไป',
