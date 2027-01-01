@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import { addLog, alivePlayers, isVampire, isWolf, playerById, sideOf } from './helpers.js';
+import { alivePlayers, isVampire, isWolf, playerById, sideOf } from './helpers.js';
 import type { GamePlayer, GameState } from './types.js';
 
 export interface Win {
@@ -10,14 +10,6 @@ export interface Win {
   reasonTh: string;
 }
 
-/** Any death counts for a Tanner. Unless the village voted for it, the others play on. */
-function noteTanner(state: GameState): void {
-  const died = state.players.some((player) => !player.alive && (player.originalRole === 'tanner' || player.role === 'tanner'));
-  if (!died || state.extraWinners.includes('tanner')) return;
-  state.extraWinners.push('tanner');
-  addLog(state, 'winner.extra', { winner: 'tanner' });
-}
-
 /** A Hoodlum wins if both their targets are out, and they are still there to see it. */
 function hoodlumWins(state: GameState, { role, alive, flags: { hoodlumChoices: targets = [] } }: GamePlayer): boolean {
   return role === 'hoodlum' && alive && targets.length === 2 && targets.every((id) => !playerById(state, id)?.alive);
@@ -25,9 +17,16 @@ function hoodlumWins(state: GameState, { role, alive, flags: { hoodlumChoices: t
 
 /** The winner, and everyone who reached a goal of their own. */
 export function allWinners(state: GameState, winner: string): string[] {
-  const along = state.extraWinners.filter((entry) => entry !== 'hoodlum');
-  if (state.players.some((player) => hoodlumWins(state, player))) along.push('hoodlum');
+  const along = state.players.some((player) => hoodlumWins(state, player)) ? ['hoodlum'] : [];
   return [...new Set([...along, winner])].filter((entry) => entry !== 'draw');
+}
+
+/** Only the vote of the village makes a Tanner win, and only the one it was for. Any other death is a loss. */
+function tannerWins(state: GameState, player: GamePlayer): boolean {
+  const votedOut = playerById(state, state.lastVoteOut?.playerId);
+  if (votedOut?.role === 'tanner') return player.id === votedOut.id;
+  // The moderator ended the game by naming the Tanner.
+  return player.role === 'tanner' || player.originalRole === 'tanner';
 }
 
 /** A village that votes out the Tanner has lost right there, whoever else is left. */
@@ -42,7 +41,6 @@ export function tannerWin(state: GameState): Win {
 
 /** Returns who has won, or null while the game goes on. */
 export function evaluateWin(state: GameState): Win | null {
-  noteTanner(state);
   const won = (winner: string, reasonEn: string, reasonTh: string): Win => ({
     winner,
     winners: allWinners(state, winner),
@@ -94,7 +92,7 @@ const WINNERS: Record<string, (player: GamePlayer, state: GameState) => boolean>
   lovers: ({ id }, state) => Boolean(state.lovers?.includes(id)),
   lone_wolf: ({ role }) => role === 'lone_wolf',
   // The moderator can also end a game by naming one of these.
-  tanner: ({ role, originalRole, alive }, { winner }) => (role === 'tanner' || originalRole === 'tanner') && (!alive || winner === 'tanner'),
+  tanner: (player, state) => tannerWins(state, player),
   hoodlum: (player, state) => hoodlumWins(state, player) || (state.winner === 'hoodlum' && player.role === 'hoodlum'),
 };
 

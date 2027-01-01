@@ -122,7 +122,7 @@ function flawsIn(state: GameState, meddled: boolean): string[] {
       // They can still win as a lover, or as one of the cult.
       const alone = !['cult', 'lovers'].includes(state.winner!);
       if (alone && player.role === 'hoodlum' && won) check(player.alive, 'a Hoodlum who is out wins');
-      if (alone && player.role === 'tanner' && won) check(!player.alive, 'a Tanner who is alive wins');
+      if (alone && !meddled && player.role === 'tanner') check(won === (player.id === votedOut?.id), won ? 'a Tanner wins without a vote' : 'a Tanner who was voted out loses');
     }
   } else if (!shot && phase !== 'DEALING' && phase !== 'DAWN_REVIEW' && !(phase === 'NIGHT' && state.round === 1) && !meddled) {
     const copy = structuredClone(state);

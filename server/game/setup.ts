@@ -65,7 +65,6 @@ export function createDealtGame(input: StartGameInput): GameState {
     packVictimsNextNight: 1,
     packBlockedNextNight: false,
     alphaConvertAvailable: false,
-    extraWinners: [],
     winner: null,
     winners: [],
     endedReason: null,

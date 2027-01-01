@@ -164,7 +164,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Minion | Werewolves | Night 1 | You see the pack. The pack does not see you. |
 | Sorcerer | Werewolves | Later nights | Learn whether a player is the Seer or Mystic Seer. |
 | Cursed | Village | Special | You stay with the village until attacked, then join the attackers instead of dying. |
-| Tanner | Solo | No night action | You win by dying. If the village votes you out, the game ends at once. |
+| Tanner | Solo | No night action | You win only if the village votes you out, which ends the game at once. Die in any other way and you lose. |
 | Hoodlum | Solo | Night 1 | Pick two players. You win if both are dead and you are alive at the end. |
 | Cult Leader | Solo | Later nights | Add one player to the cult each night. Win when every living player is in it. |
 | Vampire | Vampires | Later nights | With other Vampires, mark a victim. Pack attacks cannot kill Vampires. |
