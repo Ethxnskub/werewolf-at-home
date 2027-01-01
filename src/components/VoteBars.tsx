@@ -62,7 +62,6 @@ function VoteRow({
   const shown = useCountUp(count, reduced);
   return (
     <li className={`vote-row is-${tone}${leading ? ' is-leading' : ''}`}>
-      <span className="vote-fill" style={{ '--w': `${width}%` } as CSSProperties} aria-hidden="true" />
       <span className="vote-label">
         {label}
         {leading && (
@@ -82,6 +81,9 @@ function VoteRow({
       <span className="vote-num">
         <strong className="vote-count">{shown}</strong>
         <span className="vote-pct">{pct}%</span>
+      </span>
+      <span className="vote-track" aria-hidden="true">
+        <span className="vote-fill" style={{ '--w': `${width}%` } as CSSProperties} />
       </span>
     </li>
   );

@@ -114,7 +114,7 @@ export function ConsolePanel({
           {view.phase === 'DEALING' && (
             <RoleSeenPanel players={players} lang={lang}>
               <div className="role-seen-actions">
-                <p className="small muted" style={{ marginBottom: '12px' }}>
+                <p className="small muted">
                   {pick(
                     lang,
                     'The night starts by itself once everyone has seen their card. You can also start it now.',
@@ -134,7 +134,7 @@ export function ConsolePanel({
           {inNight && resolved && (
             <section className="panel">
               <div className="panel-head">
-                <h3>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h3>
+                <h2>{pick(lang, 'Night review', 'ตรวจสอบกลางคืน')}</h2>
                 <span className="pill pill-accent">{pick(lang, 'Ready', 'พร้อม')}</span>
               </div>
               <div className="dawn-ready" role="status" aria-live="polite">
@@ -401,7 +401,7 @@ export function ConsolePanel({
           {view.pendingHunterShot && (
             <section className="panel">
               <div className="panel-head">
-                <h3>{pick(lang, 'Hunter shot', 'การยิงของนายพราน')}</h3>
+                <h2>{pick(lang, 'Hunter shot', 'การยิงของนายพราน')}</h2>
                 <span className="pill pill-danger">{pick(lang, 'Action needed', 'ต้องดำเนินการ')}</span>
               </div>
               <p style={{ marginBottom: '12px' }}>
@@ -425,7 +425,7 @@ export function ConsolePanel({
           {view.pendingVampireKill && (
             <section className="panel">
               <div className="panel-head">
-                <h3>{pick(lang, 'Pending vampire kill', 'การสังหารของแวมไพร์')}</h3>
+                <h2>{pick(lang, 'Pending vampire kill', 'การสังหารของแวมไพร์')}</h2>
                 <span className="pill pill-danger">{pick(lang, 'Pending', 'รอดำเนินการ')}</span>
               </div>
               <p>{view.pendingVampireKill.targetName ?? nameOf(view.pendingVampireKill.targetId)}</p>
@@ -440,7 +440,10 @@ export function ConsolePanel({
           <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
           {askSpectators && <SpectatorsPanel spectators={view.spectators} lang={lang} send={send} />}
 
-          {view.phase !== 'DEALING' && showsRoleSeen(view) && <RoleSeenPanel players={players} lang={lang} />}
+          {/* Once everyone has seen their card there is nothing left to watch. */}
+          {view.phase !== 'DEALING' && showsRoleSeen(view) && players.some((p) => !p.ready) && (
+            <RoleSeenPanel players={players} lang={lang} />
+          )}
 
           <section className="panel">
             <div className="panel-head">
@@ -510,7 +513,7 @@ export function ConsolePanel({
           {teen && (
             <section className="panel">
               <div className="panel-head">
-                <h3>{pick(lang, `Teenage Werewolf: ${teen.name}`, `วัยรุ่นมนุษย์หมาป่า: ${teen.name}`)}</h3>
+                <h2>{pick(lang, `Teenage Werewolf: ${teen.name}`, `วัยรุ่นมนุษย์หมาป่า: ${teen.name}`)}</h2>
               </div>
               <p className="small muted">
                 {pick(lang, 'Has to say "werewolf" out loud every day.', 'ต้องพูดคำว่า "มนุษย์หมาป่า" ทุกวัน')}

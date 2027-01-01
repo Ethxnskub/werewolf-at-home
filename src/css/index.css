@@ -1,4 +1,4 @@
-@layer base, town, overhaul, nightwatch, motion, glass, table;
+@layer base, town, overhaul, nightwatch, motion, glass, table, components;
 
 @import '../styles.css' layer(base);
 @import '../town.css' layer(town);
@@ -7,3 +7,4 @@
 @import '../motion.css' layer(motion);
 @import './glass.css' layer(glass);
 @import './table.css' layer(table);
+@import './components.css' layer(components);

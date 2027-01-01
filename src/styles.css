@@ -3824,7 +3824,6 @@ body::after {
 
 @keyframes death-note {
   0% {
-    opacity: 1;
     transform: translateX(0);
     background-color: rgba(236, 122, 116, 0.2);
   }
@@ -3835,7 +3834,6 @@ body::after {
     transform: translateX(3px);
   }
   100% {
-    opacity: 0.55;
     transform: none;
     background-color: transparent;
   }

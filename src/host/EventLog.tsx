@@ -51,7 +51,7 @@ export function EventLog({
   return (
     <section className="panel event-log" aria-label={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}>
       <div className="panel-head">
-        <h3>{pick(lang, 'Event log', 'บันทึกเหตุการณ์')}</h3>
+        <h2>{pick(lang, 'Event log', 'บันทึกเหตุการณ์')}</h2>
         <div className="row">
           <span className="pill">{log.length}</span>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(!open)} aria-expanded={open}>

@@ -9,11 +9,10 @@ interface StatusShellProps {
   icon: IconName;
   title: string;
   body: string;
-  tag?: string;
   children?: ReactNode;
 }
 
-function StatusShell({ lang, setLang, icon, title, body, tag, children }: StatusShellProps) {
+function StatusShell({ lang, setLang, icon, title, body, children }: StatusShellProps) {
   return (
     <main className="kicked-screen status-screen">
       <section className="kicked-card status-card" role="alert" aria-live="assertive">
@@ -24,7 +23,6 @@ function StatusShell({ lang, setLang, icon, title, body, tag, children }: Status
         <span className="kicked-icon status-icon" aria-hidden="true">
           <Icon name={icon} size={20} />
         </span>
-        {tag ? <p className="status-tag tabular">{tag}</p> : null}
         <h1>{title}</h1>
         <p className="muted">{body}</p>
         {children}
@@ -54,7 +52,6 @@ export function NotFoundPage({
       lang={lang}
       setLang={setLang}
       icon="moon"
-      tag={shownCode ? pick(lang, `Room ${shownCode}`, `ห้อง ${shownCode}`) : undefined}
       title={
         shownCode
           ? pick(lang, 'No room with that code', 'ไม่มีห้องด้วยรหัสนี้')
@@ -76,11 +73,7 @@ export function NotFoundPage({
     >
       <div className="status-actions">
         <button type="button" className="btn btn-primary btn-lg" onClick={goHome}>
-          {pick(lang, 'Join another room', 'เข้าห้องอื่น')}
-        </button>
-        <button type="button" className="btn btn-ghost btn-lg status-back" onClick={goHome}>
-          <Icon name="arrow-left" size={14} />
-          {pick(lang, 'Back to join page', 'กลับไปหน้าเข้าร่วม')}
+          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
         </button>
       </div>
     </StatusShell>
@@ -132,9 +125,8 @@ export function ForbiddenPage({
     >
       <div className="status-actions">
         {action}
-        <button type="button" className="btn btn-ghost btn-lg status-back" onClick={onHome}>
-          <Icon name="arrow-left" size={14} />
-          {pick(lang, 'Back to join page', 'กลับไปหน้าเข้าร่วม')}
+        <button type="button" className={`btn btn-lg ${action ? 'btn-ghost' : 'btn-primary'}`} onClick={onHome}>
+          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
         </button>
       </div>
     </StatusShell>

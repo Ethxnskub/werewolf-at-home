@@ -22,7 +22,7 @@ function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
             <strong>{person.name}</strong>
             <span className="small muted">
               {person.games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${person.games} games`, `${person.games} เกม`)}
-              {person.topRole && ` · ${pick(lang, 'most often', 'ได้บ่อยสุด')}: ${roleName(person.topRole, lang)}`}
+              {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleName(person.topRole, lang)}`}
               {person.awards > 0 &&
                 ` · ${pick(lang, `${person.awards} ${person.awards === 1 ? 'award' : 'awards'}`, `${person.awards} รางวัล`)}`}
             </span>

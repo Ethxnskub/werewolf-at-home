@@ -7,6 +7,7 @@ import { ActionMenu } from '../src/components/ActionMenu';
 import { CodeInput } from '../src/components/CodeInput';
 import { FilterChips } from '../src/components/FilterChips';
 import { LineupBar } from '../src/components/LineupBar';
+import { ForbiddenPage, NotFoundPage } from '../src/components/StatusPage';
 import { TabBar } from '../src/components/TabBar';
 import { LangToggle } from '../src/components/ui';
 import { VoteBars } from '../src/components/VoteBars';
@@ -152,6 +153,17 @@ describe('timer settings', () => {
       '1 min 30 sec',
       '1 min'
     ]);
+  });
+});
+
+describe('status pages', () => {
+  const page = (props: object) => renderToStaticMarkup(createElement(ForbiddenPage, { lang: 'en', onHome: () => {}, reason: 'spectator', ...props }));
+
+  it('make the one way out the main button, unless there is something better to do', () => {
+    expect(page({})).toMatch(/btn-primary"[^>]*>Go to the join page/);
+    expect(page({ reason: 'host', action: 'form' })).toMatch(/btn-ghost"[^>]*>Go to the join page/);
+    const missing = renderToStaticMarkup(createElement(NotFoundPage, { lang: 'en', onHome: () => {} }));
+    expect(missing.match(/Go to the join page/g)).toHaveLength(1);
   });
 });
 

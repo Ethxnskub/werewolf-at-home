@@ -171,7 +171,7 @@ src/             React + Vite client
   host/          Moderator Console: home, lobby, night packs, day, voting, end screen
   player/        Player phone: join, role sheet, night prompts, day view, voting, results
   components/    Shared UI, preload veil, motion helpers, village decor
-  nightwatch.css / css/glass.css / overhaul.css / motion.css   Design tokens, layout and animation
+  nightwatch.css / css/*.css / overhaul.css / motion.css   Design tokens, layout and animation
 public/          Role card art (cards/ + manifest.json), generated and stock imagery
 tests/           Vitest unit and integration suites
 tests/e2e/       Playwright end-to-end flows
@@ -193,7 +193,7 @@ The interface follows the **Nightwatch Console** direction: a calm, high-contras
 | `--nw-accent` | `#D7A84B` | Primary actions, active states, timers |
 | `--nw-danger` | `#EE7F73` | Eliminations and destructive actions |
 
-Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` is the final layer and only styles the 21st.dev adaptations from those tokens (the confetti canvas reads the same tokens at fire time).
+Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The selected tokens live in `src/nightwatch.css`; `src/css/glass.css` styles the 21st.dev adaptations from those tokens, and `src/css/components.css` comes last and holds the shared look of headings, pills, buttons and lists: solid gold is the action to take, soft gold is the choice made, and a border means a tile can be tapped (the confetti canvas reads the same tokens at fire time).
 
 ## Scripts
 

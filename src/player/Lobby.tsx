@@ -74,9 +74,12 @@ export function Lobby({ view, lang, auth }: { view: PlayerView; lang: Language; 
               <Seat player={p} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{p.name}</span>
-                {!p.connected && <span className="seat-tile-note">{pick(lang, 'Offline', 'ออฟไลน์')}</span>}
+                {p.id === view.you.id ? (
+                  <span className="seat-tile-note seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>
+                ) : (
+                  !p.connected && <span className="seat-tile-note">{pick(lang, 'Offline', 'ออฟไลน์')}</span>
+                )}
               </span>
-              {p.id === view.you.id && <span className="seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}
             </li>
           ))}
         </ul>

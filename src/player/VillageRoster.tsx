@@ -26,16 +26,20 @@ export function VillageRoster({ view, lang }: { view: PlayerView; lang: Language
       <ul className="seat-grid">
         {players.map((player) => {
           const role = player.alive ? null : lang === 'th' ? player.roleNameTh ?? player.roleNameEn : player.roleNameEn;
+          const you = player.id === view.you.id;
           return (
-            <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
+            <li key={player.id} className="seat-tile" data-you={you || undefined} data-dead={!player.alive || undefined}>
               <Seat player={player} />
               <span className="seat-tile-copy">
                 <span className="seat-tile-name">{player.name}</span>
+                {you && player.alive && <span className="seat-tile-note seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}
                 {!player.alive && (
-                  <span className="seat-tile-note">{role ?? pick(lang, 'Dead', 'เสียชีวิต')}</span>
+                  <span className="seat-tile-note">
+                    {you && `${pick(lang, 'You', 'คุณ')} · `}
+                    {role ?? pick(lang, 'Dead', 'เสียชีวิต')}
+                  </span>
                 )}
               </span>
-              {player.id === view.you.id && <span className="seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}
             </li>
           );
         })}

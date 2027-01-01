@@ -122,12 +122,7 @@ export function ModeratorPasswordDialog({
     >
       <div className="mod-dialog-body">
         <header className="mod-dialog-head">
-          <div className="mod-access-copy">
-            <p className="eyebrow nw-eyebrow mod-dialog-eyebrow">
-              {pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
-            </p>
-            <h2 id={`${inputId}-title`}>{pick(lang, 'Unlock the console', 'ปลดล็อกคอนโซล')}</h2>
-          </div>
+          <h2 id={`${inputId}-title`}>{pick(lang, 'Unlock the console', 'ปลดล็อกคอนโซล')}</h2>
           <button
             type="button"
             className="btn btn-ghost btn-icon"

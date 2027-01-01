@@ -16,16 +16,14 @@ function renderStep(props: Partial<React.ComponentProps<typeof StepProgress>> = 
 }
 
 describe('StepProgress', () => {
-  it('renders a progressbar with the current step, clamped values and padded counter', () => {
+  it('renders a progressbar with the current step and a counter', () => {
     const html = renderStep({ current: 2, total: 5 });
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-valuemin="1"');
     expect(html).toContain('aria-valuemax="5"');
     expect(html).toContain('aria-valuenow="2"');
     expect(html).toContain('aria-valuetext="Current step 2 / 5"');
-    expect(html).toContain('<strong>02</strong> / 05');
-    expect(html).toContain('40%');
-    expect(html).toContain('--nw-step-pct:40%');
+    expect(html).toContain('<strong>2</strong> / 5');
     expect(html).toContain('--nw-step-pct:40%');
   });
 

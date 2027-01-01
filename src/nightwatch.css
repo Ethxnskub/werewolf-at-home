@@ -1280,10 +1280,6 @@ h2 {
   overflow-y: auto;
 }
 
-.mod-dialog-eyebrow {
-  margin: 0 0 2px;
-}
-
 .status-card .eyebrow {
   color: var(--nw-muted);
 }
@@ -3473,12 +3469,6 @@ h2 {
   font-weight: 700;
 }
 
-.nw-step-progress-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .nw-step-progress-track {
   --nw-step-pct: 0%;
   position: relative;
@@ -3498,56 +3488,7 @@ h2 {
   transition: clip-path 420ms var(--ease);
 }
 
-.nw-step-progress-stripes {
-  position: absolute;
-  inset: 0 0 0 -13px;
-  background-image: repeating-linear-gradient(
-    105deg,
-    rgba(23, 17, 5, 0.24) 0 6px,
-    transparent 6px 12px
-  );
-  animation: nw-step-dash 0.7s linear infinite;
-}
-
-.nw-step-progress-dot {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--nw-surface);
-  border-radius: 50%;
-  background: var(--brass-light);
-  box-shadow:
-    0 0 0 3px var(--nw-accent-soft),
-    0 0 12px rgba(215, 168, 75, 0.6);
-  transform: translate(-50%, -50%);
-}
-
 /* Spans the track, so sliding it by a percentage places the dot */
-.nw-step-progress-rail {
-  position: absolute;
-  inset: 0;
-  transform: translateX(clamp(6px, var(--nw-step-pct), calc(100% - 6px)));
-  transition: transform 420ms var(--ease);
-}
-
-.nw-step-progress-pct {
-  min-width: 3.5ch;
-  text-align: right;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--nw-heading);
-}
-
-@keyframes nw-step-dash {
-  to {
-    /* One stripe pair along the horizontal: 12px / cos(15deg) */
-    transform: translateX(12.42px);
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .nw-toast {
@@ -3559,14 +3500,10 @@ h2 {
     transition: opacity 120ms linear;
   }
 
-  .nw-step-progress-fill,
-  .nw-step-progress-rail {
+  .nw-step-progress-fill {
     transition: none;
   }
 
-  .nw-step-progress-stripes {
-    animation: none;
-  }
 }
 
 /* Role cards seen: host checklist from the deal until the first night ends */
@@ -4119,10 +4056,6 @@ h2 {
 }
 
 /* ---------- Awards ---------- */
-.awards-title {
-  margin: 0 0 var(--sp-3);
-}
-
 .awards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));

@@ -1071,19 +1071,6 @@ h2 {
   margin: 0 auto;
 }
 
-.status-tag {
-  align-self: center;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--heading);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
 .status-actions {
   display: flex;
   flex-direction: column;
@@ -1097,15 +1084,4 @@ h2 {
   width: 100%;
   min-height: 48px;
   justify-content: center;
-}
-
-.status-actions .status-back {
-  min-height: 40px;
-  justify-content: flex-start;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.status-actions .status-back:hover {
-  color: var(--heading);
 }
