@@ -174,6 +174,11 @@ export function JoinScreen({
   const navigate = useNavigate();
   const exit = exitFromLine();
   const { ready, on, account } = useAccount();
+  const username = account?.username;
+  useEffect(() => {
+    // Whoever is logged in most likely plays as last time. One tap and they are in.
+    if (username) setName((typed) => typed || (storage.getNames()[0] ?? ''));
+  }, [username]);
 
   const enter = (roomCode: string, { playerId, token }: StoredSession) => {
     storage.savePlayerSession(roomCode, { playerId, token });

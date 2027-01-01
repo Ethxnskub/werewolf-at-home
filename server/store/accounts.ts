@@ -47,6 +47,8 @@ export interface CodePayload {
   language?: Language;
 }
 
+const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
+
 /** Looks like a real one. For an address that gets no code, which nobody should be able to tell. */
 export const emptyTicket = (): string => generateSecret();
 
@@ -56,7 +58,7 @@ export const emptyTicket = (): string => generateSecret();
  */
 export async function createCode(purpose: CodePurpose, payload: CodePayload): Promise<{ ticket: string; code: string }> {
   const ticket = generateSecret();
-  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = newCode();
   await run(
     'INSERT INTO account_codes (ticket_hash, purpose, code_hash, payload_json, tries, expires_at) VALUES (?, ?, ?, ?, 0, ?)',
     hashSecret(ticket),
@@ -66,6 +68,29 @@ export async function createCode(purpose: CodePurpose, payload: CodePayload): Pr
     Date.now() + CODE_TTL_MS,
   );
   return { ticket, code };
+}
+
+/** Another code for a ticket, which ends the one before. Null for a ticket that nothing belongs to. */
+export async function renewCode(ticket: string): Promise<{ purpose: CodePurpose; payload: CodePayload; code: string } | null> {
+  const row = await get<{ purpose: CodePurpose; payload_json: string }>(
+    'SELECT purpose, payload_json FROM account_codes WHERE ticket_hash = ?',
+    hashSecret(ticket),
+  );
+  if (!row) return null;
+  const code = newCode();
+  await run(
+    'UPDATE account_codes SET code_hash = ?, tries = 0, expires_at = ? WHERE ticket_hash = ?',
+    hashSecret(`${ticket}:${code}`),
+    Date.now() + CODE_TTL_MS,
+    hashSecret(ticket),
+  );
+  return { purpose: row.purpose, payload: JSON.parse(row.payload_json) as CodePayload, code };
+}
+
+/** Whose mailbox a ticket belongs to. */
+export async function ticketMailbox(ticket: string): Promise<string | undefined> {
+  const row = await get<{ payload_json: string }>('SELECT payload_json FROM account_codes WHERE ticket_hash = ?', hashSecret(ticket));
+  return row && (JSON.parse(row.payload_json) as CodePayload).email;
 }
 
 /** Hands out what the code was for, once. Null when it is wrong, old or guessed at too often. */
@@ -195,7 +220,8 @@ export async function isWithinLimit(name: string, most: number, withinMs: number
 export async function pruneAccountLeftovers(): Promise<void> {
   const now = Date.now();
   await batch([
-    { sql: 'DELETE FROM account_codes WHERE expires_at < ?', args: [now] },
+    // A while longer than they work, so that a page left open can still ask for another.
+    { sql: 'DELETE FROM account_codes WHERE expires_at < ?', args: [now - 24 * 60 * 60 * 1000] },
     { sql: 'DELETE FROM account_sessions WHERE expires_at < ?', args: [now] },
     { sql: 'DELETE FROM rate_limits WHERE resets_at < ?', args: [now] },
   ]);

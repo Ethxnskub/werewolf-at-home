@@ -62,7 +62,7 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
           >
             <div className="lobby-name">
               <h2 className="pl-title">
-                {pick(lang, "You're in,", 'คุณเข้าห้องแล้ว')} <span className="whole-name">{view.you.name}</span>
+                {pick(lang, "You're in,", 'คุณเข้าห้องแล้ว')} <span className="whole-name"><PlayerName name={view.you.name} username={players.find(({ id }) => id === view.you.id)?.username} /></span>
               </h2>
               <button
                 type="button"

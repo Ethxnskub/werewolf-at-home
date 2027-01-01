@@ -1,3 +1,4 @@
+import type { AccountRecord } from '../../shared/accounts';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { storage } from '../storage';
 import type {
@@ -99,6 +100,15 @@ export function fetchAccount(): Promise<{ on: boolean; account: AccountView | nu
 /** Sends a code to the address. The ticket belongs to it. */
 export function registerAccount(details: { email: string; username: string; password: string; language: Language }): Promise<{ ticket: string }> {
   return post('/api/account/register', details);
+}
+
+/** Another code for the same ticket. */
+export function resendCode(ticket: string): Promise<{ ok: boolean }> {
+  return post('/api/account/resend', { ticket });
+}
+
+export function fetchAccountRecord(): Promise<AccountRecord> {
+  return request('/api/account/record', { headers: accountHeaders() });
 }
 
 export function confirmAccount(ticket: string, code: string): Promise<AccountSession> {

@@ -183,6 +183,30 @@ describe('an account', () => {
     expect((await logIn('ben', 'รหัสผ่านใหม่')).status).toBe(200);
   });
 
+  it('can ask for another code without filling in everything again', async () => {
+    mailOn();
+    await forgetLimits();
+    const resend = (ticket: string) => call('POST', '/account/resend', {}, { ticket });
+    const { ticket } = (await register('pat@gmail.com', 'pat', PASSWORD, 'th')).body;
+    const first = mail.last('pat@gmail.com')!.code!;
+    expect(await resend(ticket)).toMatchObject({ status: 429, body: { error: 'wait_for_mail' } });
+    for (let guess = 0; guess < 5; guess += 1) await verify(ticket, '12345');
+    await forgetLimits();
+    expect((await resend(ticket)).status).toBe(200);
+    const second = mail.last('pat@gmail.com')!;
+    expect(second.subject).toContain('คือรหัส');
+    if (first !== second.code) expect((await verify(ticket, first)).body.error).toBe('wrong_code');
+    expect((await verify(ticket, second.code)).body.account).toMatchObject({ username: 'pat' });
+    // Used up, made up, or of an address that is known already: nobody can tell, and no letter goes out.
+    const sent = mail.letters.length;
+    await forgetLimits();
+    for (const other of [ticket, 'made up']) {
+      expect((await resend(other)).status).toBe(200);
+      expect((await resend(other)).body.error).toBe('wait_for_mail');
+    }
+    expect(mail.letters).toHaveLength(sent);
+  });
+
   it('cannot be flooded with letters or guesses, and says when the mail is down', async () => {
     mailOn();
     await forgetLimits();
@@ -285,6 +309,10 @@ describe('a seat with an account', () => {
     // The old game is still there to read.
     expect(board.games.some(({ players }) => players.some(({ name, username }) => name === 'Noa' && !username))).toBe(true);
     expect(JSON.stringify(board)).not.toMatch(/gmail|accountId/);
+    const record = async (token: string) => (await call('GET', '/account/record', as(token))).body;
+    expect(await record(tokens[0]!)).toMatchObject({ games: 2, wins: 1, people: board.leaderboard.length, rank: board.leaderboard.findIndex(({ username }) => username === 'kim') + 1 });
+    expect(await record(await member('newcomer'))).toMatchObject({ games: 0, wins: 0, rank: 0 });
+    expect((await call('GET', '/account/record')).status).toBe(401);
 
     // Gone for good, with the right password only.
     expect((await call('DELETE', '/account', as(tokens[0]!), { password: 'wrong horse' })).status).toBe(401);

@@ -6,15 +6,20 @@ import { Modal } from './Modal';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Icon } from './ui';
 import { PlayerName } from './PlayerName';
+import { useAccount } from '../account/account';
 
 function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
+  const { account } = useAccount();
   return (
     <ol className="stats-list">
       {stats.leaderboard.map((person, index) => (
-        <li key={person.username ?? person.name} className="stats-row" data-top={index < 3 || undefined}>
+        <li key={person.username ?? person.name} className="stats-row" data-top={index < 3 || undefined} data-you={(account && person.username === account.username) || undefined}>
           <span className="seat">{index + 1}</span>
           <span className="stats-copy">
-            <strong><PlayerName {...person} /></strong>
+            <strong>
+              <PlayerName {...person} />
+              {account && person.username === account.username && <span className="pill stats-you">{pick(lang, 'You', 'คุณ')}</span>}
+            </strong>
             <span className="small muted">
               {person.games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${person.games} games`, `${person.games} เกม`)}
               {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleLabel(person.topRole, lang)}`}

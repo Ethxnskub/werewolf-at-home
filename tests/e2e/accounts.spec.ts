@@ -51,9 +51,9 @@ async function signUp(page: Page, username: string, email: string): Promise<void
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password', { exact: true }).fill('correct horse');
   await page.getByRole('button', { name: 'Send me a code' }).click();
-  await expect(page.getByText(`We sent 6 digits to ${email}.`)).toBeVisible();
+  await expect(page.getByText(`We sent 6 digits to ${email}`)).toBeVisible();
+  // The last digit is enough, there is nothing left to press.
   await page.getByLabel('Code from the email').fill(mail.last(email)!.code!);
-  await page.getByRole('button', { name: 'Create my account' }).click();
 }
 
 const post = async <T>(url: string, body: unknown, headers = {}) =>
@@ -66,12 +66,15 @@ test('someone signs up with a code, plays as Nick (username), and finds their se
   await expect(page.getByRole('heading', { name: 'Log in to play' })).toBeVisible();
   await expect(page.getByLabel('Your nickname')).toHaveCount(0);
 
+  // Everything that is missing is said at once, next to where it belongs.
   await page.getByRole('tab', { name: 'Register' }).click();
+  await page.getByRole('button', { name: 'Send me a code' }).click();
+  for (const text of ['Enter a Gmail address', 'Use 3 to 16 letters', 'Use at least 8 characters.']) await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByLabel('Gmail')).toBeFocused();
   await page.getByLabel('Gmail').fill('ada@yahoo.com');
   await page.getByLabel('Username').fill('ada_99');
-  await page.getByLabel('Password', { exact: true }).fill('correct horse');
-  await page.getByRole('button', { name: 'Send me a code' }).click();
   await expect(page.getByText('Enter a Gmail address')).toBeVisible();
+  await expect(page.getByText('Nickname (ada_99)')).toBeVisible();
   await signUp(page, 'ada_99', 'ada@gmail.com');
 
   // The code of the room was kept, and the nickname is still theirs to choose.
@@ -79,7 +82,7 @@ test('someone signs up with a code, plays as Nick (username), and finds their se
   await expect(page.getByLabel('Room code')).toHaveValue(code);
   await page.getByLabel('Your nickname').fill('Ada');
   await page.getByRole('button', { name: 'Enter the village' }).click();
-  await expect(page.getByText('Ada (ada_99)')).toBeVisible();
+  await expect(page.getByText('Ada (ada_99)').first()).toBeVisible();
 
   const other = await openJoin(browser, `/${code}`);
   await other.getByLabel('Username or Gmail').fill('ada@gmail.com');
@@ -90,9 +93,35 @@ test('someone signs up with a code, plays as Nick (username), and finds their se
   await other.getByRole('button', { name: 'Log in', exact: true }).click();
   await other.getByLabel('Your nickname').fill('Ada');
   await other.getByRole('button', { name: 'Enter the village' }).click();
-  await expect(other.getByText('Ada (ada_99)')).toBeVisible();
+  await expect(other.getByText('Ada (ada_99)').first()).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('another phone', { timeout: 10_000 });
   for (const each of [page, other]) await each.context().close();
+});
+
+test('the code can wait while someone is in their mail app, even if the phone reloads the page', async ({ browser }) => {
+  const page = await openJoin(browser);
+  await page.getByLabel('Username or Gmail').fill('cora@gmail.com');
+  await page.getByRole('tab', { name: 'Register' }).click();
+  // Typed once is enough.
+  await expect(page.getByLabel('Gmail')).toHaveValue('cora@gmail.com');
+  await page.getByLabel('Username').fill('cora');
+  await page.getByLabel('Password', { exact: true }).fill('correct horse');
+  await page.getByRole('button', { name: 'Send me a code' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your Gmail' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /New code in \d+ s/ })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Check your Gmail' })).toBeVisible();
+  await expect(page.getByText('We sent 6 digits to cora@gmail.com')).toBeVisible();
+  const { code } = mail.last('cora@gmail.com')!;
+  await page.getByLabel('Code from the email').fill(code === '111111' ? '222222' : '111111');
+  await expect(page.getByText('That code is wrong or too old.')).toBeVisible();
+  await page.getByLabel('Code from the email').fill(code!);
+  await expect(page.getByText('Logged in as cora')).toBeVisible();
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'cora' })).toContainText('Finish your first game');
+  await page.reload();
+  await expect(page.getByText('Logged in as cora')).toBeVisible();
+  await page.context().close();
 });
 
 test('a forgotten password is replaced with a code, and logging out leaves nothing behind', async ({ browser }) => {

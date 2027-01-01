@@ -6,7 +6,7 @@ export function PlayerName({ name, username }: { name: string; username?: string
       {username && (
         <>
           {' '}
-          <span className="username">({username})</span>
+          <span className="username" title={username}>({username})</span>
         </>
       )}
     </>

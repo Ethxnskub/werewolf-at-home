@@ -1,5 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { deleteAccount, logOut, type AccountView, type Language } from '../api';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { deleteAccount, fetchAccountRecord, logOut, type AccountView, type Language } from '../api';
+import type { AccountRecord } from '../../shared/accounts';
+import { Avatar } from '../components/Avatar';
 import { Modal } from '../components/Modal';
 import { Icon } from '../components/ui';
 import { pick } from '../i18n';
@@ -13,7 +15,12 @@ export function AccountBar({ account, lang }: { account: AccountView; lang: Lang
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [record, setRecord] = useState<AccountRecord | null>(null);
   const outRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Nice to know and nothing more: without an answer the sheet just does not show it.
+    if (open) fetchAccountRecord().then(setRecord, () => undefined);
+  }, [open]);
   const close = () => {
     setOpen(false);
     setDeleting(false);
@@ -41,7 +48,7 @@ export function AccountBar({ account, lang }: { account: AccountView; lang: Lang
   return (
     <div className="account-bar">
       <span className="account-who">
-        <Icon name="users" size={16} />
+        <Avatar className="account-face" name={account.username} />
         <span>
           {pick(lang, 'Logged in as', 'เข้าสู่ระบบเป็น')} <strong>{account.username}</strong>
         </span>
@@ -93,6 +100,7 @@ export function AccountBar({ account, lang }: { account: AccountView; lang: Lang
           </form>
         ) : (
           <div className="account-delete">
+            <Record record={record} lang={lang} />
             <button ref={outRef} type="button" className="btn btn-lg btn-block" disabled={busy} onClick={() => void leave()}>
               <Icon name="leave" size={18} />
               {pick(lang, 'Log out', 'ออกจากระบบ')}
@@ -104,5 +112,30 @@ export function AccountBar({ account, lang }: { account: AccountView; lang: Lang
         )}
       </Modal>
     </div>
+  );
+}
+
+function Record({ record, lang }: { record: AccountRecord | null; lang: Language }) {
+  if (record?.games === 0) {
+    return (
+      <p className="account-record-empty small muted">
+        {pick(lang, 'Finish your first game and your record shows here.', 'เล่นจบเกมแรกแล้วสถิติของคุณจะแสดงที่นี่')}
+      </p>
+    );
+  }
+  const tiles: Array<[string, string]> = [
+    [pick(lang, 'Games', 'เกม'), record ? String(record.games) : '–'],
+    [pick(lang, 'Wins', 'ชนะ'), record ? String(record.wins) : '–'],
+    [pick(lang, 'Rank', 'อันดับ'), record ? `${record.rank}/${record.people}` : '–']
+  ];
+  return (
+    <dl className="account-record" aria-busy={!record}>
+      {tiles.map(([label, value]) => (
+        <div key={label}>
+          <dt className="small muted">{label}</dt>
+          <dd className="tabular">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

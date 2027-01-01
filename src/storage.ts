@@ -12,6 +12,17 @@ const PLAYER_PREFIX = 'moonlit.player.';
 const SPECTATOR_PREFIX = 'moonlit.spectator.';
 const MODERATOR_ACCESS_KEY = 'moonlit.moderator.access';
 const ACCOUNT_KEY = 'moonlit.account';
+const PENDING_CODE_KEY = 'moonlit.code';
+/** As long as a page that was left may still find its way back to the code. */
+const PENDING_CODE_MS = 30 * 60 * 1000;
+
+/** A code that is on its way by email. Without the code itself the ticket is worth nothing. */
+export interface PendingCode {
+  purpose: 'register' | 'reset';
+  ticket: string;
+  email: string;
+  sentAt: number;
+}
 
 function safeGet(key: string): string | null {
   try {
@@ -107,6 +118,18 @@ export const storage = {
   setAccountToken(token: string | null): void {
     if (token) safeSet(ACCOUNT_KEY, token);
     else safeRemove(ACCOUNT_KEY);
+  },
+  getPendingCode(): PendingCode | null {
+    try {
+      const code = JSON.parse(safeGet(PENDING_CODE_KEY) ?? 'null') as PendingCode | null;
+      return code && code.ticket && Date.now() - code.sentAt < PENDING_CODE_MS ? code : null;
+    } catch {
+      return null;
+    }
+  },
+  setPendingCode(code: PendingCode | null): void {
+    if (code) safeSet(PENDING_CODE_KEY, JSON.stringify(code));
+    else safeRemove(PENDING_CODE_KEY);
   },
   /** Every seat and place to watch that this device has. */
   forgetSeats(): void {

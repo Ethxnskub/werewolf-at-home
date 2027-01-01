@@ -1057,7 +1057,22 @@ body.in-room .empty .moon-mark {
 }
 
 /* Cut off, the two would read as one name. */
-:is(.seat-tile-name, .role-seen-name, .one-line .name):has(.username) {
+:is(.role-seen-name, .one-line .name):has(.username) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* In tiles side by side it has a line of its own, so that they all end up equally high. */
+:is(.seat-tile-name, .reveal-name) .username {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.whole-name .username {
+  font-family: var(--font-body);
+  font-size: 15px;
 }

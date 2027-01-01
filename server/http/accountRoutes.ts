@@ -1,4 +1,5 @@
 import type { Request, Router } from 'express';
+import { isGmail, isPassword, isUsername, MAX_PASSWORD, type AccountRecord } from '../../shared/accounts.js';
 import type { AccountView } from '../../shared/views.js';
 import { hashPassword } from '../auth.js';
 import type { Language } from '../game/types.js';
@@ -15,10 +16,13 @@ import {
   getAccountByToken,
   isUsernameTaken,
   isWithinLimit,
+  loadStats,
   logIn,
   mailboxKey,
   normalizeLanguage,
   redeemCode,
+  renewCode,
+  ticketMailbox,
   type Account,
 } from '../store.js';
 import { readBody } from './access.js';
@@ -26,8 +30,6 @@ import { fail, route } from './errors.js';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
-const GMAIL = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:gmail|googlemail)\.com$/i;
-const USERNAME = /^[a-z0-9_]{3,16}$/i;
 /** Names that would pass for someone in charge. */
 const RESERVED = new Set(['moderator', 'admin', 'administrator', 'host', 'system', 'moonlit', 'you']);
 
@@ -35,12 +37,12 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 
 function readEmail(value: unknown): string {
   const email = textOf(value).trim();
-  return GMAIL.test(email) ? email.toLowerCase() : fail(400, 'invalid_email');
+  return isGmail(email) ? email.toLowerCase() : fail(400, 'invalid_email');
 }
 
 function readNewPassword(value: unknown): string {
   const password = textOf(value);
-  return password.length >= 8 && password.length <= 128 ? password : fail(400, 'weak_password');
+  return isPassword(password) ? password : fail(400, 'weak_password');
 }
 
 /** Vercel names the visitor itself. Elsewhere it is whoever is connected. */
@@ -99,7 +101,7 @@ export function accountRoutes(router: Router): void {
       const language: Language = normalizeLanguage(textOf(body.language));
       const email = readEmail(body.email);
       const username = textOf(body.username).trim();
-      if (!USERNAME.test(username)) fail(400, 'invalid_username');
+      if (!isUsername(username)) fail(400, 'invalid_username');
       const password = readNewPassword(body.password);
       if (RESERVED.has(username.toLowerCase()) || (await isUsernameTaken(username))) fail(409, 'username_taken');
       await mayWrite(req, email);
@@ -112,6 +114,25 @@ export function accountRoutes(router: Router): void {
       const { ticket, code } = await createCode('register', { email, username, passwordHash: await hashPassword(password), language });
       await post(email, codeLetter('register', code, language));
       res.json({ ticket });
+    }),
+  );
+
+  router.post(
+    '/account/resend',
+    route(async (req, res) => {
+      requireAccounts();
+      const ticket = textOf(readBody(req).ticket);
+      const mailbox = await ticketMailbox(ticket);
+      if (mailbox) {
+        await mayWrite(req, mailbox);
+        const { purpose, payload, code } = (await renewCode(ticket)) ?? fail(400, 'wrong_code');
+        await post(payload.email, codeLetter(purpose, code, payload.language ?? 'en'));
+      } else {
+        // The ticket of an address that gets no codes. It has to wait as well, or that would show.
+        if (!(await isWithinLimit(`mail-soon:${ticket}`, 1, 45 * 1000))) fail(429, 'wait_for_mail');
+        await pretendToSend();
+      }
+      res.json({ ok: true });
     }),
   );
 
@@ -132,7 +153,7 @@ export function accountRoutes(router: Router): void {
       requireAccounts();
       const body = readBody(req);
       const [login, password] = [textOf(body.login).trim(), textOf(body.password)];
-      if (!login || !password || password.length > 128) fail(401, 'wrong_login');
+      if (!login || !password || password.length > MAX_PASSWORD) fail(401, 'wrong_login');
       const who = login.includes('@') ? mailboxKey(login) : login.toLowerCase();
       const allowed = await Promise.all([
         isWithinLimit(`login:${who}:${addressOf(req)}`, 10, 15 * MINUTE),
@@ -158,8 +179,9 @@ export function accountRoutes(router: Router): void {
         res.json({ ticket: emptyTicket() });
         return;
       }
-      const { ticket, code } = await createCode('reset', { email: account.email });
-      await post(account.email, codeLetter('reset', code, normalizeLanguage(textOf(body.language))));
+      const language = normalizeLanguage(textOf(body.language));
+      const { ticket, code } = await createCode('reset', { email: account.email, language });
+      await post(account.email, codeLetter('reset', code, language));
       res.json({ ticket });
     }),
   );
@@ -174,6 +196,19 @@ export function accountRoutes(router: Router): void {
       const account = (await findAccountByEmail(payload.email)) ?? fail(400, 'wrong_code');
       await changePassword(account.id, await hashPassword(next));
       res.json(await start(account));
+    }),
+  );
+
+  router.get(
+    '/account/record',
+    route(async (req, res) => {
+      const account = (await requireAccount(req)) ?? fail(404, 'accounts_off');
+      const { leaderboard } = await loadStats();
+      const at = leaderboard.findIndex(({ username }) => username === account.username);
+      const own = leaderboard[at];
+      const record: AccountRecord = { games: own?.games ?? 0, wins: own?.wins ?? 0, rank: at + 1, people: leaderboard.length };
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(record);
     }),
   );
 
