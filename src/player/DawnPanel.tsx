@@ -1,5 +1,6 @@
 import type { DawnPlayerView, Language, PlayerView } from '../api';
 import { pick } from '../i18n';
+import { PlayerName } from '../components/PlayerName';
 import { roleNameOf } from '../players';
 
 function Names({ title, players, lang }: { title: string; players: DawnPlayerView[]; lang: Language }) {
@@ -13,7 +14,7 @@ function Names({ title, players, lang }: { title: string; players: DawnPlayerVie
             return (
               <li key={player.id} className="nw-dawn-row">
                 <span className="nw-dawn-seat">{player.seatNo}</span>
-                <span className="nw-dawn-name">{player.name}</span>
+                <span className="nw-dawn-name"><PlayerName {...player} /></span>
                 {role && <span className="pill">{role}</span>}
               </li>
             );

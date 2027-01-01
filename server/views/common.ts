@@ -1,3 +1,4 @@
+import { fullName } from '../../shared/accounts.js';
 import { roleDefinition } from '../../shared/roles.js';
 import { timerMs } from '../../shared/timers.js';
 import type {
@@ -43,6 +44,11 @@ export function nameLookup(state: GameState): (id: string | null | undefined) =>
   return (id) => playerById(state, id)?.name ?? 'Unknown';
 }
 
+/** The same, as "Nick (username)". */
+export function fullNameLookup(state: GameState): (id: string | null | undefined) => string {
+  return (id) => fullName(playerById(state, id) ?? { name: 'Unknown' });
+}
+
 /** Everyone with a seat, before there is a game. */
 export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[] {
   return [...records]
@@ -51,8 +57,8 @@ export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
-  const { id, name, seatNo } = player;
-  return { id, name, seatNo, ...(withRole && roleNames(apparentRole(player))) };
+  const { id, name, username, seatNo } = player;
+  return { id, name, username, seatNo, ...(withRole && roleNames(apparentRole(player))) };
 }
 
 /** Everyone in their seats, with the roles this viewer may know. */

@@ -4,7 +4,8 @@ import { Seat, SeatContent } from '../../components/Avatar';
 import { RadioCards, type RadioCardOption } from '../../components/RadioCards';
 import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
-import { fullName, roleNameOf } from '../../players';
+import { fullName } from '../../../shared/accounts';
+import { roleNameOf } from '../../players';
 
 const LETTER_LENGTH = 120;
 
