@@ -10,6 +10,7 @@ import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
 import { StatsButton } from '../components/StatsDialog';
+import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
 
 type ResultTab = 'votes' | 'log';
@@ -61,6 +62,7 @@ export function Results({
         <StatsButton auth={auth} lang={lang} />
       </section>
       <RoleReveal players={withPictures(game.allRoles, view.players)} winnerIds={game.winnerPlayerIds} youId={view.you.id} lang={lang} hold={hold} />
+      <GameStory log={log} cast={game.allRoles} lang={lang} />
       <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
       {children}
       <section className="pl-card result-details">

@@ -475,6 +475,261 @@
   }
 }
 
+/* ---------- The story: one night and one day at a time ---------- */
+
+.game-story {
+  --tint: 143, 182, 224;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  background:
+    linear-gradient(180deg, rgba(var(--tint), 0.09), transparent 260px),
+    var(--surface);
+}
+
+.game-story[data-time='day'] {
+  --tint: 226, 172, 74;
+}
+
+.host-grid > .game-story {
+  grid-column: 1 / -1;
+}
+
+.story-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.story-steps {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: 4px var(--sp-2);
+  overflow-x: auto;
+  list-style: none;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+
+.story-steps::-webkit-scrollbar {
+  display: none;
+}
+
+.story-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 58px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+
+.story-step[aria-current] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--heading);
+}
+
+.story-chapter h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+.story-chapter h3 .icon {
+  color: rgb(var(--tint));
+}
+
+.story-beats {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-beats > li {
+  animation: card-in 420ms var(--ease) calc(min(var(--i), 8) * 130ms) both;
+}
+
+.story-beat {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Nobody did it to them alone: one card, and a bigger one. */
+.story-beat[data-solo] {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+
+.story-beat[data-solo] .story-card {
+  width: 56px;
+  border-radius: 7px;
+}
+
+.story-cards {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--faint);
+}
+
+.story-fan {
+  display: flex;
+  flex: none;
+}
+
+.story-card {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  aspect-ratio: 168 / 228;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.story-card + .story-card {
+  margin-left: -28px;
+  box-shadow: -5px 0 9px -3px rgba(0, 0, 0, 0.75);
+}
+
+.story-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-fan[data-tone='danger'] .story-card {
+  border-color: var(--danger);
+}
+
+.story-fan[data-tone='danger'] img {
+  filter: saturate(0.45) brightness(0.72);
+}
+
+.story-fan[data-tone='calm'] .story-card {
+  border-color: var(--ok);
+}
+
+.story-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.story-words strong {
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.story-who {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.story-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(244, 239, 228, 0.08);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.story-outcome .icon {
+  flex: none;
+}
+
+.story-outcome[data-tone='danger'] {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.story-outcome[data-tone='calm'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.story-line {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.story-line[data-ending] {
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 22px;
+}
+
+.story-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.story-nav .btn:last-child {
+  flex: 1;
+  max-width: 260px;
+}
+
+@media (min-width: 900px) {
+  .host-grid > .game-story .story-beats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-8);
+  }
+
+  .host-grid > .game-story .story-line {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-steps {
+    scroll-behavior: auto;
+  }
+
+  .story-beats > li {
+    animation: none;
+  }
+}
+
 /* ---------- Awards ---------- */
 
 .awards {

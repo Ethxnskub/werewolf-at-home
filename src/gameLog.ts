@@ -136,6 +136,14 @@ function label(table: Record<string, [string, string]>, key: string, lang: Langu
   return entry ? pick(lang, entry[0], entry[1]) : '';
 }
 
+/** What a choice at night did, such as "Seer checks". Empty for a kind this version does not know. */
+export function actionTitle(kind: string, choice: string, lang: Language): string {
+  return label(NIGHT_ACTIONS, `${kind}.${choice}`, lang) || label(NIGHT_ACTIONS, kind, lang);
+}
+
+export const causeText = (cause: string, lang: Language): string => label(DEATH_CAUSES, cause, lang);
+export const blockedText = (blockedBy: string, lang: Language): string => label(BLOCKED_BY, blockedBy, lang);
+
 function nightActionText(d: Record<string, unknown> | undefined, nameOf: (id: string) => string, lang: Language): string {
   const actor = nameOf(str(d, 'actorId'));
   const choice = str(d, 'choice');
@@ -148,7 +156,7 @@ function nightActionText(d: Record<string, unknown> | undefined, nameOf: (id: st
     return `${role} ${did}: ${actor}`;
   }
   const kind = str(d, 'kind');
-  const head = label(NIGHT_ACTIONS, `${kind}.${choice}`, lang) || label(NIGHT_ACTIONS, kind, lang);
+  const head = actionTitle(kind, choice, lang);
   // Games started before actions were logged in detail.
   if (!head || !Array.isArray(d?.targetIds)) return '';
   const targets = ids(d, 'targetIds').map(nameOf).join(' + ');
