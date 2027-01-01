@@ -157,19 +157,27 @@ function ChatMessages({
   );
 }
 
-function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps & { to: ChatChannel | undefined; setTo: (to: ChatChannel) => void }) {
+function ChatForm({
+  to,
+  setTo,
+  chat: { write, closed, messages },
+  lang,
+  youId,
+  send,
+  quick = []
+}: ChatProps & { to: ChatChannel | undefined; setTo: (to: ChatChannel) => void; quick?: string[] }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   if (!to) return <p className="chat-closed small muted">{closedText(closed ?? 'night', lang)}</p>;
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
+  const say = async (text: string) => {
     if (!text || busy) return;
     setBusy(true);
     // Whatever was typed while this was on its way is the start of the next message.
     if (await send('chat.send', { channel: to, text })) setDraft((now) => (now === draft ? '' : now));
     setBusy(false);
   };
+  // After 21st.dev "Suggestions" by @serafimcloud (id 12342). Once said they are gone, and so they are while someone types.
+  const replies = to === 'all' && !draft ? quick.filter((text) => !messages.some((message) => message.senderId === youId && message.text === text)) : [];
   const placeholder =
     to === 'wolves'
       ? pick(lang, 'Message the pack', 'พิมพ์ถึงฝูงหมาป่า')
@@ -196,7 +204,22 @@ function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps 
           ))}
         </div>
       )}
-      <form className="chat-form" onSubmit={(e) => void submit(e)}>
+      {replies.length > 0 && (
+        <div className="chat-quick" role="group" aria-label={pick(lang, 'Quick replies', 'ตอบด่วน')}>
+          {replies.map((text) => (
+            <button key={text} type="button" disabled={busy} onClick={() => void say(text)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      <form
+        className="chat-form"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void say(draft.trim());
+        }}
+      >
         <input
           className="input"
           value={draft}
@@ -215,6 +238,14 @@ function ChatForm({ to, setTo, chat: { write, closed }, lang, send }: ChatProps 
   );
 }
 
+/** What is said in every lobby and after every game. */
+export function quickReplies(when: 'lobby' | 'ended', who: 'player' | 'moderator', lang: Language): string[] {
+  if (when === 'ended') return [pick(lang, 'Good game!', 'สนุกมาก!'), pick(lang, 'One more?', 'อีกตาไหม?'), pick(lang, 'I knew it!', 'ว่าแล้วเชียว!')];
+  return who === 'moderator'
+    ? [pick(lang, 'Is everyone ready?', 'พร้อมกันหรือยัง?'), pick(lang, 'Starting in a minute', 'อีก 1 นาทีเริ่มเลย'), pick(lang, 'Who is missing?', 'ยังขาดใครอยู่?')]
+    : [pick(lang, 'Ready!', 'พร้อมแล้ว!'), pick(lang, 'One minute', 'ขอ 1 นาที'), pick(lang, 'Who is missing?', 'ยังขาดใครอยู่?')];
+}
+
 const headingOf = (lang: Language) => pick(lang, 'Chat', 'แชท');
 
 /** The chat as a part of the page: in the lobby, after a game, and for the moderator. */
@@ -226,24 +257,27 @@ export function ChatPanel({
 }: Omit<ChatProps, 'chat'> & {
   chat: ChatView | null | undefined;
   className?: string;
+  id?: string;
+  /** Things people say at this point, to send with one tap. */
+  quick?: string[];
   /** False while a phone tab hides the chat; it scrolls to the newest message when it returns. */
   shown?: boolean;
 }) {
   return chat ? <OpenChatPanel {...rest} chat={chat} className={className} shown={shown} /> : null;
 }
 
-function OpenChatPanel({ className, shown, ...props }: ChatProps & { className: string; shown?: boolean }) {
+function OpenChatPanel({ className, shown, id, quick, ...props }: ChatProps & { className: string; shown?: boolean; id?: string; quick?: string[] }) {
   const { chat, lang } = props;
   const [to, setTo] = useAudience(chat);
   const listRef = useRef<HTMLUListElement>(null);
   return (
-    <section className={`${className} chat-box ${toneOf(to)}`} aria-label={headingOf(lang)}>
+    <section id={id} className={`${className} chat-box ${toneOf(to)}`} aria-label={headingOf(lang)}>
       <div className="chat-head">
         <h2>{headingOf(lang)}</h2>
         <p className="small muted">{aboutText(chat, lang)}</p>
       </div>
       <ChatMessages {...props} shown={shown} listRef={listRef} />
-      <ChatForm {...props} to={to} setTo={setTo} />
+      <ChatForm {...props} to={to} setTo={setTo} quick={quick} />
     </section>
   );
 }

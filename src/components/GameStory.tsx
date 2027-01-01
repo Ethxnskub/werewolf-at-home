@@ -13,12 +13,15 @@ export function GameStory({
   log,
   cast,
   lang,
-  className = 'pl-card'
+  className = 'pl-card',
+  id
 }: {
   log: readonly LogEntry[];
   cast: readonly CastMember[];
   lang: Language;
   className?: string;
+  /** To be found by, for the row of parts on top of the page. */
+  id?: string;
 }) {
   const chapters = useMemo(() => tellStory(log, cast, lang), [log, cast, lang]);
   const [at, setAt] = useState(0);
@@ -37,7 +40,7 @@ export function GameStory({
   const next = chapters[current + 1];
   const heading = pick(lang, 'Story of the game', 'เรื่องราวของเกมนี้');
   return (
-    <section className={`${className} game-story`} data-time={chapter.time} aria-label={heading}>
+    <section id={id} className={`${className} game-story`} data-time={chapter.time} aria-label={heading}>
       <div className="story-head">
         <h2>{heading}</h2>
         <p className="small muted">{pick(lang, 'What really happened, night by night.', 'เกิดอะไรขึ้นจริง ๆ ในแต่ละคืน')}</p>

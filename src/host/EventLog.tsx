@@ -14,7 +14,8 @@ export function EventLog({
   lang,
   send,
   defaultOpen = false,
-  shown = true
+  shown = true,
+  id
 }: {
   view: ModeratorView;
   lang: Language;
@@ -22,6 +23,7 @@ export function EventLog({
   defaultOpen?: boolean;
   /** False while another phone tab hides the log; it scrolls to the newest entry when it returns. */
   shown?: boolean;
+  id?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const { armed, press } = useSecondTap<number>(4000);
@@ -46,6 +48,7 @@ export function EventLog({
   };
   return (
     <Panel
+      id={id}
       className="event-log"
       aria-label={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}
       title={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}

@@ -310,6 +310,33 @@
   color: var(--accent);
 }
 
+.chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chat-quick > button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease);
+}
+
+.chat-quick > button:hover {
+  border-color: var(--accent-line);
+}
+
+.chat-quick > button:disabled {
+  opacity: 0.55;
+}
+
 .chat-form {
   display: flex;
   gap: var(--sp-2);
@@ -490,6 +517,11 @@
     width: 54px;
     min-height: 54px;
     padding: 0;
+  }
+
+  /* Above the button that confirms a choice, which stays at the bottom as well. */
+  .pl-shell:has(.pl-actions) .chat-button {
+    bottom: calc(94px + env(safe-area-inset-bottom));
   }
 
   .chat-button-label {

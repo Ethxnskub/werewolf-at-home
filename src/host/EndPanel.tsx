@@ -5,9 +5,10 @@ import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
-import { ChatPanel } from '../components/Chat';
+import { ChatPanel, quickReplies } from '../components/Chat';
 import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
+import { endSections, SectionNav } from '../components/SectionNav';
 import { StatsButton } from '../components/StatsDialog';
 import { bySeat, nameFinder } from '../players';
 import type { Send } from '../room/useSend';
@@ -33,55 +34,75 @@ export function EndPanel({
   const roleTotal = Object.values(view.roleCounts).reduce((sum, n) => sum + n, 0);
   const needsSetup = view.spectators.length > 0 || roleTotal !== players.length;
   return (
-    <div className="host-grid">
-      <EmberBurst winner={view.winner} />
-      <WinnerConfetti winner={view.winner} />
-      <section className="winner-banner">
-        <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
-        <h1>{winnerLabel(view.winner, lang)}</h1>
-        {view.endedReasonEn && <p className="muted">{pick(lang, view.endedReasonEn, view.endedReasonTh ?? view.endedReasonEn)}</p>}
-        {players.length > 0 && players.every((p) => !p.alive) && (
-          <p className="small muted">
-            {pick(lang, 'No players are left alive. Every seat is out.', 'ไม่มีผู้เล่นเหลืออยู่ ทุกที่นั่งออกจากเกมแล้ว')}
-          </p>
-        )}
-        <div className="winner-actions">
-          {!needsSetup && (
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => send('game.playAgain')}>
-              {pick(lang, 'Play again', 'เล่นอีกครั้ง')}
-              <Icon name="arrow-right" size={18} className="arrow" />
-            </button>
-          )}
-          <button type="button" className="btn btn-lg" onClick={() => void send('game.toLobby')}>
-            <Icon name="users" size={18} />
-            {pick(lang, 'Back to the lobby', 'กลับห้องรอ')}
-          </button>
-          <StatsButton auth={auth} lang={lang} canDelete className="btn btn-lg" />
-        </div>
-      </section>
-      <RoleReveal
-        players={players.map((player) => ({ ...player, roleKey: player.role ?? '' }))}
-        winnerIds={view.winnerPlayerIds}
-        lang={lang}
-        className="panel"
+    <>
+      <SectionNav
+        label={pick(lang, 'Parts of this page', 'ส่วนต่าง ๆ ของหน้านี้')}
+        sections={[...endSections(lang), { id: 'end-timers', label: pick(lang, 'Timers', 'เวลา') }, { id: 'end-log', label: pick(lang, 'Log', 'บันทึก') }]}
       />
-      <GameStory log={view.log} cast={cast} lang={lang} className="panel" />
-      <div className="col">
-        <Awards
-          awards={view.awards}
+      <div className="host-grid">
+        <EmberBurst winner={view.winner} />
+        <WinnerConfetti winner={view.winner} />
+        <section className="winner-banner">
+          <p className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</p>
+          <h1>{winnerLabel(view.winner, lang)}</h1>
+          {view.endedReasonEn && <p className="muted">{pick(lang, view.endedReasonEn, view.endedReasonTh ?? view.endedReasonEn)}</p>}
+          {players.length > 0 && players.every((p) => !p.alive) && (
+            <p className="small muted">
+              {pick(lang, 'No players are left alive. Every seat is out.', 'ไม่มีผู้เล่นเหลืออยู่ ทุกที่นั่งออกจากเกมแล้ว')}
+            </p>
+          )}
+          <div className="winner-actions">
+            {!needsSetup && (
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => send('game.playAgain')}>
+                {pick(lang, 'Play again', 'เล่นอีกครั้ง')}
+                <Icon name="arrow-right" size={18} className="arrow" />
+              </button>
+            )}
+            <button type="button" className="btn btn-lg" onClick={() => void send('game.toLobby')}>
+              <Icon name="users" size={18} />
+              {pick(lang, 'Back to the lobby', 'กลับห้องรอ')}
+            </button>
+            <StatsButton auth={auth} lang={lang} canDelete className="btn btn-lg" />
+          </div>
+        </section>
+        <RoleReveal
+          id="end-cards"
+          players={players.map((player) => ({ ...player, roleKey: player.role ?? '' }))}
+          winnerIds={view.winnerPlayerIds}
           lang={lang}
-          nameOf={nameOf}
           className="panel"
         />
-        <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
-        {needsSetup && <NextGamePanel view={view} lang={lang} send={send} />}
+        <GameStory id="end-story" log={view.log} cast={cast} lang={lang} className="panel" />
+        <div className="col">
+          <Awards
+            id="end-awards"
+            awards={view.awards}
+            lang={lang}
+            nameOf={nameOf}
+            className="panel"
+          />
+          <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
+          {needsSetup && (
+            <div id="end-next">
+              <NextGamePanel view={view} lang={lang} send={send} />
+            </div>
+          )}
+        </div>
+        <div className="col">
+          <ChatPanel
+            id="end-chat"
+            chat={view.chat}
+            lang={lang}
+            youId={MODERATOR_ID}
+            send={send}
+            quick={quickReplies('ended', 'moderator', lang)}
+            className="panel"
+          />
+          <Panel id="end-timers" title={pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}>
+            <TimerSettings settings={view.settings} lang={lang} send={send} />
+          </Panel>
+        </div>
       </div>
-      <div className="col">
-        <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} className="panel" />
-        <Panel title={pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}>
-          <TimerSettings settings={view.settings} lang={lang} send={send} />
-        </Panel>
-      </div>
-    </div>
+    </>
   );
 }

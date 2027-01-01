@@ -64,7 +64,8 @@ export function Awards({
   lang,
   nameOf,
   youId,
-  className = 'pl-card'
+  className = 'pl-card',
+  id
 }: {
   awards: AwardView[];
   lang: Language;
@@ -72,11 +73,12 @@ export function Awards({
   /** Whoever is looking, as their own stand out. */
   youId?: string;
   className?: string;
+  id?: string;
 }) {
   if (awards.length === 0) return null;
   const heading = pick(lang, 'Awards', 'รางวัลประจำเกม');
   return (
-    <section className={className} aria-label={heading}>
+    <section id={id} className={className} aria-label={heading}>
       <div className="panel-head">
         <h2>{heading}</h2>
       </div>
