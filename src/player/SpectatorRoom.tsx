@@ -170,7 +170,7 @@ export function SpectatorRoom({
             {phase === 'LOBBY' || phase === 'ENDED' ? (
               <ChatPanel chat={view.chat} lang={lang} youId={youId} send={send} />
             ) : (
-              <ChatButton room={code} chat={view.chat} lang={lang} youId={youId} send={send} />
+              <ChatButton chat={view.chat} lang={lang} youId={youId} send={send} />
             )}
             {phase !== 'ENDED' && (
               <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>

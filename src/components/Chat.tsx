@@ -236,30 +236,24 @@ export function useUnread(messages: ChatMessageView[] | undefined, youId: string
 }
 
 /**
- * The chat during a game, behind a button that looks the same for everyone: a red box
- * on the table would tell who the wolves are.
+ * The chat during a game, behind a button that looks the same for everyone at any time.
+ * A red one would tell who the wolves are, and so would a count of new messages, as at
+ * night hardly anyone but the pack gets any.
  */
-export function ChatButton({ room, chat, ...rest }: Omit<ChatProps, 'chat'> & { chat: ChatView | null | undefined; room: string }) {
-  return chat ? <OpenChatButton {...rest} chat={chat} room={room} /> : null;
+export function ChatButton({ chat, ...rest }: Omit<ChatProps, 'chat'> & { chat: ChatView | null | undefined }) {
+  return chat ? <OpenChatButton {...rest} chat={chat} /> : null;
 }
 
-function OpenChatButton({ room, ...props }: ChatProps & { room: string }) {
-  const { chat, lang, youId } = props;
+function OpenChatButton(props: ChatProps) {
+  const { chat, lang } = props;
   const [open, setOpen] = useState(false);
   const [to, setTo] = useAudience(chat);
-  const unread = useUnread(chat.messages, youId, room, open);
   const listRef = useRef<HTMLUListElement>(null);
   return (
     <>
       <button type="button" className="chat-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="chat" size={22} />
         <span className="chat-button-label">{headingOf(lang)}</span>
-        {unread > 0 && (
-          <span className="chat-button-badge">
-            {unread > 9 ? '9+' : unread}
-            <span className="sr-only"> {pick(lang, 'new messages', 'ข้อความใหม่')}</span>
-          </span>
-        )}
       </button>
       <Modal
         open={open}

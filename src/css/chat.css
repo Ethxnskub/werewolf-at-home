@@ -448,24 +448,6 @@
   transform: scale(0.96);
 }
 
-.chat-button-badge {
-  position: absolute;
-  top: -6px;
-  right: -4px;
-  display: grid;
-  place-items: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border: 2px solid var(--bg);
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  animation: pop-in 320ms var(--ease);
-}
-
 /* On a phone a round one, so that it covers as little as possible of what is behind it. */
 @media (max-width: 640px) {
   .chat-button {
