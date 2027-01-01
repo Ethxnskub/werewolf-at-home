@@ -19,7 +19,7 @@ import { toast, ToastViewport } from '../components/Toast';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
-import { fullNameFinder, nameFinder, personFinder, withPictures } from '../players';
+import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useSend } from '../room/useSend';
@@ -172,7 +172,7 @@ export function SpectatorRoom({
                   hold={Boolean(death.current)}
                 />
                 {view.game.log && <GameStory id="end-story" log={view.game.log} cast={view.game.allRoles} lang={lang} />}
-                <Awards id="end-awards" awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
+                <Awards id="end-awards" awards={view.game.awards} lang={lang} nameOf={fullNameFinder(view.players)} />
               </>
             )}
             {phase === 'LOBBY' || phase === 'ENDED' ? (

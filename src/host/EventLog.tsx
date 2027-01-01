@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Language, ModeratorView } from '../api';
-import { groupLogByRound } from '../gameLog';
+import { everyoneIn, groupLogByRound } from '../gameLog';
 import { useSecondTap } from '../hooks';
 import { pick } from '../i18n';
-import { nameFinder } from '../players';
+import { fullNameFinder } from '../players';
 import type { Send } from '../room/useSend';
 import { MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
@@ -101,7 +101,7 @@ export function EventLog({
           <EventTimeline
             groups={groupLogByRound(log)}
             lang={lang}
-            nameOf={nameFinder(view.players)}
+            nameOf={fullNameFinder(everyoneIn(log, view.players))}
             groupTitle={(round) => (round === 0 ? pick(lang, 'Setup', 'ตั้งค่า') : pick(lang, `Round ${round}`, `รอบที่ ${round}`))}
             timeLabel={(at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           />

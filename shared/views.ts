@@ -74,6 +74,8 @@ export interface ChatMessageView {
   channel: ChatChannel;
   senderId: string;
   name: string;
+  /** Null for a guest, the moderator and whoever has left. */
+  username?: string | null;
   text: string;
   at: number;
 }
@@ -153,7 +155,6 @@ export interface ModeratorPlayerView {
 
 export interface ModeratorNightActionView {
   actorId: string;
-  /** Names in the night console read "Nick (username)". */
   actorName: string;
   targetId: string | null;
   targetIds: string[];
@@ -221,7 +222,6 @@ export interface EndDayVoteView {
 }
 
 export interface ModeratorDayView {
-  /** Who wants to end it, as "Nick (username)". */
   endVote: EndDayVoteView & { names: string[] };
   timerEndsAt: number | null;
   remainingMs: number;
@@ -367,6 +367,7 @@ export interface DawnSummaryView {
 export interface PlayerAllyView {
   id: string;
   name: string;
+  username?: string | null;
   roleKey: string;
   roleNameEn: string;
   roleNameTh: string;

@@ -236,6 +236,7 @@
 
 /* The labels go below each other before the name gets too little room. */
 .player-list .name {
+  flex-basis: 160px;
   min-width: 96px;
 }
 
@@ -1094,7 +1095,7 @@ body.in-room .empty .moon-mark {
 }
 
 /* Next to a headline it stays plain text. */
-:is(.whole-name, .pl-title, .nom-name) .username {
+:is(.whole-name, .pl-title, .nom-name, .vote-out-name) .username {
   font-family: var(--font-body);
   font-size: 15px;
   letter-spacing: 0;

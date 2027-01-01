@@ -18,18 +18,13 @@ export function ownRoleName(player: WithRole, lang: Language): string {
   return roleNameOf(player, lang) ?? pick(lang, 'Unknown role', 'ไม่ทราบบทบาท');
 }
 
-/** "Ada (Seer)", or just "Ada" when her role is not known. */
-export function nameWithRole(player: WithRole & { name: string }, lang: Language): string {
+/** "Ada (ada_99) · Seer", or without the role when it is not known. */
+export function nameWithRole(player: WithRole & { name: string; username?: string | null }, lang: Language): string {
   const role = roleNameOf(player, lang);
-  return role ? `${player.name} (${role})` : player.name;
+  return role ? `${fullName(player)} · ${role}` : fullName(player);
 }
 
-/** Looks up names by id. Falls back to the id, for someone who has left. */
-export function nameFinder(players: ReadonlyArray<{ id: string; name: string }>): (id: string) => string {
-  return (id) => players.find((player) => player.id === id)?.name ?? id;
-}
-
-/** The same, as "Nick (username)". */
+/** Looks up names by id, as "Nick (username)". Falls back to the id, for someone who has left. */
 export function fullNameFinder(players: ReadonlyArray<{ id: string; name: string; username?: string | null }>): (id: string) => string {
   return (id) => {
     const player = players.find((entry) => entry.id === id);

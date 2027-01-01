@@ -96,10 +96,10 @@
 }
 
 .voice-person-name {
-  max-width: 14ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 24ch;
+  padding-block: 6px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 @keyframes pop-in {

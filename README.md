@@ -15,7 +15,7 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **A table that talks.** Voice chat on every phone, and one chat for the whole room: everyone writes by day, the pack writes to itself in red day and night, and the dead read it all and talk among themselves.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
 - **An icon on the phone.** Add the game to the home screen and it opens full screen, without an app store. There is no service worker, so a phone never keeps an old version.
-- **Accounts that remember.** Players register with a Gmail address, a username and a password, and still choose a nickname for each game. Lists show both, as `NickName (username)`. Wins count for the account, and the same account gets its seat back on any phone. Accounts are off until the server can send mail, see [Accounts](#accounts).
+- **Accounts that remember.** Players register with a Gmail address, a username and a password, and still choose a nickname for each game. The game names everyone as `NickName (username)`, also in the chat, the log and the story. Wins count for the account, and the same account gets its seat back on any phone. Accounts are off until the server can send mail, see [Accounts](#accounts).
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
 

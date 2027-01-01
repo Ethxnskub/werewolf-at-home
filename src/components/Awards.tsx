@@ -92,7 +92,13 @@ export function Awards({
                 <Icon name={icon} size={26} />
               </span>
               <span className="award-title">{awardTitle(award.key, lang)}</span>
-              <strong>{award.playerIds.map(nameOf).join(', ')}</strong>
+              <strong>
+                {award.playerIds.map((id) => (
+                  <span key={id} className="block">
+                    {nameOf(id)}
+                  </span>
+                ))}
+              </strong>
               <span className="small muted">{awardReason(award, lang)}</span>
               {yours && <span className="pill award-you">{pick(lang, 'You', 'คุณ')}</span>}
             </li>

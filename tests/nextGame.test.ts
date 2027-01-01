@@ -205,7 +205,7 @@ describe('NextGamePanel', () => {
     const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => true }));
     expect(html).toContain('aria-label="Who is Mind?"');
     expect(html).toContain('New player (+1 role)');
-    expect(html).toContain('Was P2 (no new role)');
+    expect(html).toContain('Was P2 · no new role');
     expect(html).not.toContain('Was P1');
     // Until the moderator says so, they are a new player.
     expect(html).toContain('6 players');

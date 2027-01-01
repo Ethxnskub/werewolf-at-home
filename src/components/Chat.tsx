@@ -5,6 +5,7 @@ import { pick } from '../i18n';
 import type { Send } from '../room/useSend';
 import { Modal } from './Modal';
 import { prefersReducedMotion } from './motion';
+import { PlayerName } from './PlayerName';
 import { Icon } from './ui';
 
 // One list with everything its reader may see. Red is for the pack and grey for the
@@ -121,7 +122,7 @@ function ChatMessages({
   return (
     <div className="chat-log">
       <ul className="chat-messages" ref={listRef} onScroll={onScroll} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
-        {messages.map(({ id, channel, senderId, name, text }, index) => {
+        {messages.map(({ id, channel, senderId, name, username, text }, index) => {
           const mine = senderId === youId;
           const host = senderId === MODERATOR_ID;
           const before = messages[index - 1];
@@ -137,7 +138,7 @@ function ChatMessages({
               data-follows={follows || undefined}
             >
               <span className={follows ? 'sr-only' : 'chat-name small muted'}>
-                {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
+                {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : <PlayerName name={name} username={username} />}
                 {read.length > 1 && channel !== 'all' && <span className="chat-tag">{audience(channel, lang)}</span>}
               </span>
               <span className="chat-text">{text}</span>

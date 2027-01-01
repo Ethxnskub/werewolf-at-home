@@ -124,7 +124,7 @@ export function buildView(auth: SocketAuth, data: RoomData, now: number): RoomVi
   return {
     ...view,
     voice: voiceView(auth, data.room, data.state, data.players),
-    chat: chatView(data.state, { ...auth, roleAccess }, data.chat),
+    chat: chatView(data.state, { ...auth, roleAccess }, data.chat, [...data.players, ...data.spectators]),
   };
 }
 
