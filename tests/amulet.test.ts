@@ -4,7 +4,7 @@ import type { GameState, NightState } from '../server/game/types';
 import { buildModeratorView } from '../server/views/moderator';
 import { buildPlayerView } from '../server/views/player';
 import type { RoomRecord } from '../server/store';
-import { customGame, finishToDawn, rolePlayer } from './testUtils';
+import { customGame, finishToDawn, rolePlayer, startRound } from './testUtils';
 
 const room = { id: 'room-test', code: '482913', status: 'PLAYING' } as RoomRecord;
 const ROLES = ['seer', 'werewolf', 'wolf_cub', 'bodyguard', 'witch', 'villager', 'villager', 'villager'];
@@ -89,6 +89,39 @@ describe('whoever holds the Amulet', () => {
     const steps = buildModeratorView(room, state, [], [], false).night!.steps;
     expect(steps.find(({ kind }) => kind === 'amulet')).toMatchObject({ submittedCount: 1, actions: [{ choice: 'pass' }] });
     expect(steps.find(({ kind }) => kind === 'seer')).toMatchObject({ submittedCount: 0, actions: [] });
+  });
+});
+
+describe('passing the Amulet on', () => {
+  const pass = (state: GameState, from: string, to: string) => submitNightAction(state, from, { kind: 'amulet', targetId: to });
+
+  it('only reaches players who have never held it', () => {
+    const state = nightWithAmulet('seer');
+    const [first, second] = [rolePlayer(state, 'seer').id, rolePlayer(state, 'villager').id];
+    expect(stepOf(state, 'amulet').legalTargets).not.toContain(first);
+    expect(pass(state, first, second)).toEqual({ ok: true });
+
+    startRound(state, 3);
+    const { actorIds, legalTargets } = stepOf(state, 'amulet');
+    expect(actorIds).toEqual([second]);
+    expect(legalTargets).toEqual(state.players.map(({ id }) => id).filter((id) => id !== first && id !== second));
+    expect(pass(state, second, first)).toEqual({ ok: false, error: 'Choose a legal living player.' });
+    expect(state.amulet!.holderId).toBe(second);
+  });
+
+  it('wakes nobody once everyone alive has held it, and it still protects', () => {
+    const state = nightWithAmulet('villager');
+    const holder = state.players.find(({ id }) => id === state.amulet!.holderId)!;
+    const [dead] = state.players.filter(({ id, role }) => id !== holder.id && role === 'villager');
+    dead!.alive = false;
+    state.amulet!.previousHolders = state.players.filter(({ alive }) => alive).map(({ id }) => id);
+    startRound(state, 3);
+    expect(stepOf(state, 'amulet')).toBeUndefined();
+    callUp(state, 'pack');
+    for (const wolf of stepOf(state, 'pack').actorIds) submitNightAction(state, wolf, { kind: 'pack', targetId: holder.id });
+    finishToDawn(state);
+    expect(state.night!.resolved!.saved).toEqual([{ targetId: holder.id, by: 'amulet' }]);
+    expect(state.amulet!.destroyed).toBe(true);
   });
 });
 

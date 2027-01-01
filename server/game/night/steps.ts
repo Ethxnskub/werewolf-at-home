@@ -58,12 +58,16 @@ const LATER_NIGHTS: OrderEntry[] = [
   { kind: 'ghost', optional: true },
 ];
 
+/** The Amulet never goes back to someone who has held it. */
+const neverHeldAmulet = (state: GameState, { id }: GamePlayer) => !state.amulet?.previousHolders.includes(id);
+
 /** Who wakes for a step. Empty when nobody does, and the step is left out. */
 function actorsFor(state: GameState, { kind, onceFlag }: OrderEntry): GamePlayer[] {
   const alive = alivePlayers(state);
   switch (kind) {
     case 'amulet':
-      return alive.filter((player) => player.id === state.amulet?.holderId);
+      // Nothing to decide once nobody is left to pass it to.
+      return alive.some((player) => neverHeldAmulet(state, player)) ? alive.filter(({ id }) => id === state.amulet?.holderId) : [];
     case 'pack':
       return alive.filter((player) => isWolf(player.role));
     case 'vampire':
@@ -91,6 +95,8 @@ function legalTargets(state: GameState, { kind, allowSelf }: OrderEntry, actors:
   const isActor = (player: GamePlayer) => actors.some((entry) => entry.id === player.id);
   const allowed = (player: GamePlayer): boolean => {
     switch (kind) {
+      case 'amulet':
+        return neverHeldAmulet(state, player);
       case 'pack':
         return !isWolf(player.role);
       case 'vampire':
