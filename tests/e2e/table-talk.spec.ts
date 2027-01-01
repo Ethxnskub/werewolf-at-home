@@ -271,21 +271,46 @@ test('the pack sees whom each of them wants, and agrees with one tap', async ({ 
   for (const page of [host, wolf, other]) await page.context().close();
 });
 
-test('the moderator goes back to the lobby, and everyone is there again', async ({ browser, request }) => {
-  const { playToDay, openHost, openSeat } = await table(request, names);
-  await playToDay(['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager']);
-  const [host, player] = [await openHost(browser, phone), await openSeat(browser, 2)];
+test('the moderator goes back to the lobby, which ends the game for everyone', async ({ browser, request }) => {
+  const { moderate, playToDay, openHost, openSeat, openWatcher } = await table(request, names);
+  const roles = ['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager'];
+  const roleCounts = { werewolf: 1, villager: 4, seer: 1 };
+  await playToDay(roles);
+  const [host, player, away, watcher] = [await openHost(browser, phone), await openSeat(browser, 2), await openSeat(browser, 3), await openWatcher(browser, 'Gus')];
+  for (const page of [away, watcher]) await expect(page.getByText('Day 1')).toBeVisible();
+  // A phone without a connection, and one with a window open, come along as well.
+  await away.context().setOffline(true);
+  await player.getByRole('button', { name: 'How to play' }).click();
+  await expect(player.getByRole('dialog')).toBeVisible();
+
   await host.getByRole('button', { name: 'Lobby' }).click();
   const ways = host.getByRole('dialog', { name: 'Go back to' });
-  await expect(ways).toContainText('This stops the game for everyone.');
+  await expect(ways).toContainText('This ends the game now. All players come back with you');
   await ways.getByRole('button', { name: /The lobby/ }).click();
   await expect(host.getByRole('button', { name: 'Show invite' })).toBeVisible();
   await expect(host.getByText('6 players', { exact: true })).toBeVisible();
+  const ended = 'The moderator ended the game';
+  await expect(player.getByText(ended)).toBeVisible({ timeout: 10_000 });
+  await expect(player.getByRole('dialog')).toHaveCount(0);
+  await player.getByRole('button', { name: 'Change your name' }).click({ trial: true });
+  await expect(watcher.getByText(ended)).toBeVisible({ timeout: 10_000 });
+  await expect(away.getByText(ended)).toHaveCount(0);
+  await away.context().setOffline(false);
+  await expect(away.getByText(ended)).toBeVisible({ timeout: 15_000 });
+
+  // The next game starts from there, and one that was played to its end was not cut short.
+  await moderate('game.start', { roleCounts });
+  await expect(player.getByText(ended)).toHaveCount(0, { timeout: 10_000 });
+  await moderate('game.beginNight');
+  await moderate('moderator.override', { action: 'endGame', winner: 'village' });
+  await expect(player.getByText('Who was who')).toBeVisible({ timeout: 10_000 });
+  await host.getByRole('button', { name: 'Back to the lobby' }).click();
   await expect(player.getByRole('button', { name: 'Change your name' })).toBeVisible({ timeout: 10_000 });
+  await expect(player.getByText(ended)).toHaveCount(0);
   // From the lobby the same button leads to the dashboard, as before.
   await host.getByRole('button', { name: 'Dashboard' }).click();
   await expect(host).toHaveURL(/\/host$/);
-  for (const page of [host, player]) await page.context().close();
+  for (const page of [host, player, away, watcher]) await page.context().close();
 });
 
 test('someone who came back under a new name gets their seat back, and no role is added', async ({ browser, request }) => {

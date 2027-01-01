@@ -18,8 +18,8 @@ import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
 import { nameFinder, withPictures } from '../players';
-import { ConnectionNotice } from '../room/RoomStatus';
-import { useBackGuard, usePhaseBanner, useRoom } from '../room/useRoom';
+import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
+import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
@@ -54,6 +54,7 @@ export function SpectatorRoom({
   const youId = storage.getSpectatorSession(code)?.playerId;
   const banner = usePhaseBanner(view?.phase, { ms: 2600 });
   const bannerText = banner && phaseBannerText(banner, lang);
+  const stopped = useStoppedGame(view?.phase);
   useBackGuard(`/watch/${code}`);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
@@ -155,6 +156,7 @@ export function SpectatorRoom({
         {view && (
           <>
             {view.pendingHunterShot && <HunterAim shot={view.pendingHunterShot} lang={lang} />}
+            {stopped && <GameStopped lang={lang} />}
             <NowPlaying view={view} lang={lang} />
             {view.game && (
               <>

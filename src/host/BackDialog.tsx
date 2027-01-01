@@ -45,7 +45,11 @@ export function BackDialog({
             </span>
             {running && (
               <span className="small back-warning">
-                {pick(lang, 'This stops the game for everyone. It will not count.', 'เกมนี้จะหยุดสำหรับทุกคน และไม่นับคะแนน')}
+                {pick(
+                  lang,
+                  'This ends the game now. All players come back with you, and it will not count.',
+                  'เกมนี้จะจบทันที ผู้เล่นทุกคนจะกลับมาพร้อมคุณ และไม่นับคะแนน'
+                )}
               </span>
             )}
           </span>

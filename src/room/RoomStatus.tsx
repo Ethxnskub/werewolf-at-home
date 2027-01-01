@@ -87,3 +87,20 @@ export function ConnectingCard({ lang, cards = 1 }: { lang: Language; cards?: nu
     </>
   );
 }
+
+/** Why the game that was on this screen a moment ago is gone. */
+export function GameStopped({ lang, seated = false }: { lang: Language; seated?: boolean }) {
+  return (
+    <section className="game-stopped" role="status">
+      <Icon name="moon" size={22} />
+      <div>
+        <strong>{pick(lang, 'The moderator ended the game', 'ผู้ดำเนินเกมจบเกมนี้แล้ว')}</strong>
+        <p className="small muted">
+          {seated
+            ? pick(lang, 'It does not count. You keep your seat for the next one.', 'เกมนี้ไม่นับคะแนน คุณยังอยู่ที่นั่งเดิมสำหรับเกมถัดไป')
+            : pick(lang, 'It does not count.', 'เกมนี้ไม่นับคะแนน')}
+        </p>
+      </div>
+    </section>
+  );
+}

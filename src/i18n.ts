@@ -81,6 +81,8 @@ export function nominationStatusLabel(status: string | undefined, lang: Language
 
 export function phaseBannerText(phase: string | undefined, lang: Language): string {
   switch (phase) {
+    case 'LOBBY':
+      return pick(lang, 'Back to the lobby', 'กลับมาที่ห้องรอแล้ว');
     case 'NIGHT':
       return pick(lang, 'Night falls', 'ยามราตรีมาเยือน');
     case 'DAWN_REVIEW':

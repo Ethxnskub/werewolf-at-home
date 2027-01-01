@@ -31,6 +31,33 @@
   animation: banner-sweep 1000ms 200ms var(--ease) both;
 }
 
+.game-stopped {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  animation: card-in 420ms var(--ease) both;
+}
+
+.game-stopped .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.game-stopped strong {
+  color: var(--heading);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-stopped {
+    animation: none;
+  }
+}
+
 /* Floats over the header, so the page never moves under people's fingers. */
 .pl-shell .phase-banner {
   position: fixed;
