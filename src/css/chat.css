@@ -265,6 +265,41 @@
   box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 
+/* Waits at the end of the messages for whoever reads further up. */
+.chat-log {
+  position: relative;
+  min-width: 0;
+}
+
+.chat-newest {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-3);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.85);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  translate: -50% 0;
+  animation: card-in 240ms var(--ease) both;
+}
+
+.chat-newest[data-new] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 .chat-empty {
   justify-content: center;
   padding: 22px 16px;
@@ -476,6 +511,13 @@
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
+}
+
+.chat-sheet .chat-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .chat-sheet .chat-messages {

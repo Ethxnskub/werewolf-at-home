@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { CHAT_MESSAGE_LENGTH, MODERATOR_ID } from '../../shared/constants';
 import type { ChatChannel, ChatClosed, ChatMessageView, ChatView, Language } from '../api';
 import { pick } from '../i18n';
 import type { Send } from '../room/useSend';
 import { Modal } from './Modal';
+import { prefersReducedMotion } from './motion';
 import { Icon } from './ui';
 
 // One list with everything its reader may see. Red is for the pack and grey for the
@@ -69,6 +70,8 @@ function useAudience({ write }: ChatView): [ChatChannel | undefined, (channel: C
 
 const toneOf = (to: ChatChannel | undefined) => (to === 'wolves' ? 'tone-wolves' : to === 'dead' ? 'tone-dead' : '');
 
+// The button to the newest ones is after 21st.dev "New Items Pill" by @ddoemonn (id 23546): what
+// is new waits below for whoever is reading, instead of pulling them away from it.
 function ChatMessages({
   chat: { messages, read },
   lang,
@@ -76,11 +79,36 @@ function ChatMessages({
   shown,
   listRef
 }: Omit<ChatProps, 'send'> & { shown?: boolean; listRef: RefObject<HTMLUListElement> }) {
-  const lastId = messages.at(-1)?.id;
+  const last = messages.at(-1);
+  const lastId = last?.id;
+  /** The newest message that was on screen, while someone is reading further up. */
+  const [readTo, setReadTo] = useState<string | null>(null);
+  const atEnd = useRef(true);
+  const mineLast = last !== undefined && last.senderId === youId;
+  const toEnd = useCallback(
+    (smooth = false) => {
+      const list = listRef.current;
+      list?.scrollTo({ top: list.scrollHeight, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+      setReadTo(null);
+    },
+    [listRef]
+  );
   useEffect(() => {
+    atEnd.current = true;
+    toEnd();
+  }, [shown, toEnd]);
+  // A new message only moves along who was at the end of them, or wrote it.
+  useEffect(() => {
+    if (atEnd.current || mineLast) toEnd();
+  }, [lastId, mineLast, toEnd]);
+  const onScroll = () => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [lastId, shown, listRef]);
+    if (!list) return;
+    atEnd.current = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+    if (atEnd.current) setReadTo(null);
+    else setReadTo((before) => before ?? lastId ?? null);
+  };
+  const unseen = readTo ? messages.length - 1 - messages.findIndex(({ id }) => id === readTo) : 0;
 
   if (messages.length === 0) {
     return (
@@ -91,31 +119,41 @@ function ChatMessages({
     );
   }
   return (
-    <ul className="chat-messages" ref={listRef} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
-      {messages.map(({ id, channel, senderId, name, text }, index) => {
-        const mine = senderId === youId;
-        const host = senderId === MODERATOR_ID;
-        const before = messages[index - 1];
-        // Several in a row read as one turn. Screen readers still hear the name each time.
-        const follows = before?.senderId === senderId && before.channel === channel;
-        return (
-          <li
-            key={id}
-            className="chat-message"
-            data-channel={channel}
-            data-mine={mine || undefined}
-            data-host={host || undefined}
-            data-follows={follows || undefined}
-          >
-            <span className={follows ? 'sr-only' : 'chat-name small muted'}>
-              {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
-              {read.length > 1 && channel !== 'all' && <span className="chat-tag">{audience(channel, lang)}</span>}
-            </span>
-            <span className="chat-text">{text}</span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="chat-log">
+      <ul className="chat-messages" ref={listRef} onScroll={onScroll} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
+        {messages.map(({ id, channel, senderId, name, text }, index) => {
+          const mine = senderId === youId;
+          const host = senderId === MODERATOR_ID;
+          const before = messages[index - 1];
+          // Several in a row read as one turn. Screen readers still hear the name each time.
+          const follows = before?.senderId === senderId && before.channel === channel;
+          return (
+            <li
+              key={id}
+              className="chat-message"
+              data-channel={channel}
+              data-mine={mine || undefined}
+              data-host={host || undefined}
+              data-follows={follows || undefined}
+            >
+              <span className={follows ? 'sr-only' : 'chat-name small muted'}>
+                {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
+                {read.length > 1 && channel !== 'all' && <span className="chat-tag">{audience(channel, lang)}</span>}
+              </span>
+              <span className="chat-text">{text}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {readTo && (
+        <button type="button" className="chat-newest" data-new={unseen > 0 || undefined} onClick={() => toEnd(true)}>
+          <Icon name="chevron-down" size={16} />
+          {unseen > 0
+            ? pick(lang, unseen === 1 ? '1 new message' : `${unseen} new messages`, `ข้อความใหม่ ${unseen} ข้อความ`)
+            : pick(lang, 'Newest', 'ล่าสุด')}
+        </button>
+      )}
+    </div>
   );
 }
 
