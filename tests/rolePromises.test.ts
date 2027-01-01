@@ -7,6 +7,7 @@ import {
   hunterShoot,
   nominate,
   offerSacrifice,
+  overrideEndGame,
   overrideKickPlayer,
   overrideKill,
   overrideRevive,
@@ -366,5 +367,21 @@ describe('nominating again', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('who was who', () => {
+  it('names the role at the end and the card it was dealt as, and nothing before that', () => {
+    const state = day(['werewolf', 'cursed', V, V, V]);
+    state.players[1]!.role = 'werewolf';
+    const view = () => buildPlayerView(room, state, state.players[2]!.id, [])!;
+    expect(view().game).toBeNull();
+    expect(JSON.stringify(view())).not.toContain('dealtKey');
+    overrideEndGame(state, 'wolf');
+    expect(view().game!.allRoles.slice(0, 3)).toMatchObject([
+      { roleKey: 'werewolf', dealtKey: 'werewolf' },
+      { roleKey: 'werewolf', dealtKey: 'cursed' },
+      { roleKey: V, dealtKey: V },
+    ]);
   });
 });

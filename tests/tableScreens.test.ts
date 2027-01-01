@@ -253,18 +253,43 @@ describe('phone tab bar', () => {
 });
 
 describe('results', () => {
-  it('opens on the roles and keeps the votes and the log one tap away', () => {
-    const player = { id: 'a', name: 'Ada', seatNo: 1, alive: true, roleKey: 'seer', roleNameEn: 'Seer', roleNameTh: 'ผู้หยั่งรู้' };
+  const entry = (id: string, name: string, roleKey: string, more = {}) => ({ id, name, seatNo: id.charCodeAt(0) - 96, alive: true, roleKey, dealtKey: roleKey, ...more });
+  const allRoles = [entry('a', 'Ada', 'seer'), entry('b', 'Ben', 'werewolf', { dealtKey: 'cursed', alive: false }), entry('c', 'Cora', 'villager', { alive: false })];
+  const render = (winnerPlayerIds: string[], lang: 'en' | 'th' = 'en') => {
     const view = {
       phase: 'ENDED',
-      you: { ...player, team: 'village' },
-      players: [player],
-      game: { winner: 'village', winnerPlayerIds: ['a'], endedReasonEn: 'Done.', allRoles: [player], awards: [], log: [] }
+      you: { ...allRoles[0], team: 'village' },
+      players: allRoles,
+      game: { winner: 'village', winnerPlayerIds, endedReasonEn: 'Done.', allRoles, awards: [], log: [] }
     } as unknown as PlayerView;
-    const html = renderToStaticMarkup(createElement(Results, { view, lang: 'en', hold: true, auth: { code: '482913' } }));
+    return renderToStaticMarkup(createElement(Results, { view, lang, hold: true, auth: { code: '482913' } }));
+  };
+
+  it('tell first who had which role, and keep the votes and the log one tap apart', () => {
+    const html = render(['a', 'c']);
     expect(html).toContain('You won this game.');
-    expect(html.match(/role="tab"/g)).toHaveLength(3);
-    expect(html).toContain('id="result-panel-roles"');
+    expect(html.match(/class="reveal-card"/g)).toHaveLength(3);
+    expect(html.indexOf('Who was who')).toBeLessThan(html.indexOf('role="tab"'));
+    expect(html.match(/role="tab"/g)).toHaveLength(2);
     expect(html).not.toContain('game-log');
+  });
+
+  it('put the winners first, and say who is you, who is out and which card became another', () => {
+    const html = render(['a', 'c']);
+    const at = (text: string) => html.indexOf(`reveal-name">${text}`);
+    expect(at('Ada')).toBeLessThan(at('Cora'));
+    expect(at('Cora')).toBeLessThan(at('Ben'));
+    const card = (name: string) => html.slice(at(name)).split('</li>')[0];
+    expect(card('Ada')).toContain('<strong>You</strong>');
+    expect(card('Cora')).toContain('Out');
+    expect(card('Cora')).not.toContain('was ');
+    expect(card('Ben')).toContain('Werewolf');
+    expect(card('Ben')).toContain('was Cursed');
+  });
+
+  it('stay face down until the last death has been announced, and need no headings without winners', () => {
+    expect(render(['a'])).toContain('data-hold="true"');
+    expect(render(['a']).match(/<h3>/g)).toHaveLength(2);
+    expect(render([])).not.toContain('<h3>');
   });
 });

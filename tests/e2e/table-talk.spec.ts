@@ -189,3 +189,23 @@ test('whoever nominated waits ten seconds before the next time', async ({ browse
   await expect(nominator.getByRole('button', { name: 'Pick a player to nominate' })).toBeVisible({ timeout: 13_000 });
   for (const page of [nominator, other]) await page.context().close();
 });
+
+test('the end of a game tells every screen who had which role', async ({ browser, request }) => {
+  const { as, seats, moderate, playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'tanner', 'villager', 'seer', 'villager', 'villager']);
+  const [host, seer] = [await openHost(browser), await openSeat(browser, 3)];
+  await moderate('moderator.override', { action: 'kill', playerId: seats[3]!.playerId });
+  // The vote that ends the game is announced first, and the cards wait for that.
+  await as(0, 'nomination.make', { nomineeId: seats[1]!.playerId });
+  await as(2, 'nomination.second');
+  for (const seat of [0, 2, 4, 5, 1]) await as(seat, 'vote.cast', { choice: seat === 1 ? 'live' : 'die' });
+  for (const page of [host, seer]) {
+    const reveal = page.getByRole('region', { name: 'Who was who' });
+    await expect(reveal.getByRole('listitem')).toHaveCount(names.length, { timeout: 10_000 });
+    await expect(reveal.getByRole('listitem').first()).toContainText('Tanner');
+    await expect(reveal.getByRole('listitem').filter({ hasText: 'Dex' })).toContainText('Seer');
+    await expect(reveal.getByRole('listitem').filter({ hasText: names[0]! })).toContainText('Werewolf');
+  }
+  await expect(seer.getByRole('region', { name: 'Who was who' }).getByRole('listitem').filter({ hasText: 'Dex' })).toContainText('You · Out');
+  for (const page of [host, seer]) await page.context().close();
+});

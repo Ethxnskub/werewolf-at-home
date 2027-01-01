@@ -134,6 +134,8 @@ export interface ModeratorPlayerView {
   role: string | null;
   roleNameEn: string | null;
   roleNameTh: string | null;
+  /** The card they were dealt, which may have become another one since. */
+  dealtKey?: string;
   isBanished: boolean;
   isSilenced: boolean;
 }
@@ -444,6 +446,8 @@ export interface PlayerGameOverView {
     roleKey: string;
     roleNameEn: string;
     roleNameTh: string;
+    /** The card they were dealt, which may have become another one since. */
+    dealtKey: string;
   }>;
   log?: LogEntry[];
 }

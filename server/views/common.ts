@@ -195,7 +195,14 @@ export function buildGameOver(state: GameState): PlayerGameOverView | null {
     endedReasonEn: state.endedReason,
     endedReasonTh: state.endedReasonTh,
     awards: gameAwards(state),
-    allRoles: seatOrder(state).map(({ id, name, seatNo, alive, role }) => ({ id, name, seatNo, alive, ...roleNames(role) })),
+    allRoles: seatOrder(state).map(({ id, name, seatNo, alive, role, originalRole }) => ({
+      id,
+      name,
+      seatNo,
+      alive,
+      ...roleNames(role),
+      dealtKey: originalRole,
+    })),
     log: buildLog(state),
   };
 }

@@ -178,8 +178,8 @@ export function PlayerRoom({
         rules={view?.voice}
         lang={lang}
         hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')}
-        // Only these two phases have no list of players on screen.
-        listed={view && view.phase !== 'DEALING' && view.phase !== 'ENDED' ? view.players : []}
+        // Only while cards are dealt is there no list of players on screen.
+        listed={view && view.phase !== 'DEALING' ? view.players : []}
       />
       {!view ? (
         <div className="pl-card" role="status" aria-live="polite">

@@ -211,24 +211,7 @@
   }
 }
 
-/* ---------- Own card ---------- */
-
-.result-my-card {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin-top: 16px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-control);
-  background: #10171d;
-  text-align: left;
-}
-
-.result-my-card.is-winner {
-  border-color: var(--accent-line);
-  background: rgba(215, 168, 75, 0.08);
-}
+/* ---------- A card beside its owner ---------- */
 
 .result-my-art {
   display: flex;
@@ -269,177 +252,226 @@
   color: var(--heading);
 }
 
-.result-my-win {
-  flex: none;
-  margin-left: auto;
-}
+/* ---------- Who was who: every card turns over ---------- */
 
-@media (max-width: 640px) {
-  .result-my-card {
-    flex-wrap: wrap;
-  }
-
-  .result-my-win {
-    margin-left: 0;
-  }
-}
-
-/* ---------- Teams ---------- */
-
-.result-teams {
+.role-reveal-all {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-4);
 }
 
-.result-team {
-  padding: 0;
-  border-radius: var(--r-control);
-  border: 0;
-  background: none;
+.host-grid > .role-reveal-all {
+  grid-column: 1 / -1;
 }
 
-.result-team.is-winner {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.result-team + .result-team {
-  margin-top: 8px;
-}
-
-.result-team-head {
+.reveal-group h3 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.result-team-head h4 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--heading);
-  font-family: var(--font-serif);
-}
-
-.result-role-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.reveal-group h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.reveal-group[data-won] h3 {
+  color: var(--accent);
+}
+
+.reveal-group[data-won] h3::after {
+  background: var(--accent-line);
+}
+
+.reveal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 18px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.result-role-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 7px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.result-role-art {
+.reveal-card {
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 52px;
-  height: 72px;
+  min-width: 0;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.reveal-card > .talk-ring {
+  inset: -5px;
+}
+
+.reveal-art {
+  position: relative;
+  width: 100%;
+  max-width: 132px;
+  margin-bottom: 15px;
+  aspect-ratio: 168 / 228;
+  perspective: 700px;
+}
+
+.reveal-turn,
+.reveal-turn > span {
+  position: absolute;
+  inset: 0;
+}
+
+.reveal-turn {
+  transform-style: preserve-3d;
+  animation: reveal-turn 720ms var(--ease-move) calc(350ms + var(--i) * var(--step)) both;
+}
+
+.reveal-turn > span {
+  display: grid;
+  place-items: center;
   overflow: hidden;
-  border-radius: 7px;
   border: 1px solid var(--line-strong);
+  border-radius: 9px;
   background: var(--surface-2);
   color: var(--accent);
+  backface-visibility: hidden;
 }
 
-.result-role-card.dead .result-role-art img {
-  filter: saturate(0.55) brightness(0.72);
+.reveal-turn > .reveal-back {
+  border-color: var(--accent-line);
+  background: radial-gradient(circle at 50% 40%, #22303b, #10171d 75%);
+  transform: rotateY(180deg);
 }
 
-.result-role-art img {
+.reveal-front img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.result-role-flag {
+.reveal-fallback {
+  padding: 8px;
+  font-family: var(--font-serif);
+  font-size: 15px;
+}
+
+.reveal-group[data-won] .reveal-turn > .reveal-front {
+  border: 2px solid var(--accent);
+  box-shadow: 0 10px 26px -14px var(--accent);
+}
+
+.reveal-card[data-out] .reveal-front img {
+  filter: saturate(0.5) brightness(0.68);
+}
+
+/* The seat holds the card at its lower edge, with the picture if there is one. */
+.reveal-art > .seat {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  padding: 2px 5px;
-  border-radius: 999px;
-  line-height: 1.3;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  font-size: 12px;
+  bottom: -11px;
+  left: 50%;
+  box-shadow: 0 0 0 3px var(--surface);
+  transform: translateX(-50%);
 }
 
-.result-role-flag.you {
-  background: var(--accent);
-  color: var(--accent-ink);
+.reveal-name,
+.reveal-role,
+.reveal-note {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
-.result-role-flag.dead {
-  top: auto;
-  bottom: 4px;
-  border: 1px solid rgba(238, 127, 115, 0.46);
-  background: rgba(14, 18, 22, 0.88);
-  color: #ffb1a8;
-}
-
-.result-role-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.result-role-info strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.reveal-name {
+  color: var(--heading);
+  font-size: 15px;
   font-weight: 600;
-  color: var(--text);
+  line-height: 1.3;
+}
+
+.reveal-card[data-you] .reveal-name {
+  color: var(--accent);
+}
+
+.reveal-role {
+  color: var(--muted);
   font-size: 14px;
-  line-height: 1.25;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.result-role-info > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  font-size: 12px;
   line-height: 1.35;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
-.result-role-seat {
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+.reveal-role[data-team='wolf'] {
+  color: var(--team-wolf);
+}
+
+.reveal-role[data-team='vampire'] {
+  color: var(--team-vampire);
+}
+
+.reveal-role[data-team='solo'] {
+  color: var(--team-solo);
+}
+
+.reveal-role[data-team='village'] {
+  color: var(--team-village);
+}
+
+.reveal-note {
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.4;
 }
 
-.result-role-card.is-you {
-  border-color: var(--accent-line);
-  box-shadow: none;
+.reveal-note strong {
+  color: var(--accent);
+}
+
+/* The name of a role says as much as its card, so it waits for the card. */
+.reveal-role,
+.reveal-note {
+  animation: reveal-words 320ms var(--ease) calc(750ms + var(--i) * var(--step)) both;
+}
+
+.role-reveal-all[data-hold] :is(.reveal-turn, .reveal-role, .reveal-note) {
+  animation-play-state: paused;
 }
 
 @media (max-width: 640px) {
-  .result-role-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .reveal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-turn,
+  .reveal-role,
+  .reveal-note {
+    animation: none;
+  }
+}
+
+@keyframes reveal-turn {
+  from {
+    transform: rotateY(180deg);
+  }
+  45% {
+    transform: rotateY(90deg) scale(1.07);
+  }
+  to {
+    transform: rotateY(0);
+  }
+}
+
+@keyframes reveal-words {
+  from {
+    opacity: 0;
   }
 }
 

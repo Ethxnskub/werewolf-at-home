@@ -4,6 +4,7 @@ import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
 import { ChatButton, ChatPanel } from '../components/Chat';
+import { RoleReveal } from '../components/RoleReveal';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
@@ -15,7 +16,7 @@ import { toast, ToastViewport } from '../components/Toast';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
-import { nameFinder } from '../players';
+import { nameFinder, withPictures } from '../players';
 import { ConnectionNotice } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom } from '../room/useRoom';
 import { useSend } from '../room/useSend';
@@ -157,6 +158,12 @@ export function SpectatorRoom({
             {view.game && (
               <>
                 <Ending game={view.game} auth={auth} hold={Boolean(death.current)} lang={lang} />
+                <RoleReveal
+                  players={withPictures(view.game.allRoles, view.players)}
+                  winnerIds={view.game.winnerPlayerIds}
+                  lang={lang}
+                  hold={Boolean(death.current)}
+                />
                 <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}
@@ -165,15 +172,17 @@ export function SpectatorRoom({
             ) : (
               <ChatButton room={code} chat={view.chat} lang={lang} youId={youId} send={send} />
             )}
-            <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
-                {phase !== 'ENDED' && view.roleAccess !== 'approved' && (
+            {phase !== 'ENDED' && (
+              <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
+                {view.roleAccess !== 'approved' && (
                   <p className="small muted spectator-access" role="status">
                     {view.roleAccess === 'pending'
                       ? pick(lang, 'Roles appear once the moderator approves you.', 'บทบาทจะแสดงเมื่อผู้ดำเนินเกมอนุมัติคุณ')
                       : pick(lang, 'The moderator is keeping roles hidden from you.', 'ผู้ดำเนินเกมไม่เปิดเผยบทบาทให้คุณเห็น')}
                   </p>
                 )}
-            </VillageRoster>
+              </VillageRoster>
+            )}
           </>
         )}
       </main>
