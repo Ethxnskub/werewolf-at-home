@@ -101,6 +101,7 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'lobby.send': ['Send your message', 'ส่งข้อความ'],
   'ghost.send': ['Send your message', 'ส่งข้อความ'],
   'night.action': ['Submit your night choice', 'ส่งตัวเลือกกลางคืน'],
+  'player.rename': ['Change your name', 'เปลี่ยนชื่อ'],
   'player.ready': ['Mark your role as seen', 'ยืนยันว่าดูบทบาทแล้ว'],
   'nomination.make': ['Nominate a player', 'เสนอชื่อผู้เล่น'],
   'nomination.second': ['Second the nomination', 'รับรองการเสนอชื่อ'],

@@ -10,12 +10,14 @@ import type { Send } from '../room/useSend';
 import { Icon, type IconName } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
 import { storage } from '../storage';
+import { RenameDialog } from './RenameDialog';
 
 export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Language; auth: SocketAuth; send: Send }) {
   const players = useMemo(() => bySeat(view.players), [view.players]);
   const savedAvatar = view.players.find((p) => p.id === view.you.id)?.avatar;
   // What was just chosen, until the room has it.
   const [picture, setPicture] = useState<string | null>();
+  const [renaming, setRenaming] = useState(false);
   const round: Array<{ icon: IconName; title: string; body: string }> = [
     {
       icon: 'moon',
@@ -57,7 +59,21 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
               setPicture(next);
             }}
           >
-            <h2 className="pl-title">{pick(lang, `You're in, ${view.you.name}`, `คุณเข้าห้องแล้ว ${view.you.name}`)}</h2>
+            <div className="lobby-name">
+              <h2 className="pl-title">
+                {pick(lang, "You're in,", 'คุณเข้าห้องแล้ว')} <span>{view.you.name}</span>
+              </h2>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost btn-icon"
+                aria-haspopup="dialog"
+                aria-label={pick(lang, 'Change your name', 'เปลี่ยนชื่อ')}
+                title={pick(lang, 'Change your name', 'เปลี่ยนชื่อ')}
+                onClick={() => setRenaming(true)}
+              >
+                <Icon name="pen" size={18} />
+              </button>
+            </div>
             <p className="muted small">
               {pick(
                 lang,
@@ -91,6 +107,15 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
         </ul>
         <StatsButton auth={auth} lang={lang} className="btn btn-block" />
       </section>
+      {renaming && (
+        <RenameDialog
+          name={view.you.name}
+          others={players.filter((p) => p.id !== view.you.id).map((p) => p.name)}
+          lang={lang}
+          send={send}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
       <section className="pl-card">
         <h3 className="lobby-round-title">{pick(lang, 'How a round goes', 'หนึ่งรอบเป็นอย่างไร')}</h3>

@@ -33,6 +33,12 @@ async function giveCamera(page: Page, kind: 'works' | 'NotAllowedError' | 'NotRe
   }, kind);
 }
 
+/** One button asks where the picture comes from. */
+async function openSource(page: Page, source: string): Promise<void> {
+  await page.getByRole('button', { name: /^(Choose a|Change the) picture$/ }).click();
+  await page.getByRole('dialog', { name: 'Your picture' }).getByRole('button', { name: source }).click();
+}
+
 const tracksLive = (page: Page) =>
   page.evaluate(() => (window as unknown as { cameraTracks: MediaStreamTrack[] }).cameraTracks.filter((track) => track.readyState === 'live').length);
 
@@ -55,7 +61,7 @@ const sides = (page: Page) =>
 test('a player takes their picture with the camera, without leaving the page', async ({ page }) => {
   await giveCamera(page, 'works');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Take a photo' }).click();
+  await openSource(page, 'Take a photo');
   const shoot = page.getByRole('button', { name: 'Take the photo' });
   await expect(shoot).toBeEnabled();
   await shoot.click();
@@ -68,7 +74,7 @@ test('a player takes their picture with the camera, without leaving the page', a
 test('closing the camera turns it off', async ({ page }) => {
   await giveCamera(page, 'works');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Take a photo' }).click();
+  await openSource(page, 'Take a photo');
   await expect(page.getByRole('button', { name: 'Take the photo' })).toBeEnabled();
   expect(await tracksLive(page)).toBe(1);
   await page.getByRole('button', { name: 'Close' }).click();
@@ -82,7 +88,7 @@ for (const [reason, text] of [
   test(`the camera app takes over after ${reason}`, async ({ page }) => {
     await giveCamera(page, reason);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Take a photo' }).click();
+    await openSource(page, 'Take a photo');
     await expect(page.getByRole('alert')).toHaveText(text);
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Open the camera app' }).click();
@@ -94,7 +100,7 @@ test('a browser without a camera of its own opens the camera app at once', async
   await giveCamera(page, 'none');
   await page.goto('/');
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Take a photo' }).click();
+  await openSource(page, 'Take a photo');
   expect(await (await chooser).element().getAttribute('capture')).toBe('user');
 });
 
@@ -102,7 +108,7 @@ test('the gallery takes a full-size photo, and says so when a file cannot be ope
   await page.goto('/');
   const choose = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', { name: 'Choose a picture' }).click();
+    await openSource(page, 'Choose from the gallery');
     await (await chooser).setFiles(file);
   };
   await choose({ name: '20260101.heic', mimeType: 'image/heic', buffer: Buffer.from('not a picture') });
@@ -122,4 +128,15 @@ test('the gallery takes a full-size photo, and says so when a file cannot be ope
   await choose({ name: '20260102.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(photo, 'base64') });
   await expect(page.getByRole('alert')).toBeHidden();
   expect(await sides(page)).toEqual({ size: [192, 192], left: 'red', right: 'blue' });
+});
+
+test('the same button takes the picture away again', async ({ page }) => {
+  await giveCamera(page, 'works');
+  await page.goto('/');
+  await openSource(page, 'Take a photo');
+  await page.getByRole('button', { name: 'Take the photo' }).click();
+  await expect(page.locator('.avatar-face img')).toBeVisible();
+  await openSource(page, 'Remove the picture');
+  await expect(page.locator('.avatar-face img')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Choose a picture' })).toBeVisible();
 });

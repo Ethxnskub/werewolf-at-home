@@ -1,5 +1,6 @@
 import { parseTimers } from '../../shared/timers.js';
 import { overrideKickPlayer } from '../game/engine.js';
+import { readName } from '../names.js';
 import { broadcastRoom, closeRoom, roomChannel, socketsInRoom } from '../realtime.js';
 import {
   approveReconnectRequest,
@@ -8,6 +9,8 @@ import {
   getReconnectRequest,
   loadGameForRoom,
   removePlayer,
+  renamePlayer,
+  renameSender,
   reorderPlayers,
   setSpectatorAccess,
   updateRoomSettings,
@@ -15,7 +18,15 @@ import {
 } from '../store.js';
 import { asString, asStringArray, commitState, reject, type HandlerContext } from './context.js';
 
-export function registerLobbyHandlers({ io, socket, moderator }: HandlerContext): void {
+export function registerLobbyHandlers({ io, socket, moderator, player }: HandlerContext): void {
+  player('player.rename', async ({ room, playerId, data }) => {
+    const name = readName(data.name) || reject('Write a name first.');
+    if (room.status !== 'LOBBY') reject('Names can only be changed in the lobby.');
+    if (!(await renamePlayer(room.id, playerId, name))) reject('Someone here already has that name.');
+    await renameSender(room.id, playerId, name);
+    await broadcastRoom(io, room.id);
+  });
+
   moderator('settings.update', async ({ room, data }) => {
     const patch: RoomSettingsPatch = { timers: parseTimers(data.timers) };
     const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined;

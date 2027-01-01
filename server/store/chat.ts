@@ -74,6 +74,11 @@ export async function listChatMessages(chatId: string): Promise<ChatMessageView[
   return readChatRows(await all<ChatRow>(sql, ...args));
 }
 
+/** Someone's earlier messages get their new name, so that everyone knows who wrote them. */
+export async function renameSender(chatId: string, senderId: string, name: string): Promise<void> {
+  await run('UPDATE ghost_messages SET name = ? WHERE game_id = ? AND sender_id = ?', name, chatId, senderId);
+}
+
 /** What the eliminated players of earlier games wrote. The lobby chat stays. */
 export function clearGhostMessages(roomId: string): Statement {
   return { sql: 'DELETE FROM ghost_messages WHERE room_id = ? AND game_id <> ?', args: [roomId, roomId] };

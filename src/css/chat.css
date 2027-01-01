@@ -48,6 +48,20 @@
   gap: var(--sp-2);
 }
 
+/* Microphone, sound and the way out share one row on every phone. */
+@media (max-width: 480px) {
+  .voice-actions {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+
+  .voice-actions > .btn {
+    flex: 1 1 auto;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}
+
 .voice-people {
   display: flex;
   flex-wrap: wrap;

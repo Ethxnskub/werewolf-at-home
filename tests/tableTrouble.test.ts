@@ -142,6 +142,26 @@ describe('two taps at the same moment', () => {
   });
 });
 
+describe('changing a name', () => {
+  it('works in the lobby, with the same rules as joining', async () => {
+    const { seats, act, look, deal } = await table(5);
+    const rename = (name: unknown, seat = 0) => act(seats[seat]!.headers, 'player.rename', { name });
+    expect(await rename('  Moon\u200b  Child ')).toMatchObject({ ok: true });
+    expect((await look()).players[0]!.name).toBe('Moon Child');
+    expect(await rename('moon child')).toMatchObject({ ok: true });
+    for (const name of ['', ' \u200b ', 7, undefined]) expect(await rename(name)).toEqual({ ok: false, error: 'Write a name first.' });
+    expect(await rename('p2')).toEqual({ ok: false, error: 'Someone here already has that name.' });
+    expect((await act(host, 'player.rename', { name: 'Host' })).ok).toBe(false);
+    // Of two people who want the same name at the same moment, one gets it.
+    const both = await Promise.all([rename('Star', 1), rename('star', 2)]);
+    expect(both.filter(({ ok }) => ok)).toHaveLength(1);
+
+    await deal();
+    expect(await rename('Too Late')).toEqual({ ok: false, error: 'Names can only be changed in the lobby.' });
+    expect((await look()).players[0]!.name).toBe('moon child');
+  });
+});
+
 describe('changing phones', () => {
   it('finds the names of those who are not there, to ask for their seat with', async () => {
     const { code, seats, see, deal } = await table(6);

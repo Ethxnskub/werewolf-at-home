@@ -101,8 +101,15 @@ export function VoiceDock({
                 <Icon name={voice.soundOn ? 'sound' : 'sound-off'} size={16} />
                 {voice.soundOn ? pick(lang, 'Sound on', 'เสียงเปิด') : pick(lang, 'Sound off', 'เสียงปิด')}
               </button>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={voice.leave}>
-                {pick(lang, 'Leave voice', 'ออกจากแชทเสียง')}
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                aria-label={pick(lang, 'Leave voice chat', 'ออกจากแชทเสียง')}
+                title={pick(lang, 'Leave voice chat', 'ออกจากแชทเสียง')}
+                onClick={voice.leave}
+              >
+                <Icon name="leave" size={16} />
+                {pick(lang, 'Leave', 'ออก')}
               </button>
             </>
           ) : (

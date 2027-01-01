@@ -172,6 +172,24 @@ export async function createPlayer(
   return { player, token };
 }
 
+/** Gives a seat another name. False once the game has started, or when someone in the room has that name. */
+export async function renamePlayer(roomId: string, playerId: string, name: string): Promise<boolean> {
+  const renamed = await run(
+    `UPDATE players SET name = ? WHERE id = ? AND room_id = ?
+       AND NOT EXISTS (SELECT 1 FROM players WHERE room_id = ? AND id <> ? AND (name = ? OR lower(trim(name)) = ?))
+       AND NOT EXISTS (SELECT 1 FROM rooms WHERE id = ? AND status <> 'LOBBY')`,
+    name,
+    playerId,
+    roomId,
+    roomId,
+    playerId,
+    name,
+    name.toLowerCase(),
+    roomId,
+  );
+  return renamed > 0;
+}
+
 export async function createSpectator(
   roomId: string,
   name: string,

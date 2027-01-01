@@ -42,8 +42,8 @@ export function VoicePanel({
       </section>
     );
   }
-  const muted = new Map(view.players.map((player) => [player.id, player.voiceMuted]));
-  const players = voice.people.filter((person) => muted.has(person.id));
+  // Names come from the room: someone may have changed theirs since they joined voice chat.
+  const players = view.players.filter((player) => voice.people.some((person) => person.id === player.id));
   return (
     <VoiceDock
       voice={voice}
@@ -59,7 +59,7 @@ export function VoicePanel({
       {players.length > 0 && (
         <ul className="voice-people">
           {players.map((person) => {
-            const isMuted = Boolean(muted.get(person.id));
+            const isMuted = Boolean(person.voiceMuted);
             return (
               <li key={person.id} className="voice-person">
                 <TalkRing id={person.id} />

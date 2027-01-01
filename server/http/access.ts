@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { ROOM_CODE_LENGTH } from '../../shared/constants.js';
 import { verifyModeratorSession, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
+import { readName } from '../names.js';
 import type { SocketAuth } from '../realtime.js';
 import { getRoomByCode, loadRoomSnapshot, type RoomRecord, type RoomSnapshot } from '../store.js';
 import { fail, route } from './errors.js';
@@ -17,16 +18,6 @@ export async function findRoom(req: Request): Promise<RoomRecord> {
 /** What was sent along. Nothing in it can be trusted to have the right type. */
 export function readBody(req: Request): Record<string, unknown> {
   return (req.body ?? {}) as Record<string, unknown>;
-}
-
-const MAX_NAME = 24;
-/** Characters nobody can see, which would leave a seat without a name or turn the text around it. */
-const INVISIBLE = /[\p{Cc}\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/gu;
-
-function readName(value: unknown): string {
-  if (typeof value !== 'string') return '';
-  const clean = value.replace(INVISIBLE, ' ').replace(/\s+/g, ' ').trim();
-  return Array.from(clean).slice(0, MAX_NAME).join('').trim();
 }
 
 /** The name and language someone joins, watches or returns with. */

@@ -97,3 +97,25 @@ test('players see which roles are in the game before their own card', async ({ b
   await expect(late.getByRole('button', { name: 'Tap to reveal your role' })).toBeVisible();
   await late.context().close();
 });
+
+test('a player changes their name in the lobby', async ({ browser, request }) => {
+  const { as, openHost, openSeat } = await table(request, names);
+  await as(0, 'lobby.send', { text: 'Who am I?' });
+  const host = await openHost(browser);
+  const ada = await openSeat(browser, 0);
+  const pen = ada.getByRole('button', { name: 'Change your name' });
+  const rename = async (name: string) => {
+    await ada.getByRole('textbox', { name: 'Your name' }).fill(name);
+    await ada.getByRole('button', { name: 'Save' }).click();
+  };
+  await pen.click();
+  await rename('BEN ');
+  await expect(ada.getByRole('alert')).toHaveText('Someone here already has that name.');
+  await rename('Ada the Great');
+  await expect(ada.getByRole('heading', { name: "You're in, Ada the Great" })).toBeVisible();
+  await expect(ada.getByRole('dialog')).toHaveCount(0);
+  await expect(host.locator('.nw-roster-name').first()).toHaveText('Ada the Great');
+  await expect(host.locator('.chat-message', { hasText: 'Who am I?' })).toContainText('Ada the Great');
+  await ada.context().close();
+  await host.context().close();
+});
