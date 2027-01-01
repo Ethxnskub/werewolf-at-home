@@ -26,6 +26,12 @@ export function winnerLabel(winner: string | null | undefined, lang: Language): 
       return pick(lang, 'The Tanner wins', 'ยาจกชนะ');
     case 'lovers':
       return pick(lang, 'The lovers win', 'คู่รักชนะ');
+    case 'cult':
+      return pick(lang, 'The cult wins', 'ลัทธิชนะ');
+    case 'lone_wolf':
+      return pick(lang, 'The Lone Wolf wins', 'มนุษย์หมาป่าเดียวดายชนะ');
+    case 'hoodlum':
+      return pick(lang, 'The Hoodlum wins', 'อันธพาลชนะ');
     case 'solo':
       return pick(lang, 'A solo role wins', 'ฝ่ายเดี่ยวชนะ');
     case 'draw':

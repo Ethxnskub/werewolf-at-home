@@ -10,7 +10,7 @@ export interface Win {
   reasonTh: string;
 }
 
-/** Dying is how a Tanner wins, whoever wins in the end. */
+/** Any death counts for a Tanner. Unless the village voted for it, the others play on. */
 function noteTanner(state: GameState): void {
   const died = state.players.some((player) => !player.alive && (player.originalRole === 'tanner' || player.role === 'tanner'));
   if (!died || state.extraWinners.includes('tanner')) return;
@@ -28,6 +28,16 @@ export function allWinners(state: GameState, winner: string): string[] {
   const along = state.extraWinners.filter((entry) => entry !== 'hoodlum');
   if (state.players.some((player) => hoodlumWins(state, player))) along.push('hoodlum');
   return [...new Set([...along, winner])].filter((entry) => entry !== 'draw');
+}
+
+/** A village that votes out the Tanner has lost right there, whoever else is left. */
+export function tannerWin(state: GameState): Win {
+  return {
+    winner: 'tanner',
+    winners: allWinners(state, 'tanner'),
+    reasonEn: 'The village voted out the Tanner.',
+    reasonTh: 'หมู่บ้านโหวตยาจกออก',
+  };
 }
 
 /** Returns who has won, or null while the game goes on. */

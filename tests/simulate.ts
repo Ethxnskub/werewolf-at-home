@@ -110,6 +110,8 @@ function flawsIn(state: GameState, meddled: boolean): string[] {
     check(hunter, 'a shot by someone who left');
     check(!hunter?.alive, 'a shot by a Hunter who is alive');
   }
+  const votedOut = playerById(state, state.lastVoteOut?.playerId);
+  if (votedOut?.role === 'tanner' && !meddled) check(state.winner === 'tanner', 'the game goes on although the Tanner was voted out');
   if (phase === 'ENDED') {
     check(state.winner, 'ended without a winner');
     const winners = winningPlayerIds(state);

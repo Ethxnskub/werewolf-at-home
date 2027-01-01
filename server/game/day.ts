@@ -4,7 +4,8 @@ import type { DayState, GamePlayer, GameState, VoteResult } from './types.js';
 import { announceDayDeath, applyDeaths, type DeathOutcome } from './deaths.js';
 import { addLog, canSpeakToday, canVoteToday, isBanished, playerById, voteWeight } from './helpers.js';
 import { DONE, refuse, type Outcome } from './outcome.js';
-import { beginNight, checkWinAndEnd } from './phases.js';
+import { beginNight, checkWinAndEnd, endGame } from './phases.js';
+import { tannerWin } from './win.js';
 
 const WAIT_FOR_SHOT = 'Wait for the Hunter’s shot first.';
 
@@ -252,7 +253,8 @@ export function resolveVote(
   const outcome = applyDeaths(state, [nominee.id], { source: 'vote', byDay: true });
   recordVoteOut(state, nominee.id, outcome.deaths, result);
   addLog(state, 'vote.eliminated', { playerId: nominee.id, deaths: outcome.deaths });
-  afterElimination(state);
+  if (nominee.role === 'tanner') endGame(state, tannerWin(state));
+  else afterElimination(state);
   return { ok: true, result };
 }
 
