@@ -1,25 +1,20 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import type { Language } from '../api';
 import { Modal } from '../components/Modal';
 import { pick } from '../i18n';
 import type { Send } from '../room/useSend';
 
-/** Another name for the same seat, until the game starts. */
-export function RenameDialog({
-  name,
-  others,
-  lang,
-  send,
-  onClose
-}: {
+interface RenameProps {
   name: string;
   /** The names that are taken. */
   others: string[];
   lang: Language;
   send: Send;
   onClose: () => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
+}
+
+/** Starts over each time the window opens. */
+function RenameForm({ inputRef, name, others, lang, send, onClose }: RenameProps & { inputRef: RefObject<HTMLInputElement> }) {
   const [draft, setDraft] = useState(name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,40 +34,49 @@ export function RenameDialog({
   };
 
   return (
+    <form className="rename-form" onSubmit={(event) => void save(event)} noValidate>
+      <input
+        ref={inputRef}
+        className="input"
+        value={draft}
+        maxLength={24}
+        autoComplete="nickname"
+        enterKeyHint="done"
+        aria-label={pick(lang, 'Your name', 'ชื่อของคุณ')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? 'rename-error' : undefined}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setError('');
+        }}
+      />
+      {error && (
+        <p className="field-error" id="rename-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
+        {busy ? pick(lang, 'Saving…', 'กำลังบันทึก…') : pick(lang, 'Save', 'บันทึก')}
+      </button>
+    </form>
+  );
+}
+
+/** Another name for the same seat, until the game starts. */
+export function RenameDialog({ open, ...form }: RenameProps & { open: boolean }) {
+  const { lang, onClose } = form;
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
     <Modal
-      open
+      open={open}
       onClose={onClose}
       title={pick(lang, 'Change your name', 'เปลี่ยนชื่อ')}
       closeLabel={pick(lang, 'Close', 'ปิด')}
       initialFocusRef={inputRef}
       maxWidth={380}
     >
-      <form className="rename-form" onSubmit={(event) => void save(event)} noValidate>
-        <input
-          ref={inputRef}
-          className="input"
-          value={draft}
-          maxLength={24}
-          autoComplete="nickname"
-          enterKeyHint="done"
-          aria-label={pick(lang, 'Your name', 'ชื่อของคุณ')}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? 'rename-error' : undefined}
-          onFocus={(event) => event.target.select()}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setError('');
-          }}
-        />
-        {error && (
-          <p className="field-error" id="rename-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
-          {busy ? pick(lang, 'Saving…', 'กำลังบันทึก…') : pick(lang, 'Save', 'บันทึก')}
-        </button>
-      </form>
+      <RenameForm {...form} inputRef={inputRef} />
     </Modal>
   );
 }

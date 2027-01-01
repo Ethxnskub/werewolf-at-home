@@ -204,7 +204,7 @@ convert public/cards/role-NAME.jpg -resize 168x228! -quality 78 public/cards/sma
 
 ## Design
 
-The interface follows the **Nightwatch Console** direction: a calm, high-contrast game-master control room in warm ink and lantern gold. Four 21st.dev components are adapted inside those tokens: Dusk CRT Auth (the join gate's painted backdrop, staged join card and numbered steps), Poll Results (animated Live/Die vote bars with a leading tick), Moderato FlipCountdown (the host's split-flap day timer) and GooseUI Confetti (the dependency-free winner burst).
+The interface follows the **Nightwatch Console** direction: a calm, high-contrast game-master control room in warm ink and lantern gold. Four 21st.dev components are adapted inside those tokens: Dusk CRT Auth (the join gate's painted backdrop, staged join card and numbered steps), Poll Results (animated Live/Die vote bars with a leading tick), Moderato FlipCountdown (the host's split-flap day timer) and GooseUI Confetti (the dependency-free winner burst). On phones every window is a bottom sheet that a finger can pull away, after Adaptive Sheet by @adit-firdaus.
 
 | Token | Value | Use |
 | --- | --- | --- |

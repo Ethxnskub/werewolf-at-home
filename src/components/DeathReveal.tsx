@@ -191,6 +191,7 @@ export function DeathReveal({
       closeOnBackdrop={false}
       initialFocusRef={continueRef}
       className="role-sheet"
+      centered
       maxWidth={420}
       maxHeight="calc(100dvh - 32px)"
     >

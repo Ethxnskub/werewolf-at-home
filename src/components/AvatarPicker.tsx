@@ -99,47 +99,44 @@ export function AvatarPicker({
           </p>
         )}
       </div>
-      {choosing && (
-        <Modal
-          open
-          onClose={() => setChoosing(false)}
-          title={pick(lang, 'Your picture', 'รูปของคุณ')}
-          closeLabel={pick(lang, 'Close', 'ปิด')}
-          initialFocusRef={firstRef}
-          maxWidth={380}
-        >
-          <div className="picture-sources">
-            <button ref={firstRef} type="button" className="btn btn-lg" onClick={choose(() => galleryRef.current?.click())}>
-              <Icon name="image" size={22} />
-              {pick(lang, 'Choose from the gallery', 'เลือกจากคลังรูป')}
+      <Modal
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        title={pick(lang, 'Your picture', 'รูปของคุณ')}
+        closeLabel={pick(lang, 'Close', 'ปิด')}
+        initialFocusRef={firstRef}
+        maxWidth={380}
+      >
+        <div className="picture-sources">
+          <button ref={firstRef} type="button" className="btn btn-lg" onClick={choose(() => galleryRef.current?.click())}>
+            <Icon name="image" size={22} />
+            {pick(lang, 'Choose from the gallery', 'เลือกจากคลังรูป')}
+          </button>
+          <button type="button" className="btn btn-lg" onClick={choose(openCamera)}>
+            <Icon name="camera" size={22} />
+            {pick(lang, 'Take a photo', 'ถ่ายรูป')}
+          </button>
+          {picture && (
+            <button type="button" className="btn btn-lg btn-ghost" onClick={choose(remove)}>
+              <Icon name="trash" size={22} />
+              {pick(lang, 'Remove the picture', 'ลบรูป')}
             </button>
-            <button type="button" className="btn btn-lg" onClick={choose(openCamera)}>
-              <Icon name="camera" size={22} />
-              {pick(lang, 'Take a photo', 'ถ่ายรูป')}
-            </button>
-            {picture && (
-              <button type="button" className="btn btn-lg btn-ghost" onClick={choose(remove)}>
-                <Icon name="trash" size={22} />
-                {pick(lang, 'Remove the picture', 'ลบรูป')}
-              </button>
-            )}
-          </div>
-        </Modal>
-      )}
-      {camera && (
-        <CameraDialog
-          lang={lang}
-          onClose={() => setCamera(false)}
-          onPhoto={(photo) => {
-            setCamera(false);
-            save(() => Promise.resolve(photo));
-          }}
-          onUseApp={() => {
-            setCamera(false);
-            appRef.current?.click();
-          }}
-        />
-      )}
+          )}
+        </div>
+      </Modal>
+      <CameraDialog
+        open={camera}
+        lang={lang}
+        onClose={() => setCamera(false)}
+        onPhoto={(photo) => {
+          setCamera(false);
+          save(() => Promise.resolve(photo));
+        }}
+        onUseApp={() => {
+          setCamera(false);
+          appRef.current?.click();
+        }}
+      />
     </div>
   );
 }

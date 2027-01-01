@@ -107,15 +107,14 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
         </ul>
         <StatsButton auth={auth} lang={lang} className="btn btn-block" />
       </section>
-      {renaming && (
-        <RenameDialog
-          name={view.you.name}
-          others={players.filter((p) => p.id !== view.you.id).map((p) => p.name)}
-          lang={lang}
-          send={send}
-          onClose={() => setRenaming(false)}
-        />
-      )}
+      <RenameDialog
+        open={renaming}
+        name={view.you.name}
+        others={players.filter((p) => p.id !== view.you.id).map((p) => p.name)}
+        lang={lang}
+        send={send}
+        onClose={() => setRenaming(false)}
+      />
       <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
       <section className="pl-card">
         <h3 className="lobby-round-title">{pick(lang, 'How a round goes', 'หนึ่งรอบเป็นอย่างไร')}</h3>
