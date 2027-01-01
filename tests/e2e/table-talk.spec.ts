@@ -217,3 +217,28 @@ test('the end of a game tells every screen who had which role', async ({ browser
   await expect(seer.getByRole('region', { name: 'Who was who' }).getByRole('listitem').filter({ hasText: 'Dex' })).toContainText('You · Out');
   for (const page of [host, seer]) await page.context().close();
 });
+
+test('the story tells a finished game one night and one day at a time', async ({ browser, request }) => {
+  const { as, seats, playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager']);
+  await as(1, 'nomination.make', { nomineeId: seats[0]!.playerId });
+  await as(2, 'nomination.second');
+  for (const seat of [0, 1, 2, 3, 4, 5]) await as(seat, 'vote.cast', { choice: seat === 0 ? 'live' : 'die' });
+  const [host, player] = [await openHost(browser), await openSeat(browser, 3)];
+  for (const page of [host, player]) {
+    const story = page.getByRole('region', { name: 'Story of the game' });
+    await expect(story.getByRole('group', { name: 'Night 1' })).toContainText('Nobody died that night', { timeout: 10_000 });
+    await expect(story.getByRole('button', { name: 'Back' })).toBeDisabled();
+  }
+  const reveal = player.getByRole('dialog').getByRole('button', { name: 'Continue' });
+  if (await reveal.count()) await reveal.click();
+  const story = player.getByRole('region', { name: 'Story of the game' });
+  await story.getByRole('button', { name: 'Day 1' }).last().click();
+  const day = story.getByRole('group', { name: 'Day 1' });
+  await expect(day).toContainText(`The village votes on ${names[0]}`);
+  await expect(day).toContainText('voted out');
+  await expect(day).toContainText('The village wins');
+  await story.getByRole('button', { name: 'From the start' }).click();
+  await expect(story.getByRole('group', { name: 'Night 1' })).toBeVisible();
+  for (const page of [host, player]) await page.context().close();
+});

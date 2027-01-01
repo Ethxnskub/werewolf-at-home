@@ -4,6 +4,7 @@ import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
 import { ChatButton, ChatPanel } from '../components/Chat';
+import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
@@ -164,6 +165,7 @@ export function SpectatorRoom({
                   lang={lang}
                   hold={Boolean(death.current)}
                 />
+                {view.game.log && <GameStory log={view.game.log} cast={view.game.allRoles} lang={lang} />}
                 <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}

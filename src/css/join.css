@@ -363,6 +363,47 @@
   grid-column: 1 / -1;
 }
 
+/* ---------- Keep the game on the phone ---------- */
+
+.pl-card.install-hint {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.install-hint > img {
+  border-radius: 13px;
+}
+
+.install-hint > p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 34px;
+}
+
+.install-hint > .btn-block {
+  grid-column: 1 / -1;
+}
+
+.install-hint > .install-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.role-guide-steps .install-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.install-step .icon {
+  color: var(--accent);
+}
+
 /* A name can be long, and has to be recognised to be tapped. */
 .name-picks {
   display: flex;

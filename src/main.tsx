@@ -12,9 +12,11 @@ import '@fontsource/ibm-plex-sans-thai-looped/thai-500.css';
 import '@fontsource/ibm-plex-sans-thai-looped/thai-600.css';
 import '@fontsource/trirong/thai-600.css';
 import './css/index.css';
+import { listenForInstall } from './install';
 import { storage } from './storage';
 
 document.documentElement.lang = storage.getLang();
+listenForInstall();
 
 // After an update is published, a page opened before it asks for files that are gone. Opening it again gets the new ones.
 window.addEventListener('vite:preloadError', (event) => {

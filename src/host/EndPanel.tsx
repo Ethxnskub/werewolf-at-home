@@ -6,6 +6,7 @@ import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
 import { ChatPanel } from '../components/Chat';
+import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
 import { StatsButton } from '../components/StatsDialog';
 import { bySeat, nameFinder } from '../players';
@@ -28,6 +29,7 @@ export function EndPanel({
 }) {
   const players = bySeat(view.players);
   const nameOf = nameFinder(view.players);
+  const cast = players.map(({ id, name, role, dealtKey }) => ({ id, name, roleKey: role ?? '', dealtKey: dealtKey ?? role ?? '' }));
   const roleTotal = Object.values(view.roleCounts).reduce((sum, n) => sum + n, 0);
   const needsSetup = view.spectators.length > 0 || roleTotal !== players.length;
   return (
@@ -59,6 +61,7 @@ export function EndPanel({
         lang={lang}
         className="panel"
       />
+      <GameStory log={view.log} cast={cast} lang={lang} className="panel" />
       <div className="col">
         <Awards
           awards={view.awards}

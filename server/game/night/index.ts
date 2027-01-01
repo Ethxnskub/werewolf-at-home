@@ -73,10 +73,11 @@ function attackersOf(night: NightState, attack: { targetId: string; source: stri
     .map((action) => action.actorId);
 }
 
-function causeOfDeath(state: GameState, night: NightState, result: NightResult, id: string): DeathCause {
+/** Null for someone whom another death drags along: `applyDeaths` knows why. */
+function causeOfDeath(state: GameState, night: NightState, result: NightResult, id: string): DeathCause | null {
   const attack = result.attacks.find((entry) => entry.targetId === id && !entry.blockedBy);
   if (attack) return { cause: attack.source, byIds: attackersOf(night, attack) };
-  return { cause: state.round === 1 && playerById(state, id)?.role === 'ghost' ? 'ghost' : 'night', byIds: [] };
+  return state.round === 1 && playerById(state, id)?.role === 'ghost' ? { cause: 'ghost', byIds: [] } : null;
 }
 
 /** Makes the reviewed night final and opens the day. */
@@ -102,7 +103,12 @@ export function confirmNight(state: GameState): Outcome {
 
   const outcome = applyDeaths(state, result.deaths, {
     source: 'night',
-    causes: new Map(result.deaths.map((id) => [id, causeOfDeath(state, night, result, id)])),
+    causes: new Map(
+      result.deaths.flatMap((id) => {
+        const cause = causeOfDeath(state, night, result, id);
+        return cause ? [[id, cause] as const] : [];
+      }),
+    ),
   });
   result.deaths = outcome.deaths;
   result.changes.push(...outcome.changes);

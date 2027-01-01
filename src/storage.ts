@@ -6,6 +6,7 @@ const RELOAD_KEY = 'moonlit.reloaded';
 const PICTURE_KEY = 'moonlit.picture';
 const NAMES_KEY = 'moonlit.names';
 const KEPT_NAMES = 4;
+const INSTALL_KEY = 'moonlit.install';
 const HOST_PREFIX = 'moonlit.host.';
 const PLAYER_PREFIX = 'moonlit.player.';
 const SPECTATOR_PREFIX = 'moonlit.spectator.';
@@ -98,6 +99,13 @@ export const storage = {
     safeSet(NAMES_KEY, JSON.stringify([name, ...others].slice(0, KEPT_NAMES)));
     const seat = code && storage.getPlayerSession(code);
     if (seat && seat.name !== name) storage.savePlayerSession(code, { ...seat, name });
+  },
+  /** Whether someone has waved away the offer to add the game to the home screen. */
+  isInstallHintClosed(): boolean {
+    return safeGet(INSTALL_KEY) === 'closed';
+  },
+  closeInstallHint(): void {
+    safeSet(INSTALL_KEY, 'closed');
   },
   getSound(): boolean {
     return safeGet(SOUND_KEY) !== 'off';

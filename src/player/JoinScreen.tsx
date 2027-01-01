@@ -21,6 +21,7 @@ import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { CodeInput } from '../components/CodeInput';
 import { ModeratorAccessCard } from '../components/ModeratorAccess';
+import { InstallHint } from './InstallHint';
 
 /** Someone who lost their session and asked the moderator for their seat. */
 interface SeatRequest {
@@ -390,6 +391,7 @@ export function JoinScreen({
               </div>
             </section>
           )}
+          <InstallHint lang={lang} />
         </div>
       </main>
     </div>
