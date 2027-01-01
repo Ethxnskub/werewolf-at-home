@@ -79,7 +79,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const { phase } = view;
   return (
     <main className="host-main" {...whileChanging(changing)}>
-      <PhaseCurtain phase={phase} lang={lang} late={late} />
+      <PhaseCurtain phase={phase} lang={lang} changing={changing} late={late} />
       {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <RoomBar
         view={view}

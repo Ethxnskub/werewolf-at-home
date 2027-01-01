@@ -24,16 +24,29 @@ function ChatMessages({ messages, lang, youId, shown }: ChatProps & { messages: 
   }, [lastId, shown]);
 
   if (messages.length === 0) {
-    return <p className="chat-empty muted">{pick(lang, 'No messages yet. Say hello.', 'ยังไม่มีข้อความ ทักทายกันได้เลย')}</p>;
+    return (
+      <div className="empty chat-empty">
+        <Icon name="chat" size={20} />
+        <p>{pick(lang, 'No messages yet. Say hello.', 'ยังไม่มีข้อความ ทักทายกันได้เลย')}</p>
+      </div>
+    );
   }
   return (
     <ul className="chat-messages" ref={listRef} tabIndex={0} aria-label={pick(lang, 'Messages', 'ข้อความ')} aria-live="polite">
-      {messages.map(({ id, senderId, name, text }) => {
+      {messages.map(({ id, senderId, name, text }, index) => {
         const mine = senderId === youId;
         const host = senderId === MODERATOR_ID;
+        // Several in a row read as one turn. Screen readers still hear the name each time.
+        const follows = messages[index - 1]?.senderId === senderId;
         return (
-          <li key={id} className="chat-message" data-mine={mine || undefined} data-host={host || undefined}>
-            <span className="small muted">
+          <li
+            key={id}
+            className="chat-message"
+            data-mine={mine || undefined}
+            data-host={host || undefined}
+            data-follows={follows || undefined}
+          >
+            <span className={follows ? 'sr-only' : 'chat-name small muted'}>
               {mine ? pick(lang, 'You', 'คุณ') : host ? pick(lang, 'Moderator', 'ผู้ดำเนินเกม') : name}
             </span>
             <span className="chat-text">{text}</span>
@@ -86,13 +99,12 @@ export function LobbyChat({
   const heading = pick(lang, 'Lobby chat', 'แชทห้องรอ');
   return (
     <section className={`${className} chat-box`} aria-label={heading}>
-      <div className="panel-head">
+      <div className="chat-head">
         <h2>{heading}</h2>
-        <Icon name="chat" size={18} />
+        <p className="small muted">
+          {pick(lang, 'Everyone in the room can read this. It closes during a game.', 'ทุกคนในห้องอ่านได้ และจะปิดระหว่างเล่นเกม')}
+        </p>
       </div>
-      <p className="small muted">
-        {pick(lang, 'Everyone in the room can read this. It closes during a game.', 'ทุกคนในห้องอ่านได้ และจะปิดระหว่างเล่นเกม')}
-      </p>
       <ChatMessages {...rest} messages={chat.messages} />
       {send && <ChatForm event="lobby.send" placeholder={pick(lang, 'Message everyone', 'พิมพ์ถึงทุกคน')} lang={lang} send={send} />}
     </section>
@@ -115,14 +127,11 @@ export function GhostChat({ chat, ...rest }: ChatProps & { chat: GhostChatView |
   const heading = pick(lang, 'Ghost chat', 'แชทวิญญาณ');
   return (
     <section className={`${access === 'read' ? 'panel' : 'pl-card'} chat-box ghost-chat`} aria-label={heading}>
-      <div className="panel-head">
+      <div className="chat-head">
         <h2>{heading}</h2>
-        <Icon name="chat" size={18} />
-      </div>
-      {closed ? (
-        <p className="muted">{closedText(access, lang)}</p>
-      ) : (
-        <>
+        {closed ? (
+          <p className="muted">{closedText(access, lang)}</p>
+        ) : (
           <p className="small muted">
             {access === 'read'
               ? pick(lang, 'Eliminated players talk here. Living players cannot see it.', 'ผู้เล่นที่ออกจากเกมแล้วคุยกันที่นี่ ผู้เล่นที่ยังมีชีวิตมองไม่เห็น')
@@ -132,6 +141,10 @@ export function GhostChat({ chat, ...rest }: ChatProps & { chat: GhostChatView |
                   'เฉพาะผู้เล่นที่ออกจากเกมแล้วและผู้ดำเนินเกมเท่านั้นที่อ่านได้'
                 )}
           </p>
+        )}
+      </div>
+      {!closed && (
+        <>
           <ChatMessages {...rest} messages={messages} />
           {send && access === 'open' && (
             <ChatForm event="ghost.send" placeholder={pick(lang, 'Message the other ghosts', 'พิมพ์ถึงวิญญาณคนอื่น')} lang={lang} send={send} />

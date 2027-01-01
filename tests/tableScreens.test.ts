@@ -168,6 +168,15 @@ describe('status pages', () => {
 });
 
 describe('vote bars', () => {
+  it('add up to a whole once everyone has voted', () => {
+    const show = (live: number, die: number, total: number) =>
+      [...renderToStaticMarkup(createElement(VoteBars, { live, die, total, lang: 'en' })).matchAll(/(\d+)%<\/span>/g)].map(([, pct]) => Number(pct));
+    expect(show(1, 7, 8)).toEqual([13, 87]);
+    expect(show(3, 5, 8)).toEqual([38, 62]);
+    expect(show(0, 0, 8)).toEqual([0, 0]);
+    expect(show(1, 1, 8)).toEqual([13, 13]);
+  });
+
   it('leaves the counts to the bars and only adds the turnout', () => {
     const props = { live: 1, die: 5, total: 9, voted: { count: 6, of: 9 } };
     const html = renderToStaticMarkup(createElement(VoteBars, { ...props, lang: 'en' }));

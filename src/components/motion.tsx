@@ -32,7 +32,20 @@ export function prefersReducedMotion() {
  * the sound of the scene or not at all: not behind an announcement (`covered`), and
  * not for someone who picks up their phone in the middle of it (`late`).
  */
-export function PhaseCurtain({ phase, lang, covered = false, late = false }: { phase: string; lang: Language; covered?: boolean; late?: boolean }) {
+export function PhaseCurtain({
+  phase,
+  lang,
+  changing = false,
+  covered = false,
+  late = false
+}: {
+  phase: string;
+  lang: Language;
+  /** Something is about to happen on every screen. */
+  changing?: boolean;
+  covered?: boolean;
+  late?: boolean;
+}) {
   const previous = useRef<string | null>(null);
   const [shown, setShown] = useState<{ kind: CurtainKind; key: number } | null>(null);
   const skip = useLatest(covered || late);
@@ -54,6 +67,13 @@ export function PhaseCurtain({ phase, lang, covered = false, late = false }: { p
     return () => window.clearTimeout(timer);
   }, [shown]);
 
+  if (changing) {
+    return (
+      <div className="scene-soon" aria-hidden="true">
+        <MoonMark size={44} />
+      </div>
+    );
+  }
   if (!shown) return null;
   const label =
     shown.kind === 'night'

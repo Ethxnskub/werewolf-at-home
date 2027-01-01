@@ -443,17 +443,36 @@
   gap: var(--sp-4);
 }
 
+/* Three in a row on a phone, more where there is room, and a last row that stays in the middle. */
 .role-lineup-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-4) var(--sp-2);
+  --columns: 3;
+  --gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.role-lineup .lineup-legend {
+  justify-content: center;
+}
+
+.nw-modal-panel.role-sheet.shows-lineup {
+  width: min(600px, 100%);
+}
+
+@media (min-width: 640px) {
+  .role-lineup-grid {
+    --columns: var(--wide);
+  }
+}
+
 .role-lineup-card {
   display: flex;
+  flex: 0 0 calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
   flex-direction: column;
   align-items: center;
   gap: 8px;
@@ -487,13 +506,20 @@
   bottom: -8px;
   min-width: 34px;
   padding: 3px 8px;
-  border: 1px solid var(--accent-line);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--heading);
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
+}
+
+/* More than one of a kind is what there is to know. */
+.role-lineup-count[data-many] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-size: 15px;
 }
 
 .role-lineup-name {

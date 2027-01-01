@@ -123,6 +123,9 @@
 .nw-modal-body {
   flex: 1;
   min-height: 0;
+  /* What scrolls also cuts off, so the rings around fields and buttons get room inside. */
+  margin: -4px;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

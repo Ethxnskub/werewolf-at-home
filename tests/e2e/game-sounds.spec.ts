@@ -6,6 +6,12 @@ interface Heard {
   at: number;
 }
 
+/** The last of the sounds is here. They load by themselves, so this may already be the case. */
+async function soundsLoaded(page: Page): Promise<void> {
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/wolves.mp3')));
+  await page.waitForTimeout(400);
+}
+
 /** Notes when each sound is set to start, and when the curtain between two scenes appears. */
 async function listen(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -39,10 +45,8 @@ test('the day breaks on every screen at once, with a sound', async ({ browser, r
   const screens = [host, await openSeat(browser, 1), await openSeat(browser, 2)];
   for (const page of screens) {
     // Browsers stay silent until the first tap, and the sounds need a moment to load.
-    const loaded = page.waitForResponse(/wolves\.mp3/);
     await page.mouse.click(2, 300);
-    await loaded;
-    await page.waitForTimeout(300);
+    await soundsLoaded(page);
     await listen(page);
     await clear(page);
   }
@@ -67,8 +71,7 @@ test('the moderator hears the night fall together with its curtain', async ({ br
   await expect(host.getByRole('heading', { name: 'Day 1' })).toBeVisible();
   // Browsers stay silent until the first tap, and the sounds need a moment to load.
   await host.getByRole('button', { name: '+1 min' }).click();
-  await host.waitForResponse(/wolves\.mp3/);
-  await host.waitForTimeout(500);
+  await soundsLoaded(host);
   await listen(host);
 
   await as(1, 'nomination.make', { nomineeId: seats[2]!.playerId });

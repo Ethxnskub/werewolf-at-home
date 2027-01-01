@@ -254,16 +254,19 @@ export function JoinScreen({
         <GateIntro lang={lang} />
         <div className="join-wrap">
           {exit && (
-            <section className="pl-card">
+            <section className="pl-card inside-line">
+              <span className="inside-line-icon" aria-hidden="true">
+                <Icon name="mic-off" size={20} />
+              </span>
               <p>
-                {pick(
-                  lang,
-                  'You opened the game inside LINE. In your browser, the microphone and the camera work too.',
-                  'คุณเปิดเกมอยู่ใน LINE หากเปิดในเบราว์เซอร์ จะใช้ไมโครโฟนและกล้องได้ด้วย'
-                )}
+                <strong>{pick(lang, 'You are inside LINE', 'คุณเปิดเกมอยู่ใน LINE')}</strong>
+                <span className="small muted">
+                  {pick(lang, 'The microphone and the camera may not work here.', 'ไมโครโฟนและกล้องอาจใช้ไม่ได้ในนี้')}
+                </span>
               </p>
               <a className="btn btn-block" href={exit}>
                 {pick(lang, 'Open in the browser', 'เปิดในเบราว์เซอร์')}
+                <Icon name="arrow-right" size={16} className="arrow" />
               </a>
             </section>
           )}

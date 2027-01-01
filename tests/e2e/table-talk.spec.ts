@@ -63,8 +63,19 @@ test('everyone sees that the Hunter is choosing, and the vote adds up', async ({
   await expect(host.locator('.vote-pct')).toHaveText(['33%', '67%']);
   await expect(host.getByRole('button', { name: 'End day' })).toBeDisabled();
 
-  await as(1, 'hunter.shoot', { targetId: seats[2]!.playerId });
+  // One tap only aims, for the moderator and for the Hunter.
+  await host.getByRole('button', { name: 'Dex', exact: true }).click();
+  await expect(host.getByRole('button', { name: 'Shoot Dex?' })).toBeVisible();
+  const hunter = await openSeat(browser, 1);
+  await hunter.getByRole('button', { name: 'Continue' }).click();
+  await expect(hunter.getByRole('heading', { name: 'Your last shot' })).toBeVisible();
+  const cora = hunter.getByRole('button', { name: 'Cora' });
+  await cora.click();
+  await expect(cora).toContainText('Tap again to shoot');
+  await expect(host.getByRole('heading', { name: title })).toBeVisible();
+  await cora.click();
   for (const page of [host, other]) await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+  await hunter.context().close();
   await other.context().close();
   await host.context().close();
 });

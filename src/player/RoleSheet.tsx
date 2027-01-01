@@ -156,8 +156,8 @@ export function RoleSheet({
       closeOnEscape={flipped || tab === 'guide'}
       closeOnBackdrop={false}
       initialFocusRef={showLineup ? nextRef : cardRef}
-      className={`role-sheet ${view.phase === 'DEALING' ? 'is-dealing' : ''}`}
-      maxWidth={420}
+      className={`role-sheet ${view.phase === 'DEALING' ? 'is-dealing' : ''} ${showLineup ? 'shows-lineup' : ''}`}
+      maxWidth={showLineup ? 600 : 420}
       maxHeight="calc(100dvh - 32px)"
     >
       {showLineup ? (

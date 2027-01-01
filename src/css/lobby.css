@@ -1273,13 +1273,9 @@ button.nw-join-qr {
   overflow-wrap: anywhere;
 }
 
-/* The name stays in one piece if it can, and the pen follows it on whichever line that is. */
+/* The pen follows the name on whichever line that is. */
 .lobby-name .pl-title {
   display: inline;
-}
-
-.lobby-name .pl-title span {
-  display: inline-block;
 }
 
 .lobby-name .btn {

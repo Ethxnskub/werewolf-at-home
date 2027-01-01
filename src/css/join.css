@@ -335,12 +335,48 @@
   outline-offset: 2px;
 }
 
+.pl-card.inside-line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  border-color: var(--accent-line);
+}
+
+.inside-line-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.inside-line p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inside-line .btn {
+  grid-column: 1 / -1;
+}
+
 /* A name can be long, and has to be recognised to be tapped. */
 .name-picks {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: var(--sp-2);
+}
+
+.name-picks .saved-row {
+  max-height: 152px;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .name-pick {

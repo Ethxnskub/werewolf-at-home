@@ -116,6 +116,8 @@ export function VoteBars({
   }, []);
 
   const pct = (n: number) => Math.round((n / Math.max(1, total)) * 100);
+  // Once everyone has voted both parts make a whole, which rounding each of them can miss by one.
+  const diePct = total > 0 && live + die === total ? 100 - pct(live) : pct(die);
   const width = (n: number) => (ready ? pct(n) : 0);
 
   return (
@@ -134,7 +136,7 @@ export function VoteBars({
           tone="die"
           label={pick(lang, 'Die', 'ประหาร')}
           count={die}
-          pct={pct(die)}
+          pct={diePct}
           width={width(die)}
           leading={die > live}
           reduced={reduced}

@@ -17,7 +17,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(16px, 3vw, 40px);
   min-height: clamp(460px, 68vh, 620px);
@@ -159,6 +159,12 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@media (orientation: portrait) {
+  .nw-hero {
+    min-height: 480px;
   }
 }
 

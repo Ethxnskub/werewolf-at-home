@@ -30,14 +30,16 @@ function problemText(problem: MicProblem, lang: Language): string {
 
 interface Step {
   title: string;
-  body: string;
+  /** What to tap, one after another. */
+  path?: string[];
+  body?: string;
 }
 
 /** Where the microphone is switched on, by browser. The Thai names carry the English ones, as phones differ. */
 function stepsFor(lang: Language): Step[] {
   const browser = browserKind();
-  const app = browser === 'samsung' ? 'Samsung Internet' : 'Chrome';
   const inBrowser = pick(lang, 'In the browser', 'ในเบราว์เซอร์');
+  const microphone = pick(lang, 'Microphone', 'ไมโครโฟน');
   const last: Step = {
     title: pick(lang, 'Come back here', 'กลับมาที่หน้านี้'),
     body: pick(lang, 'Tap Try again. Often the microphone turns on by itself.', 'แตะ “ลองอีกครั้ง” ส่วนใหญ่ไมโครโฟนจะเปิดเอง')
@@ -55,37 +57,42 @@ function stepsFor(lang: Language): Step[] {
       last
     ];
   }
+  const settings = pick(lang, 'Settings', 'การตั้งค่า (Settings)');
+  const permissions = pick(lang, 'Permissions', 'สิทธิ์ (Permissions)');
   return [
+    browser === 'samsung'
+      ? {
+          title: inBrowser,
+          path: [
+            '☰',
+            settings,
+            pick(lang, 'Sites and downloads', 'เว็บไซต์และการดาวน์โหลด (Sites and downloads)'),
+            pick(lang, 'Site permissions', 'สิทธิ์ของเว็บไซต์ (Site permissions)'),
+            microphone
+          ],
+          body: pick(lang, 'Switch this site on.', 'เปิดให้เว็บนี้')
+        }
+      : {
+          title: inBrowser,
+          path: ['⋮', pick(lang, 'Site controls', 'การควบคุมเว็บไซต์ (Site controls)'), permissions, microphone],
+          body: pick(
+            lang,
+            'Choose Allow. On some phones this is behind the icon left of the address.',
+            'เลือก “อนุญาต” บางเครื่องอยู่ที่ไอคอนด้านซ้ายของที่อยู่เว็บ'
+          )
+        },
     {
-      title: inBrowser,
-      body:
-        browser === 'samsung'
-          ? pick(
-              lang,
-              'Tap the menu ☰, then Settings › Sites and downloads › Site permissions › Microphone. Switch this site on.',
-              'แตะเมนู ☰ แล้วเลือก การตั้งค่า (Settings) › เว็บไซต์และการดาวน์โหลด (Sites and downloads) › สิทธิ์ของเว็บไซต์ (Site permissions) › ไมโครโฟน แล้วเปิดให้เว็บนี้'
-            )
-          : pick(
-              lang,
-              'Tap the menu ⋮, then Site controls › Permissions › Microphone, and choose Allow. On some phones this is behind the icon left of the address.',
-              'แตะเมนู ⋮ แล้วเลือก การควบคุมเว็บไซต์ (Site controls) › สิทธิ์ (Permissions) › ไมโครโฟน แล้วเลือก อนุญาต บางเครื่องอยู่ที่ไอคอนด้านซ้ายของที่อยู่เว็บ'
-            )
-    },
-    {
-      title: pick(lang, 'On the phone', 'ในโทรศัพท์'),
-      body: pick(
-        lang,
-        `Open the phone's Settings › Apps › ${app} › Permissions › Microphone, and allow it while using the app.`,
-        `เปิดการตั้งค่าของโทรศัพท์ › แอป (Apps) › ${app} › สิทธิ์ (Permissions) › ไมโครโฟน แล้วอนุญาตขณะใช้แอป`
-      )
+      title: pick(lang, "In the phone's settings", 'ในการตั้งค่าของโทรศัพท์'),
+      path: [pick(lang, 'Apps', 'แอป (Apps)'), browser === 'samsung' ? 'Samsung Internet' : 'Chrome', permissions, microphone],
+      body: pick(lang, 'Allow it while using the app.', 'อนุญาตขณะใช้แอป')
     },
     last,
     {
       title: pick(lang, 'Still nothing?', 'ยังไม่ได้?'),
       body: pick(
         lang,
-        'Search the phone’s Settings for “Microphone access” and turn it on.',
-        'ค้นหาคำว่า “การเข้าถึงไมโครโฟน” (Microphone access) ในการตั้งค่าของโทรศัพท์ แล้วเปิดไว้'
+        'Search the phone’s settings for “Microphone access” and turn it on.',
+        'ค้นหา “การเข้าถึงไมโครโฟน” (Microphone access) ในการตั้งค่าของโทรศัพท์ แล้วเปิดไว้'
       )
     }
   ];
@@ -150,21 +157,29 @@ export function MicTrouble({ problem, openMic, lang }: { problem: MicProblem; op
         closeLabel={pick(lang, 'Close', 'ปิด')}
         initialFocusRef={retryRef}
         maxWidth={420}
+        maxHeight="calc(100dvh - 32px)"
         footer={
           <button ref={retryRef} type="button" className="btn btn-primary btn-lg btn-block" disabled={trying} onClick={() => void tryAgain()}>
             {retryLabel}
           </button>
         }
       >
-        <ol className="role-guide-steps">
-          {stepsFor(lang).map(({ title, body }, index) => (
+        <ol className="role-guide-steps mic-steps">
+          {stepsFor(lang).map(({ title, path, body }, index) => (
             <li key={title}>
               <span className="role-guide-num" aria-hidden="true">
                 {index + 1}
               </span>
               <div>
                 <strong>{title}</strong>
-                <p>{body}</p>
+                {path && (
+                  <ol className="tap-path">
+                    {path.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ol>
+                )}
+                {body && <p>{body}</p>}
               </div>
             </li>
           ))}

@@ -143,7 +143,7 @@ export function PlayerRoom({
 
   return (
     <div className="pl-shell" {...whileChanging(changing)}>
-      {view && <PhaseCurtain phase={view.phase} lang={lang} covered={busy} late={late} />}
+      {view && <PhaseCurtain phase={view.phase} lang={lang} changing={changing} covered={busy} late={late} />}
       {beat && view && <EliminationBeat you={view.you} lang={lang} night={beat.night} onDismiss={dismissBeat} />}
       <DeathReveal death={death.current} lang={lang} youId={view?.you.id} onClose={death.dismiss} />
       <header className="pl-header pl-header-room">

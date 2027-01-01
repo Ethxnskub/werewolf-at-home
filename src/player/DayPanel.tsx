@@ -3,6 +3,7 @@ import type { Language, PlayerDayView, PlayerNominationView, PlayerView } from '
 import { SeatContent } from '../components/Avatar';
 import { DayRing, SecondsLeft } from '../components/clock';
 import { RadioCards } from '../components/RadioCards';
+import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
 import { lastVoteText, pick } from '../i18n';
 import { nameFinder } from '../players';
@@ -211,25 +212,30 @@ function Nomination({
 /** Only the Martyr sees this. */
 function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lang' | 'pending' | 'act'> & { nominee: string; offered: boolean }) {
   return (
-    <div className="end-day-vote">
-      <div className="end-day-copy">
-        <strong>{pick(lang, 'You are the Martyr', 'คุณคือผู้เสียสละ')}</strong>
-        <span className="small muted" role="status">
+    <section className="martyr-offer" data-offered={offered || undefined} aria-label={pick(lang, 'You are the Martyr', 'คุณคือผู้เสียสละ')}>
+      <img src={roleArt('martyr', 'small')!} alt="" />
+      <div className="martyr-offer-copy" role="status">
+        <strong>
+          {offered ? pick(lang, 'You die in place of', 'คุณจะตายแทน') : pick(lang, 'Die in place of', 'ยอมตายแทน')}{' '}
+          <span className="whole-name">{nominee}</span>
+          {!offered && pick(lang, '?', ' ไหม?')}
+        </strong>
+        <span className="small muted">
           {offered
-            ? pick(lang, `If the vote passes, you die and ${nominee} lives.`, `หากโหวตผ่าน คุณจะตายและ ${nominee} จะรอด`)
-            : pick(lang, `You can die in place of ${nominee}. Only you see this.`, `คุณยอมตายแทน ${nominee} ได้ มีเพียงคุณที่เห็นข้อความนี้`)}
+            ? pick(lang, 'Only if the vote passes. Only you see this.', 'เฉพาะเมื่อโหวตผ่าน มีเพียงคุณที่เห็นข้อความนี้')
+            : pick(lang, 'You are the Martyr. Only you see this.', 'คุณคือผู้เสียสละ มีเพียงคุณที่เห็นข้อความนี้')}
         </span>
       </div>
       <button
         type="button"
-        className={`btn ${offered ? 'btn-ghost' : ''}`}
+        className="btn btn-block"
         aria-pressed={offered}
         disabled={pending !== null}
         onClick={() => act('sacrifice', 'vote.sacrifice', { offered: !offered })}
       >
         {offered ? pick(lang, 'Take it back', 'เปลี่ยนใจ') : pick(lang, 'Take their place', 'ตายแทน')}
       </button>
-    </div>
+    </section>
   );
 }
 

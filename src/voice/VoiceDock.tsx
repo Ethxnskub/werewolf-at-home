@@ -78,7 +78,7 @@ export function VoiceDock({
             {statusText(voice, rules.silence, lang)}
           </span>
         </div>
-        <div className="voice-actions">
+        <div className="voice-actions" data-connected={connected || undefined}>
           {connected ? (
             <>
               {!rules.silence && !voice.micProblem && (

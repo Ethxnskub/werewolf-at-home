@@ -780,17 +780,38 @@
 
 /* ---------- The moment before a new scene, which opens on every screen at once ---------- */
 
-:is(.host-main, .pl-shell) {
-  transition: opacity 500ms var(--ease);
+/* Dusk gathers from the edges and the moon draws breath, so that the wait reads as part of the night. */
+.scene-soon {
+  position: fixed;
+  inset: 0;
+  z-index: 54;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 50%, rgba(7, 10, 14, 0.5), rgba(7, 10, 14, 0.88) 78%);
+  color: var(--accent);
+  animation: scene-soon 420ms 90ms var(--ease) backwards;
 }
 
-[data-changing] {
-  opacity: 0.45;
+.scene-soon .moon-mark {
+  filter: drop-shadow(0 0 18px rgba(215, 168, 75, 0.5));
+  animation: scene-soon-moon 1400ms ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :is(.host-main, .pl-shell) {
-    transition: none;
+@keyframes scene-soon {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-soon-moon {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }
 
@@ -804,6 +825,7 @@
 }
 
 .pl-card.hunter-aim,
+.hunter-own,
 .hunter-turn {
   border-color: var(--accent-line);
 }
@@ -845,6 +867,76 @@
   color: var(--heading);
   filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9));
   animation: hunter-sight 5s ease-in-out infinite;
+}
+
+.hunter-own .pl-target[data-aimed] {
+  border-color: var(--die);
+  background: var(--die-soft);
+  color: #ffb1a8;
+}
+
+.pl-target-confirm {
+  font-size: 13px;
+}
+
+.hunter-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ---------- The Martyr's offer, which nobody else sees ---------- */
+
+.martyr-offer {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  transition:
+    border-color 240ms var(--ease),
+    background-color 240ms var(--ease);
+}
+
+.martyr-offer[data-offered] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.martyr-offer img {
+  width: 48px;
+  height: 66px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  object-fit: cover;
+  transition: border-color 240ms var(--ease);
+}
+
+.martyr-offer[data-offered] img {
+  border-color: var(--accent);
+}
+
+.martyr-offer-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.martyr-offer-copy > * {
+  overflow-wrap: anywhere;
+}
+
+.martyr-offer-copy strong {
+  color: var(--heading);
+  line-height: 1.35;
+}
+
+.martyr-offer .btn {
+  grid-column: 1 / -1;
 }
 
 /* Looking from one to the next, and resting on each. */

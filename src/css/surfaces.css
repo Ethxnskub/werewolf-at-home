@@ -542,6 +542,10 @@
   min-width: 0;
 }
 
+.avatar-copy > .btn {
+  margin-top: 6px;
+}
+
 .picture-sources {
   display: grid;
   gap: 10px;
@@ -556,8 +560,6 @@
 .rename-form {
   display: grid;
   gap: 12px;
-  /* Room for the ring around the field, which the window would cut off. */
-  padding: 4px;
 }
 
 .rename-form .field-error {
