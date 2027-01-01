@@ -505,19 +505,3 @@ export interface SpectatorView {
   dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;
 }
-
-export type DayView = ModeratorDayView;
-export type NightView = ModeratorNightView;
-export type NightStepView = ModeratorNightStepView;
-export type NightActionView = ModeratorNightActionView;
-export type NominationView = ModeratorNominationView;
-export type ModPlayer = ModeratorPlayerView;
-export type PlayerPlayerView = PlayerListEntryView;
-export type AllyView = PlayerAllyView;
-export type NightPromptView = PlayerNightPromptView;
-export type PlayerHunterView = PlayerPendingHunterView;
-export type PlayerGameEndView = PlayerGameOverView;
-export type EligibleVoterView = ModeratorNominationView['eligibleVoters'][number];
-export type ReconnectRequestView = ModeratorView['reconnectRequests'][number];
-export type AmuletView = NonNullable<ModeratorView['amulet']>;
-export type PendingHunterView = NonNullable<ModeratorView['pendingHunterShot']>;

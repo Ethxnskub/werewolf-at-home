@@ -20,7 +20,6 @@ export function createPollCapture(): PollCapture {
   const io = {
     sockets: {
       sockets: new Map(),
-      adapter: { rooms: new Map() },
     },
     to: (_channel: string) => ({ emit: record }),
   } as unknown as Server;

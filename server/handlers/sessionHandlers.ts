@@ -1,75 +1,33 @@
-import {
-  authenticateSocket,
-  broadcastRoom,
-  readSocketAuth,
-  sendStateSync,
-  type AuthCredentials,
-  type SocketAuth,
-} from '../realtime.js';
-import { markPlayerOnline, reply } from '../socketSupport.js';
+import { authenticateSocket, broadcastRoom, readSocketAuth, sendStateSync, socketsInRoom } from '../realtime.js';
+import { markPlayerOnline } from '../presence.js';
 import { setPlayerConnected, touchModerator } from '../store.js';
-import type { HandlerContext } from './context.js';
+import { reject, type HandlerContext } from './context.js';
 
 export function registerSessionHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('client.sync', async (data, ack) => {
-    let auth: SocketAuth | undefined;
-    if (typeof data.code === 'string' || typeof data.code === 'number') {
-      const result = await authenticateSocket(socket, data as AuthCredentials);
-      if (!result.ok) {
-        socket.emit('auth.error', { error: result.error });
-        reply(ack, { ok: false, error: result.error });
-        return;
-      }
-      auth = result.auth;
-    } else {
-      auth = readSocketAuth(socket);
-      if (!auth) {
-        socket.emit('auth.error', { error: 'Authentication required.' });
-        reply(ack, { ok: false, error: 'Authentication required.' });
-        return;
-      }
-    }
-    const changed = await markPlayerOnline(auth);
-    const sent = await sendStateSync(socket);
-    if (!sent) {
-      reply(ack, { ok: false, error: 'Room not found.' });
-      return;
-    }
-    if (changed) await broadcastRoom(io, auth.roomId, socket.id);
-    reply(ack, { ok: true, role: auth.role });
+  handle('client.sync', async (data) => {
+    const refuse = (error: string): never => {
+      socket.emit('auth.error', { error });
+      return reject(error);
+    };
+    const signingIn = typeof data.code === 'string' || typeof data.code === 'number';
+    const result = signingIn ? await authenticateSocket(socket, data) : undefined;
+    if (result?.ok === false) return refuse(result.error);
+    const auth = readSocketAuth(socket) ?? refuse('Authentication required.');
+    const cameBack = await markPlayerOnline(auth);
+    if (!(await sendStateSync(socket))) reject('Room not found.');
+    if (cameBack) await broadcastRoom(io, auth.roomId, socket.id);
+    return { ok: true, role: auth.role };
   });
 
-  socket.on('disconnect', () => {
-    void (async () => {
-      try {
-        const auth = readSocketAuth(socket);
-        if (auth && auth.role === 'moderator') {
-          await touchModerator(auth.roomId);
-          return;
-        }
-        if (!auth || auth.role !== 'player' || !auth.playerId) return;
-        const playerId = auth.playerId;
-        let stillConnected = false;
-        for (const other of io.sockets.sockets.values()) {
-          if (other.id === socket.id || !other.connected) continue;
-          const otherAuth = readSocketAuth(other);
-          if (
-            otherAuth &&
-            otherAuth.role === 'player' &&
-            otherAuth.roomId === auth.roomId &&
-            otherAuth.playerId === playerId
-          ) {
-            stillConnected = true;
-            break;
-          }
-        }
-        if (!stillConnected) {
-          await setPlayerConnected(playerId, false);
-          await broadcastRoom(io, auth.roomId);
-        }
-      } catch {
-        // Ignore disconnect cleanup failures.
-      }
-    })();
-  });
+  const goOffline = async () => {
+    const auth = readSocketAuth(socket);
+    if (auth?.role === 'moderator') await touchModerator(auth.roomId);
+    if (auth?.role !== 'player' || !auth.playerId) return;
+    const others = socketsInRoom(io, auth.roomId, { playerId: auth.playerId });
+    if (others.some((other) => other.id !== socket.id && other.connected)) return;
+    await setPlayerConnected(auth.playerId, false);
+    await broadcastRoom(io, auth.roomId);
+  };
+  // Nobody is left to tell when this fails.
+  socket.on('disconnect', () => void goOffline().catch(() => undefined));
 }

@@ -8,235 +8,72 @@ import {
   secondNomination,
   voteToEndDay,
 } from '../game/engine.js';
+import type { GameState } from '../game/types.js';
 import { stageSnapshot } from '../store.js';
-import {
-  aliveIds,
-  asString,
-  commitState,
-  emitGameEndedIfNeeded,
-  emitNightPromptIfNeeded,
-  emitPlayerDied,
-  emitVoteResult,
-  newlyDead,
-  reply,
-  requireAuth,
-  requireModerator,
-  requirePlayer,
-  requireState,
-} from '../socketSupport.js';
-import type { HandlerContext } from './context.js';
+import { asString, commitState, play, reject, type HandlerContext } from './context.js';
 
-export function registerDayHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('nomination.make', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAY') {
-      reply(ack, { ok: false, error: 'Nominations only happen during the day.' });
-      return;
-    }
-    const nomineeId = asString(data.nomineeId);
-    if (!nomineeId) {
-      reply(ack, { ok: false, error: 'A nominee is required.' });
-      return;
-    }
-    stageSnapshot(state);
-    const result = nominate(state, playerId, nomineeId);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Nomination rejected.' });
-      return;
-    }
-    await commitState(io, state);
-    reply(ack, { ok: true });
+function requireDay(state: GameState): void {
+  if (state.phase !== 'DAY' && state.phase !== 'VOTING') reject('Day is not active.');
+}
+
+export function registerDayHandlers({ io, moderator, player }: HandlerContext): void {
+  player('nomination.make', async ({ loadGame, playerId, data }) => {
+    const state = await loadGame();
+    if (state.phase !== 'DAY') reject('Nominations only happen during the day.');
+    const nomineeId = asString(data.nomineeId) || reject('A nominee is required.');
+    await play(io, state, () => nominate(state, playerId, nomineeId));
   });
 
-  handle('nomination.second', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAY') {
-      reply(ack, { ok: false, error: 'There is no nomination to second.' });
-      return;
-    }
-    const beforeAlive = aliveIds(state);
-    const beforeLastResult = state.day?.lastVoteResult ?? null;
-    const beforeNominationResult = state.day?.nomination?.result ?? null;
-    stageSnapshot(state);
-    const result = secondNomination(state, playerId);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Second rejected.' });
-      return;
-    }
-    const deaths = newlyDead(state, beforeAlive);
-    const voteResult =
-      state.day?.nomination?.result ??
-      (state.day?.lastVoteResult &&
-      (state.day.lastVoteResult !== beforeLastResult ||
-        state.day.lastVoteResult !== beforeNominationResult)
-        ? state.day.lastVoteResult
-        : null);
-    await commitState(io, state);
-    emitPlayerDied(io, state, deaths);
-    if (voteResult) emitVoteResult(io, state, voteResult);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+  player('nomination.second', async ({ loadGame, playerId }) => {
+    const state = await loadGame();
+    if (state.phase !== 'DAY') reject('There is no nomination to second.');
+    await play(io, state, () => secondNomination(state, playerId));
+    return { ok: true, phase: state.phase };
   });
 
-  handle('vote.cast', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'VOTING') {
-      reply(ack, { ok: false, error: 'Voting is not open.' });
-      return;
-    }
-    const choice = data.choice;
-    if (choice !== 'live' && choice !== 'die') {
-      reply(ack, { ok: false, error: 'Choose live or die.' });
-      return;
-    }
-    const beforeAlive = aliveIds(state);
-    const beforeLastResult = state.day?.lastVoteResult ?? null;
-    stageSnapshot(state);
-    const result = castVote(state, playerId, choice);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Vote rejected.' });
-      return;
-    }
-    const deaths = newlyDead(state, beforeAlive);
-    const voteResult =
-      state.day?.nomination?.result ??
-      (state.day?.lastVoteResult && state.day.lastVoteResult !== beforeLastResult
-        ? state.day.lastVoteResult
-        : null);
-    await commitState(io, state);
-    if (voteResult) emitVoteResult(io, state, voteResult);
-    emitPlayerDied(io, state, deaths);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, resolved: Boolean(result.resolved) });
+  player('vote.cast', async ({ loadGame, playerId, data: { choice } }) => {
+    const state = await loadGame();
+    if (state.phase !== 'VOTING') reject('Voting is not open.');
+    if (choice !== 'live' && choice !== 'die') return reject('Choose live or die.');
+    const { resolved } = await play(io, state, () => castVote(state, playerId, choice));
+    return { ok: true, resolved: Boolean(resolved) };
   });
 
-  handle('vote.resolve', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'VOTING') {
-      reply(ack, { ok: false, error: 'Voting is not open.' });
-      return;
-    }
-    const martyrSacrifice = data.martyrSacrifice === true;
-    stageSnapshot(state);
-    const result = resolveVote(state, { martyrSacrifice });
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Vote could not be resolved.' });
-      return;
-    }
-    const voteResult =
-      result.result ?? state.day?.nomination?.result ?? state.day?.lastVoteResult ?? null;
-    await commitState(io, state);
-    if (voteResult) emitVoteResult(io, state, voteResult);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+  moderator('vote.resolve', async ({ loadGame, data }) => {
+    const state = await loadGame();
+    if (state.phase !== 'VOTING') reject('Voting is not open.');
+    await play(io, state, () => resolveVote(state, { martyrSacrifice: data.martyrSacrifice === true }));
+    return { ok: true, phase: state.phase };
   });
 
-  handle('day.pause', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
-      reply(ack, { ok: false, error: 'Day is not active.' });
-      return;
-    }
-    if (typeof data.paused !== 'boolean') {
-      reply(ack, { ok: false, error: 'A paused value is required.' });
-      return;
-    }
-    stageSnapshot(state);
-    pauseDay(state, data.paused);
-    await commitState(io, state);
-    reply(ack, { ok: true, paused: data.paused });
+  moderator('day.pause', async ({ loadGame, data: { paused } }) => {
+    const state = await loadGame();
+    requireDay(state);
+    if (typeof paused !== 'boolean') return reject('A paused value is required.');
+    await play(io, state, () => pauseDay(state, paused));
+    return { ok: true, paused };
   });
 
-  handle('day.extend', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
-      reply(ack, { ok: false, error: 'Day is not active.' });
-      return;
-    }
-    if (typeof data.ms !== 'number' || !Number.isFinite(data.ms) || data.ms <= 0) {
-      reply(ack, { ok: false, error: 'A positive duration is required.' });
-      return;
-    }
-    stageSnapshot(state);
-    extendDay(state, data.ms);
-    await commitState(io, state);
-    reply(ack, { ok: true });
+  moderator('day.extend', async ({ loadGame, data: { ms } }) => {
+    const state = await loadGame();
+    requireDay(state);
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return reject('A positive duration is required.');
+    await play(io, state, () => extendDay(state, ms));
   });
 
-  handle('day.voteEnd', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    const before = aliveIds(state);
+  player('day.voteEnd', async ({ loadGame, playerId, data }) => {
+    const state = await loadGame();
     // Undo should return to the day itself, not step through single votes.
     const result = voteToEndDay(state, playerId, data.end === true, () => stageSnapshot(state));
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Vote rejected.' });
-      return;
-    }
-    const deaths = newlyDead(state, before);
+    if (!result.ok) reject(result.error ?? 'Vote rejected.');
     await commitState(io, state);
-    emitPlayerDied(io, state, deaths);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+    return { ok: true, phase: state.phase };
   });
 
-  handle('day.end', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAY' && state.phase !== 'VOTING') {
-      reply(ack, { ok: false, error: 'Day is not active.' });
-      return;
-    }
-    const beforeLastResult = state.day?.lastVoteResult ?? null;
-    stageSnapshot(state);
-    endDay(state);
-    const voteResult =
-      state.day?.nomination?.result ??
-      (state.day?.lastVoteResult && state.day.lastVoteResult !== beforeLastResult
-        ? state.day.lastVoteResult
-        : null);
-    await commitState(io, state);
-    if (voteResult) emitVoteResult(io, state, voteResult);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+  moderator('day.end', async ({ loadGame }) => {
+    const state = await loadGame();
+    requireDay(state);
+    await play(io, state, () => endDay(state));
+    return { ok: true, phase: state.phase };
   });
 }

@@ -46,6 +46,10 @@ export function voterCount(state: GameState): number {
   return Math.max(able, Object.keys(state.day?.nomination?.votes ?? {}).length);
 }
 
+export function voteWeight(player: GamePlayer): number {
+  return player.role === 'mayor' ? 2 : 1;
+}
+
 export function canSpeakToday(state: GameState, player: GamePlayer): boolean {
   return player.alive && !isBanished(state, player) && !isSilenced(state, player);
 }

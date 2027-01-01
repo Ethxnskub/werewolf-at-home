@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DayView, Language, ModeratorView } from '../api';
+import type { Language, ModeratorDayView, ModeratorView } from '../api';
 import { nominationStatusLabel, pick } from '../i18n';
 import { Icon, MoonMark } from '../components/ui';
 import { DayFlip } from '../components/clock';
@@ -13,7 +13,7 @@ export function DayPanel({
   send
 }: {
   view: ModeratorView;
-  day: DayView;
+  day: ModeratorDayView;
   lang: Language;
   send: (event: string, payload?: unknown) => Promise<void>;
 }) {

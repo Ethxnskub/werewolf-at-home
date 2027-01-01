@@ -10,48 +10,32 @@ import {
   overrideRevive,
   overrideSetRole,
   validateRoleSetup,
+  type Outcome,
 } from '../game/engine.js';
+import type { GameState } from '../game/types.js';
+import { broadcastRoom } from '../realtime.js';
 import {
-  deleteLatestSnapshot,
   deleteSnapshotsFrom,
   listPlayers,
   listSnapshots,
   listSpectators,
   loadGameForRoom,
-  loadLatestSnapshot,
   loadSnapshot,
   replaceLoadedGame,
   resetSpectatorAccess,
   saveGameState,
   saveNewGame,
   seatSpectator,
-  stageSnapshot,
   updateRoomSettings,
 } from '../store.js';
-import { broadcastLobbyUpdated, broadcastRoom, emitSafe } from '../realtime.js';
-import {
-  aliveIds,
-  asString,
-  asStringArray,
-  commitState,
-  emitGameEndedIfNeeded,
-  emitNightPromptIfNeeded,
-  emitPlayerDied,
-  newlyDead,
-  reply,
-  requireAuth,
-  requireModerator,
-  requirePlayer,
-  requireState,
-} from '../socketSupport.js';
-import type { HandlerContext } from './context.js';
+import { asString, asStringArray, commitState, play, reject, type ActionData, type HandlerContext, type Reply } from './context.js';
 
 function parseRoleCounts(raw: unknown): Record<string, number> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  return Object.fromEntries(
-    Object.entries(raw).map(([roleKey, value]) => [roleKey, typeof value === 'number' ? value : Number(value)]),
-  );
+  return Object.fromEntries(Object.entries(raw).map(([roleKey, value]) => [roleKey, Number(value)]));
 }
+
+const asBoolean = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
 
 /** Player names are unique in a room, watcher names are not. */
 function freeName(name: string, taken: Set<string>): string {
@@ -61,327 +45,131 @@ function freeName(name: string, taken: Set<string>): string {
   return candidate;
 }
 
-export function registerGameHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('game.start', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    if (ctx.room.status !== 'LOBBY') {
-      reply(ack, { ok: false, error: 'This game has already started.' });
-      return;
-    }
-    const existingState = await loadGameForRoom(ctx.room.id);
-    if (existingState && existingState.phase !== 'LOBBY') {
-      reply(ack, { ok: false, error: 'This game has already started.' });
-      return;
-    }
-    const roleCounts = parseRoleCounts(data.roleCounts);
-    if (!roleCounts) {
-      reply(ack, { ok: false, error: 'Role counts are required.' });
-      return;
-    }
-    const players = [...(await listPlayers(ctx.room.id))].sort((a, b) => a.seatNo - b.seatNo);
-    if (players.length < 5 || players.length > 20) {
-      reply(ack, { ok: false, error: 'A game needs between 5 and 20 players.' });
-      return;
-    }
-    const settingsPatch: { revealOnDeath?: boolean; amuletOn?: boolean } = {};
-    if (data.settings && typeof data.settings === 'object' && !Array.isArray(data.settings)) {
-      const rawSettings = data.settings as Record<string, unknown>;
-      if (typeof rawSettings.revealOnDeath === 'boolean') {
-        settingsPatch.revealOnDeath = rawSettings.revealOnDeath;
-      }
-      if (typeof rawSettings.amuletOn === 'boolean') {
-        settingsPatch.amuletOn = rawSettings.amuletOn;
-      }
-    }
-    let currentRoom = ctx.room;
-    if (settingsPatch.revealOnDeath !== undefined || settingsPatch.amuletOn !== undefined) {
-      const updated = await updateRoomSettings(ctx.room.id, settingsPatch);
-      if (updated) currentRoom = updated;
-    }
-    const setupError = validateRoleSetup(players.length, roleCounts);
-    if (setupError) {
-      reply(ack, { ok: false, error: setupError });
-      return;
-    }
-    const state = createDealtGame({
-      gameId: randomUUID(),
-      roomId: currentRoom.id,
-      roomCode: currentRoom.code,
-      players: players.map((player) => ({
-        id: player.id,
-        name: player.name,
-        seatNo: player.seatNo,
-        connected: player.connected,
-        language: player.language,
-        tokenHash: player.tokenHash,
-      })),
-      roleCounts,
-      settings: {
-        revealOnDeath: currentRoom.revealOnDeath,
-        amuletOn: currentRoom.amuletOn,
-        timers: currentRoom.timers,
-      },
-    });
-    await saveNewGame(state);
-    await broadcastRoom(io, currentRoom.id);
-    emitSafe(io, currentRoom.id, 'card.dealt', { phase: 'DEALING' });
-    await broadcastLobbyUpdated(io, currentRoom.id);
-    reply(ack, { ok: true, gameId: state.id, phase: state.phase });
-  });
+/** What the moderator may change by hand. Each one can be undone. */
+const OVERRIDES: Record<string, (state: GameState, data: ActionData) => Outcome> = {
+  kill: (state, data) => overrideKill(state, requirePlayerId(data)),
+  revive: (state, data) => overrideRevive(state, requirePlayerId(data)),
+  setRole: (state, data) => overrideSetRole(state, requirePlayerId(data), asString(data.roleKey) || reject('A role is required.')),
+  teenage: (state, data) => judgeTeenageWerewolf(state, requirePlayerId(data), Boolean(data.said)),
+  endGame: (state, data) => overrideEndGame(state, asString(data.winner) || reject('A winner is required.')),
+};
 
-  handle('player.ready', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    const self = state.players.find((player) => player.id === playerId);
-    if (!self) {
-      reply(ack, { ok: false, error: 'You are not part of this game.' });
-      return;
-    }
-    // Phones repeat this until they see it recorded, so a repeat is not an error.
-    if (self.ready) {
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    if (!canMarkReady(state)) {
-      reply(ack, { ok: false, error: 'The game is not dealing.' });
-      return;
-    }
-    // Looking at a card late is not a step the moderator would want to undo.
-    if (state.phase === 'DEALING') stageSnapshot(state);
-    markPlayerReady(state, playerId);
-    await commitState(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
-  });
+function requirePlayerId(data: ActionData): string {
+  return asString(data.playerId) || reject('A player is required.');
+}
 
-  handle('game.beginNight', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DEALING') {
-      reply(ack, { ok: false, error: 'The game is not dealing.' });
-      return;
-    }
-    stageSnapshot(state);
-    beginNight(state, 1);
-    await commitState(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
-  });
-
-  handle('history.restore', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    const snapshotId = Number(data.snapshotId);
-    if (!Number.isFinite(snapshotId)) {
-      reply(ack, { ok: false, error: 'Choose a history point.' });
-      return;
-    }
-    const summary = (await listSnapshots(state.id, 500)).find((entry) => entry.id === snapshotId);
-    const previous = summary ? await loadSnapshot(state.id, snapshotId) : undefined;
-    if (!summary || !previous) {
-      reply(ack, { ok: false, error: 'That history point is gone.' });
-      return;
-    }
+export function registerGameHandlers({ io, moderator, player }: HandlerContext): void {
+  /** Goes back to an earlier point, and forgets everything after it. */
+  async function restore(state: GameState, point: { id: number; seq: number } | undefined, missing: string): Promise<Reply> {
+    const previous = (point && (await loadSnapshot(state.id, point.id))) || reject(missing);
     previous.updatedAt = Date.now();
     replaceLoadedGame(state, previous);
     await saveGameState(previous);
-    await deleteSnapshotsFrom(state.id, summary.seq);
+    await deleteSnapshotsFrom(state.id, point!.seq);
     await broadcastRoom(io, previous.roomId);
-    emitGameEndedIfNeeded(io, previous);
-    emitNightPromptIfNeeded(io, previous);
-    reply(ack, { ok: true, phase: previous.phase, round: previous.round });
+    return { ok: true, phase: previous.phase, round: previous.round };
+  }
+
+  moderator('game.start', async ({ room, data }) => {
+    const running = room.status !== 'LOBBY' ? room.status : (await loadGameForRoom(room.id))?.phase;
+    if (running && running !== 'LOBBY') reject('This game has already started.');
+    const roleCounts = parseRoleCounts(data.roleCounts) ?? reject('Role counts are required.');
+    const players = await listPlayers(room.id);
+    if (players.length < 5 || players.length > 20) reject('A game needs between 5 and 20 players.');
+    const wanted = (data.settings ?? {}) as ActionData;
+    const { revealOnDeath, amuletOn, timers } =
+      (await updateRoomSettings(room.id, {
+        revealOnDeath: asBoolean(wanted.revealOnDeath),
+        amuletOn: asBoolean(wanted.amuletOn),
+      })) ?? room;
+    const problem = validateRoleSetup(players.length, roleCounts);
+    if (problem) reject(problem);
+    const state = createDealtGame({
+      gameId: randomUUID(),
+      roomId: room.id,
+      roomCode: room.code,
+      players: players.map(({ id, name, seatNo, connected, language, tokenHash }) => ({ id, name, seatNo, connected, language, tokenHash })),
+      roleCounts,
+      settings: { revealOnDeath, amuletOn, timers },
+    });
+    await saveNewGame(state);
+    await broadcastRoom(io, room.id);
+    return { ok: true, gameId: state.id, phase: state.phase };
   });
 
-  handle('moderator.override', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    const action = asString(data.action);
-    if (!action) {
-      reply(ack, { ok: false, error: 'An override action is required.' });
-      return;
-    }
-    if (action === 'undo') {
-      const snapshot = await loadLatestSnapshot(state.id);
-      if (!snapshot) {
-        reply(ack, { ok: false, error: 'Nothing to undo' });
-        return;
-      }
-      snapshot.updatedAt = Date.now();
-      replaceLoadedGame(state, snapshot);
-      await saveGameState(snapshot);
-      await deleteLatestSnapshot(state.id);
-      await broadcastRoom(io, snapshot.roomId);
-      if (snapshot.phase === 'ENDED') {
-        emitSafe(io, snapshot.roomId, 'game.ended', {
-          winner: snapshot.winner,
-          winners: [...snapshot.winners],
-        });
-      }
-      reply(ack, { ok: true, phase: snapshot.phase });
-      return;
-    }
-    const playerId = asString(data.playerId);
-    if (action === 'kill' || action === 'revive' || action === 'setRole') {
-      if (!playerId) {
-        reply(ack, { ok: false, error: 'A player is required.' });
-        return;
-      }
-    }
-    if (action === 'setRole') {
-      const roleKey = asString(data.roleKey);
-      if (!roleKey) {
-        reply(ack, { ok: false, error: 'A role is required.' });
-        return;
-      }
-      stageSnapshot(state);
-      const result = overrideSetRole(state, playerId as string, roleKey);
-      if (!result.ok) {
-        reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
-        return;
-      }
+  player('player.ready', async ({ loadGame, playerId }) => {
+    const state = await loadGame();
+    const self = state.players.find((entry) => entry.id === playerId) ?? reject('You are not part of this game.');
+    // Phones repeat this until they see it recorded, so a repeat is not an error.
+    if (self.ready) return { ok: true, phase: state.phase };
+    if (!canMarkReady(state)) reject('The game is not dealing.');
+    if (state.phase === 'DEALING') {
+      await play(io, state, () => markPlayerReady(state, playerId));
+    } else {
+      // Looking at a card late is not a step the moderator would want to undo.
+      markPlayerReady(state, playerId);
       await commitState(io, state);
-      reply(ack, { ok: true, phase: state.phase });
-      return;
     }
-    if (action === 'kill') {
-      const before = aliveIds(state);
-      stageSnapshot(state);
-      const result = overrideKill(state, playerId as string);
-      if (!result.ok) {
-        reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
-        return;
-      }
-      const deaths = newlyDead(state, before);
-      await commitState(io, state);
-      emitPlayerDied(io, state, deaths);
-      emitGameEndedIfNeeded(io, state);
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    if (action === 'teenage') {
-      if (!playerId) {
-        reply(ack, { ok: false, error: 'A player is required.' });
-        return;
-      }
-      const before = aliveIds(state);
-      stageSnapshot(state);
-      const result = judgeTeenageWerewolf(state, playerId as string, Boolean(data.said));
-      if (!result.ok) {
-        reply(ack, { ok: false, error: result.error ?? 'Judgment rejected.' });
-        return;
-      }
-      const deaths = newlyDead(state, before);
-      await commitState(io, state);
-      if (deaths.length > 0) emitPlayerDied(io, state, deaths);
-      emitGameEndedIfNeeded(io, state);
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    if (action === 'revive') {
-      stageSnapshot(state);
-      const result = overrideRevive(state, playerId as string);
-      if (!result.ok) {
-        reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
-        return;
-      }
-      await commitState(io, state);
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    if (action === 'endGame') {
-      const winner = asString(data.winner);
-      if (!winner) {
-        reply(ack, { ok: false, error: 'A winner is required.' });
-        return;
-      }
-      stageSnapshot(state);
-      const result = overrideEndGame(state, winner);
-      if (!result.ok) {
-        reply(ack, { ok: false, error: result.error ?? 'Override rejected.' });
-        return;
-      }
-      await commitState(io, state);
-      emitGameEndedIfNeeded(io, state);
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    reply(ack, { ok: false, error: 'Unknown override action.' });
+    return { ok: true, phase: state.phase };
   });
 
-  handle('game.playAgain', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'ENDED') {
-      reply(ack, { ok: false, error: 'The game has not ended yet.' });
-      return;
-    }
-    const records = await listPlayers(ctx.room.id);
-    const recordMap = new Map(records.map((record) => [record.id, record]));
+  moderator('game.beginNight', async ({ loadGame }) => {
+    const state = await loadGame();
+    if (state.phase !== 'DEALING') reject('The game is not dealing.');
+    await play(io, state, () => beginNight(state, 1));
+    return { ok: true, phase: state.phase };
+  });
+
+  moderator('history.restore', async ({ loadGame, data }) => {
+    const state = await loadGame();
+    const id = Number(data.snapshotId);
+    if (!Number.isFinite(id)) reject('Choose a history point.');
+    const point = (await listSnapshots(state.id, 500)).find((entry) => entry.id === id);
+    return restore(state, point, 'That history point is gone.');
+  });
+
+  moderator('moderator.override', async ({ loadGame, data }) => {
+    const state = await loadGame();
+    const action = asString(data.action) || reject('An override action is required.');
+    if (action === 'undo') return restore(state, (await listSnapshots(state.id, 1))[0], 'Nothing to undo');
+    const override = (Object.hasOwn(OVERRIDES, action) && OVERRIDES[action]) || reject('Unknown override action.');
+    await play(io, state, () => override(state, data));
+    return { ok: true, phase: state.phase };
+  });
+
+  moderator('game.playAgain', async ({ room, loadGame, data }) => {
+    const state = await loadGame();
+    if (state.phase !== 'ENDED') reject('The game has not ended yet.');
+    const records = await listPlayers(room.id);
     const players = [...state.players]
       .sort((a, b) => a.seatNo - b.seatNo)
-      .map((player) => {
-        const record = recordMap.get(player.id);
-        return {
-          id: player.id,
-          name: player.name,
-          seatNo: player.seatNo,
-          connected: record?.connected ?? player.connected,
-          language: record?.language ?? player.language,
-          tokenHash: player.tokenHash,
-        };
+      .map(({ id, name, seatNo, tokenHash, ...before }) => {
+        const { connected, language } = records.find((record) => record.id === id) ?? before;
+        return { id, name, seatNo, connected, language, tokenHash };
       });
-    const joining = new Set(asStringArray(data.spectatorIds) ?? []);
-    const newcomers = joining.size
-      ? (await listSpectators(ctx.room.id)).filter((spectator) => joining.has(spectator.id))
-      : [];
-    const taken = new Set([...players, ...records].map((player) => player.name.toLowerCase()));
+    const joining = new Set(asStringArray(data.spectatorIds));
+    const newcomers = joining.size > 0 ? (await listSpectators(room.id)).filter(({ id }) => joining.has(id)) : [];
+    const taken = new Set([...players, ...records].map(({ name }) => name.toLowerCase()));
     const seating = newcomers.flatMap((spectator) => {
       const name = freeName(spectator.name, taken);
-      const seatNo = Math.max(0, ...players.map((player) => player.seatNo)) + 1;
+      const seatNo = Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
       const { id, language, tokenHash } = spectator;
       players.push({ id, name, seatNo, connected: true, language, tokenHash });
       return seatSpectator(spectator, name, seatNo);
     });
     const roleCounts = parseRoleCounts(data.roleCounts) ?? { ...state.roleCounts };
-    if (players.length < 5 || players.length > 20) {
-      reply(ack, { ok: false, error: 'A game needs between 5 and 20 players.' });
-      return;
-    }
-    const setupError = validateRoleSetup(players.length, roleCounts);
-    if (setupError) {
-      reply(ack, { ok: false, error: setupError });
-      return;
-    }
-    const nextState = createDealtGame({
+    const problem = validateRoleSetup(players.length, roleCounts);
+    if (problem) reject(problem);
+    const next = createDealtGame({
       gameId: randomUUID(),
-      roomId: ctx.room.id,
-      roomCode: ctx.room.code,
+      roomId: room.id,
+      roomCode: room.code,
       players,
       roleCounts,
-      settings: { ...state.settings, timers: ctx.room.timers },
+      settings: { ...state.settings, timers: room.timers },
     });
-    await saveNewGame(nextState, state, [...seating, resetSpectatorAccess(ctx.room.id)]);
-    await broadcastRoom(io, ctx.room.id);
-    emitSafe(io, ctx.room.id, 'card.dealt', { phase: 'DEALING' });
-    await broadcastLobbyUpdated(io, ctx.room.id);
-    reply(ack, { ok: true, gameId: nextState.id, phase: nextState.phase });
+    await saveNewGame(next, state, [...seating, resetSpectatorAccess(room.id)]);
+    await broadcastRoom(io, room.id);
+    return { ok: true, gameId: next.id, phase: next.phase };
   });
 }

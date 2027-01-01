@@ -1,190 +1,50 @@
-import type { NightAction } from '../game/types.js';
-import {
-  advanceNightStep,
-  confirmNight,
-  hunterShoot,
-  setNightDeaths,
-  submitNightAction,
-} from '../game/engine.js';
+import { advanceNightStep, confirmNight, hunterShoot, setNightDeaths, submitNightAction } from '../game/engine.js';
 import { currentStep } from '../game/helpers.js';
-import { stageSnapshot } from '../store.js';
-import { emitSafe } from '../realtime.js';
-import {
-  aliveIds,
-  asStringArray,
-  commitState,
-  emitGameEndedIfNeeded,
-  emitNightPromptIfNeeded,
-  emitPlayerDied,
-  newlyDead,
-  reply,
-  requireAuth,
-  requireModerator,
-  requirePlayer,
-  requireState,
-} from '../socketSupport.js';
-import type { HandlerContext } from './context.js';
+import type { NightAction } from '../game/types.js';
+import { asString, asStringArray, play, reject, type HandlerContext } from './context.js';
 
-export function registerNightHandlers({ io, socket, handle }: HandlerContext): void {
-  handle('night.action', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const playerId = requirePlayer(ctx.auth, ack);
-    if (!playerId) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'NIGHT' || !state.night) {
-      reply(ack, { ok: false, error: 'It is not night.' });
-      return;
-    }
-    const step = currentStep(state.night);
-    if (!step) {
-      reply(ack, { ok: false, error: 'There is no active night step.' });
-      return;
-    }
-    const action: Omit<NightAction, 'actorId'> = { kind: step.kind };
-    if (data.targetId === null || typeof data.targetId === 'string') {
-      action.targetId = data.targetId;
-    }
-    if (data.targetIds !== undefined) {
-      const targetIds = asStringArray(data.targetIds);
-      if (!targetIds) {
-        reply(ack, { ok: false, error: 'Invalid targets.' });
-        return;
-      }
-      action.targetIds = targetIds;
-    }
-    if (typeof data.choice === 'string') action.choice = data.choice;
-    if (typeof data.text === 'string') action.text = data.text;
-    stageSnapshot(state);
-    const result = submitNightAction(state, playerId, action);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Action rejected.' });
-      return;
-    }
-    await commitState(io, state);
-    reply(ack, { ok: true });
+export function registerNightHandlers({ io, member, moderator, player }: HandlerContext): void {
+  player('night.action', async ({ loadGame, playerId, data }) => {
+    const state = await loadGame();
+    if (state.phase !== 'NIGHT' || !state.night) return reject('It is not night.');
+    const { kind } = currentStep(state.night) ?? reject('There is no active night step.');
+    const choice: Omit<NightAction, 'actorId'> = { kind, choice: asString(data.choice), text: asString(data.text) };
+    if (data.targetId === null || typeof data.targetId === 'string') choice.targetId = data.targetId;
+    if (data.targetIds !== undefined) choice.targetIds = asStringArray(data.targetIds) ?? reject('Invalid targets.');
+    await play(io, state, () => submitNightAction(state, playerId, choice));
   });
 
-  handle('moderator.nightAction', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    reply(ack, { ok: false, error: 'Players make their own night choices from their phones.' });
-  });
-
-  handle('night.next', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
+  moderator('night.next', async ({ loadGame, data }) => {
+    const state = await loadGame();
     // A second tap while the first is still being sent must not skip the next role.
-    const stepId = state.phase === 'NIGHT' && state.night ? (currentStep(state.night)?.id ?? null) : undefined;
-    if (data.stepId !== undefined && data.stepId !== stepId) {
-      reply(ack, { ok: true, phase: state.phase });
-      return;
-    }
-    if (state.phase !== 'NIGHT') {
-      reply(ack, { ok: false, error: 'It is not night.' });
-      return;
-    }
-    stageSnapshot(state);
-    advanceNightStep(state);
-    await commitState(io, state);
-    const nextPhase: string = state.phase;
-    if (nextPhase === 'DAWN_REVIEW') {
-      emitSafe(io, state.roomId, 'night.confirm', { phase: 'DAWN_REVIEW' });
-    }
-    reply(ack, { ok: true, phase: nextPhase });
+    const open = state.phase === 'NIGHT' && state.night ? (currentStep(state.night)?.id ?? null) : undefined;
+    if (data.stepId !== undefined && data.stepId !== open) return { ok: true, phase: state.phase };
+    if (state.phase !== 'NIGHT') reject('It is not night.');
+    await play(io, state, () => advanceNightStep(state));
+    return { ok: true, phase: state.phase };
   });
 
-  handle('night.setDeaths', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAWN_REVIEW') {
-      reply(ack, { ok: false, error: 'Night review is not open.' });
-      return;
-    }
-    const deathIds = asStringArray(data.deathIds);
-    if (!deathIds) {
-      reply(ack, { ok: false, error: 'Invalid death list.' });
-      return;
-    }
-    stageSnapshot(state);
-    const result = setNightDeaths(state, deathIds);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Could not set deaths.' });
-      return;
-    }
-    await commitState(io, state);
-    reply(ack, { ok: true });
+  moderator('night.setDeaths', async ({ loadGame, data }) => {
+    const state = await loadGame();
+    if (state.phase !== 'DAWN_REVIEW') reject('Night review is not open.');
+    const deathIds = asStringArray(data.deathIds) ?? reject('Invalid death list.');
+    await play(io, state, () => setNightDeaths(state, deathIds));
   });
 
-  handle('night.confirm', async (_data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    if (!requireModerator(ctx.auth, ack)) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    if (state.phase !== 'DAWN_REVIEW') {
-      reply(ack, { ok: false, error: 'Night review is not open.' });
-      return;
-    }
-    stageSnapshot(state);
-    const result = confirmNight(state);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Could not confirm the night.' });
-      return;
-    }
-    const deaths = [...(state.night?.resolved?.deaths ?? [])];
-    await commitState(io, state);
-    emitPlayerDied(io, state, deaths);
-    emitGameEndedIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+  moderator('night.confirm', async ({ loadGame }) => {
+    const state = await loadGame();
+    if (state.phase !== 'DAWN_REVIEW') reject('Night review is not open.');
+    await play(io, state, () => confirmNight(state));
+    return { ok: true, phase: state.phase };
   });
 
-  handle('hunter.shoot', async (data, ack) => {
-    const ctx = await requireAuth(socket, ack);
-    if (!ctx) return;
-    const state = await requireState(ctx.room.id, ack);
-    if (!state) return;
-    const pending = state.pendingHunterShot;
-    if (!pending) {
-      reply(ack, { ok: false, error: 'There is no Hunter shot waiting.' });
-      return;
-    }
-    if (ctx.auth.role === 'player') {
-      if (ctx.auth.playerId !== pending.hunterId) {
-        reply(ack, { ok: false, error: 'You cannot shoot right now.' });
-        return;
-      }
-    } else if (ctx.auth.role !== 'moderator') {
-      reply(ack, { ok: false, error: 'Only the Hunter or moderator can do that.' });
-      return;
-    }
-    let targetId: string | null = null;
-    if (data.targetId === null) targetId = null;
-    else if (typeof data.targetId === 'string') targetId = data.targetId;
-    else if (data.targetId !== undefined) {
-      reply(ack, { ok: false, error: 'Invalid target.' });
-      return;
-    }
-    const before = aliveIds(state);
-    stageSnapshot(state);
-    const result = hunterShoot(state, pending.hunterId, targetId);
-    if (!result.ok) {
-      reply(ack, { ok: false, error: result.error ?? 'Shot rejected.' });
-      return;
-    }
-    const deaths = newlyDead(state, before);
-    await commitState(io, state);
-    emitPlayerDied(io, state, deaths);
-    emitGameEndedIfNeeded(io, state);
-    emitNightPromptIfNeeded(io, state);
-    reply(ack, { ok: true, phase: state.phase });
+  member('hunter.shoot', async ({ auth, loadGame, data: { targetId = null } }) => {
+    const state = await loadGame();
+    const { hunterId } = state.pendingHunterShot ?? reject('There is no Hunter shot waiting.');
+    if (auth.role === 'spectator') reject('Only the Hunter or moderator can do that.');
+    if (auth.role === 'player' && auth.playerId !== hunterId) reject('You cannot shoot right now.');
+    if (targetId !== null && typeof targetId !== 'string') return reject('Invalid target.');
+    await play(io, state, () => hunterShoot(state, hunterId, targetId));
+    return { ok: true, phase: state.phase };
   });
 }

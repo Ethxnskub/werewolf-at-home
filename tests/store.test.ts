@@ -104,13 +104,6 @@ describe('rooms', () => {
     const updated = await store.updateRoomSettings(room.id, { revealOnDeath: true, amuletOn: false });
     expect(updated?.revealOnDeath).toBe(true);
     expect(updated?.amuletOn).toBe(false);
-
-    expect((await store.updateRoomStatus(room.id, 'NIGHT'))?.status).toBe('NIGHT');
-    expect((await store.listActiveRooms()).some((entry) => entry.id === room.id)).toBe(true);
-    expect((await store.listActiveRooms({ playingOnly: true })).some((entry) => entry.id === room.id)).toBe(true);
-
-    const lobbyRoom = (await store.createRoom()).room;
-    expect((await store.listActiveRooms({ playingOnly: true })).some((entry) => entry.id === lobbyRoom.id)).toBe(false);
   });
 });
 
@@ -140,7 +133,6 @@ describe('players', () => {
 
     const connected = await store.setPlayerConnected(players[0]!.id, true);
     expect(connected?.connected).toBe(true);
-    expect((await store.setPlayerLanguage(players[0]!.id, 'th'))?.language).toBe('th');
 
     const reversed = [...players].reverse().map((player) => player.id);
     expect(await store.reorderPlayers(room.id, reversed)).toBe(true);
@@ -220,38 +212,29 @@ describe('game state persistence', () => {
       { id: players[1]!.id, name: players[1]!.name, seatNo: 2, role: 'werewolf' },
       { id: players[2]!.id, name: players[2]!.name, seatNo: 3, role: 'seer' },
     ]);
+    const points = () => store.listSnapshots('snap-game');
     await store.saveGameState(state);
-    expect(await store.hasSnapshot('snap-game')).toBe(false);
-    expect(await store.loadLatestSnapshot('snap-game')).toBeUndefined();
+    expect(await points()).toHaveLength(0);
 
-    await store.saveSnapshot(state);
-    expect(await store.hasSnapshot('snap-game')).toBe(true);
-    expect(await store.loadLatestSnapshot('snap-game')).toEqual(state);
-
+    // A point is written together with the change that follows it.
+    store.stageSnapshot(state);
+    expect(await points()).toHaveLength(0);
     state.phase = 'DAY';
     state.updatedAt = 2000;
     await store.saveGameState(state);
-    expect((await store.loadGameForRoom(room.id))?.phase).toBe('DAY');
-    expect((await store.loadLatestSnapshot('snap-game'))?.phase).toBe('NIGHT');
+    store.stageSnapshot(state);
+    state.phase = 'VOTING';
+    await store.saveGameState(state);
+    await store.saveGameState(state);
+    expect((await points()).map((point) => point.phase)).toEqual(['DAY', 'NIGHT']);
 
-    await store.saveSnapshot(state);
-    expect((await store.loadLatestSnapshot('snap-game'))?.phase).toBe('DAY');
-
-    await store.deleteLatestSnapshot('snap-game');
-    expect((await store.loadLatestSnapshot('snap-game'))?.phase).toBe('NIGHT');
-    expect(await store.hasSnapshot('snap-game')).toBe(true);
-
-    await store.deleteLatestSnapshot('snap-game');
-    expect(await store.hasSnapshot('snap-game')).toBe(false);
-    expect(await store.loadLatestSnapshot('snap-game')).toBeUndefined();
-    await store.deleteLatestSnapshot('snap-game');
-  });
-
-  it('creates a snapshot even when no game row was saved yet', async () => {
-    const { room } = await store.createRoom();
-    const state = makeGameState('unsaved-game', room.id, room.code, [], 5000);
-    await store.saveSnapshot(state);
-    expect(await store.loadLatestSnapshot('unsaved-game')).toEqual(state);
+    const [day, night] = await points();
+    expect((await store.loadSnapshot('snap-game', night!.id))?.phase).toBe('NIGHT');
+    await store.deleteSnapshotsFrom('snap-game', day!.seq);
+    expect((await points()).map((point) => point.phase)).toEqual(['NIGHT']);
+    await store.deleteSnapshotsFrom('snap-game', night!.seq);
+    expect(await points()).toHaveLength(0);
+    expect(await store.loadSnapshot('snap-game', night!.id)).toBeUndefined();
   });
 });
 
@@ -281,7 +264,7 @@ describe('reconnect requests', () => {
     expect(await store.approveReconnectRequest(request.id)).toBeUndefined();
   });
 
-  it('denies a request without rotating the token and supports direct rotation', async () => {
+  it('denies a request without rotating the token', async () => {
     const { room } = await store.createRoom();
     const { player, token } = await store.createPlayer(room.id, 'Bob', 'en');
     const request = await store.createReconnectRequest(room.id, 'Bob', 'en');
@@ -290,13 +273,6 @@ describe('reconnect requests', () => {
     expect(await store.approveReconnectRequest(request.id)).toBeUndefined();
     expect((await store.getPlayerByToken(room.id, token))?.id).toBe(player.id);
     expect(await store.getReconnectRequest(room.id, request.id)).toEqual({ id: request.id, status: 'denied', playerId: player.id });
-
-    const rotated = await store.rotatePlayerToken(room.id, 'bob');
-    expect(rotated?.player.id).toBe(player.id);
-    expect(rotated?.token).not.toBe(token);
-    expect(await store.getPlayerByToken(room.id, token)).toBeUndefined();
-    expect((await store.getPlayerByToken(room.id, rotated!.token))?.id).toBe(player.id);
-    expect(await store.rotatePlayerToken(room.id, 'Nobody')).toBeUndefined();
   });
 });
 
@@ -347,10 +323,11 @@ describe('spectators and history', () => {
       { id: 'p2', name: 'Two', seatNo: 2, role: 'werewolf' },
     ]);
     await store.saveGameState(state);
-    await store.saveSnapshot(state, 'start');
-    const afterCast = { ...state, round: 2 };
-    await store.saveGameState(afterCast);
-    await store.saveSnapshot(afterCast);
+    store.stageSnapshot(state);
+    state.round = 2;
+    await store.saveGameState(state);
+    store.stageSnapshot(state);
+    await store.saveGameState(state);
 
     const snapshots = await store.listSnapshots(state.id);
     expect(snapshots).toHaveLength(2);

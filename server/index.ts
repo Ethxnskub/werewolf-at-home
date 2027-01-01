@@ -4,9 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { installApp } from './app.js';
-import { registerSocketHandlers } from './socketHandlers.js';
-import { pruneExpiredRooms } from './store.js';
-import { emitSafe } from './realtime.js';
+import { registerSocketHandlers } from './sockets.js';
 
 const app = express();
 const httpServer = createHttpServer(app);
@@ -47,24 +45,10 @@ export async function startServer(): Promise<void> {
     console.log(`Moonlit Village server listening on http://localhost:${port}`);
   });
 
-  const pruneTimer = setInterval(() => {
-    void (async () => {
-      try {
-        for (const roomId of await pruneExpiredRooms()) {
-          emitSafe(io, roomId, 'room.closed', { reason: 'expired' });
-        }
-      } catch {
-        // Ignore cleanup errors.
-      }
-    })();
-  }, 10 * 60 * 1000);
-  pruneTimer.unref();
-
   let shuttingDown = false;
   function shutdown(): void {
     if (shuttingDown) return;
     shuttingDown = true;
-    clearInterval(pruneTimer);
     io.close(() => {
       httpServer.close(() => {
         process.exit(0);

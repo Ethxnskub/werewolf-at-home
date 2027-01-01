@@ -185,11 +185,11 @@ describe('TC-17 reconnect and TC-18 snapshot undo', () => {
     state.roomId = room.id;
     state.roomCode = room.code;
     await store.saveGameState(state);
-    const before = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
-    expect(before.canUndo).toBe(false);
-    await store.saveSnapshot(state);
-    const after = views.buildModeratorView(room, state, [], [], await store.hasSnapshot(state.id), Date.now());
-    expect(after.canUndo).toBe(true);
+    const canUndo = async () => views.buildModeratorView(room, state, [], [], (await store.listSnapshots(state.id)).length > 0).canUndo;
+    expect(await canUndo()).toBe(false);
+    store.stageSnapshot(state);
+    await store.saveGameState(state);
+    expect(await canUndo()).toBe(true);
   });
 });
 

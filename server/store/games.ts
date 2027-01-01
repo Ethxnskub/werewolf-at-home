@@ -55,7 +55,7 @@ export function replaceLoadedGame(live: GameState, replacement: GameState): void
  * of the same object, so a rejected or retried action leaves no history entry.
  */
 export function stageSnapshot(state: GameState): void {
-  stagedSnapshots.set(state, snapshotStatement(state, ''));
+  stagedSnapshots.set(state, snapshotStatement(state));
 }
 
 /**
@@ -186,71 +186,37 @@ export async function loadGameForRoom(roomId: string): Promise<GameState | undef
   return readGameRow(row);
 }
 
-/** Remembers which version was read, so a later save notices if someone else saved first. */
-export function readGameRow(row: GameRow | undefined): GameState | undefined {
-  if (!row) return undefined;
+/** Undefined when there is nothing stored, or nothing that can be read. */
+function parseState(row: Pick<GameRow, 'state_json'> | undefined): GameState | undefined {
   try {
-    const state = JSON.parse(row.state_json) as GameState;
-    loadedVersions.set(state, Number(row.version));
-    savedLog.set(state, new Set((state.log ?? []).map((entry) => entry.id)));
-    return state;
+    return row && (JSON.parse(row.state_json) as GameState);
   } catch {
     return undefined;
   }
 }
 
-export async function listActiveGameStates(): Promise<Array<{ roomId: string; state: GameState }>> {
-  const rows = await all<{ room_id: string; state_json: string }>(
-    'SELECT room_id, state_json FROM games',
-  );
-  const active: Array<{ roomId: string; state: GameState }> = [];
-  for (const row of rows) {
-    try {
-      const state = JSON.parse(row.state_json) as GameState;
-      if (
-        state.phase === 'NIGHT' ||
-        state.phase === 'DAWN_REVIEW' ||
-        state.phase === 'DAY' ||
-        state.phase === 'VOTING'
-      ) {
-        active.push({ roomId: row.room_id, state });
-      }
-    } catch {
-      // Ignore corrupt snapshots.
-    }
-  }
-  return active;
+/** Remembers which version was read, so a later save notices if someone else saved first. */
+export function readGameRow(row: GameRow | undefined): GameState | undefined {
+  const state = parseState(row);
+  if (!row || !state) return undefined;
+  loadedVersions.set(state, Number(row.version));
+  savedLog.set(state, new Set((state.log ?? []).map((entry) => entry.id)));
+  return state;
 }
 
-function snapshotStatement(state: GameState, label: string): Statement {
+/** Rooms with a game that may have to move on by itself. */
+export async function listActiveGames(): Promise<Array<{ roomId: string }>> {
+  return all<{ roomId: string }>(
+    "SELECT DISTINCT room_id AS roomId FROM games WHERE phase IN ('NIGHT', 'DAWN_REVIEW', 'DAY', 'VOTING')",
+  );
+}
+
+function snapshotStatement(state: GameState): Statement {
   return {
     sql: `INSERT INTO game_snapshots (game_id, seq, round, phase, label, state_json, created_at)
-       SELECT ?, COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ? FROM game_snapshots WHERE game_id = ?`,
-    args: [state.id, state.round, state.phase, label, JSON.stringify(state), Date.now(), state.id],
+       SELECT ?, COALESCE(MAX(seq), 0) + 1, ?, ?, '', ?, ? FROM game_snapshots WHERE game_id = ?`,
+    args: [state.id, state.round, state.phase, JSON.stringify(state), Date.now(), state.id],
   };
-}
-
-export async function saveSnapshot(state: GameState, label = ''): Promise<void> {
-  const now = Date.now();
-  const createdAt = Number.isFinite(state.createdAt) ? state.createdAt : now;
-  const updatedAt = Number.isFinite(state.updatedAt) ? state.updatedAt : now;
-  await batch([
-    {
-      sql: `INSERT OR IGNORE INTO games (id, room_id, phase, round, winner, state_json, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        state.id,
-        state.roomId,
-        state.phase,
-        state.round,
-        state.winner ?? null,
-        JSON.stringify(state),
-        createdAt,
-        updatedAt,
-      ],
-    },
-    snapshotStatement(state, label),
-  ]);
 }
 
 /** The latest undo points. `game` is SQL for the game's id, with `arg` as its one parameter. */
@@ -284,47 +250,13 @@ export async function loadSnapshot(gameId: string, snapshotId: number): Promise<
     gameId,
     snapshotId,
   );
-  if (!row) return undefined;
-  try {
-    return JSON.parse(row.state_json) as GameState;
-  } catch {
-    return undefined;
-  }
+  return parseState(row);
 }
 
 export async function deleteSnapshotsFrom(gameId: string, seq: number): Promise<void> {
   await run('DELETE FROM game_snapshots WHERE game_id = ? AND seq >= ?', gameId, seq);
 }
 
-export async function loadLatestSnapshot(gameId: string): Promise<GameState | undefined> {
-  const row = await get<Pick<GameRow, 'state_json'>>(
-    'SELECT state_json FROM game_snapshots WHERE game_id = ? ORDER BY seq DESC, id DESC LIMIT 1',
-    gameId,
-  );
-  if (!row) return undefined;
-  try {
-    return JSON.parse(row.state_json) as GameState;
-  } catch {
-    return undefined;
-  }
-}
-
-export async function deleteLatestSnapshot(gameId: string): Promise<void> {
-  const row = await get<{ id: number }>(
-    'SELECT id FROM game_snapshots WHERE game_id = ? ORDER BY seq DESC, id DESC LIMIT 1',
-    gameId,
-  );
-  if (row) await run('DELETE FROM game_snapshots WHERE id = ?', row.id);
-}
-
 export async function deleteRoom(roomId: string): Promise<void> {
   await batch([clearGhostMessages(roomId), clearAvatars(roomId), { sql: 'DELETE FROM rooms WHERE id = ?', args: [roomId] }]);
-}
-
-export async function hasSnapshot(gameId: string): Promise<boolean> {
-  const row = await get<{ present?: number }>(
-    'SELECT 1 AS present FROM game_snapshots WHERE game_id = ? LIMIT 1',
-    gameId,
-  );
-  return Boolean(row);
 }

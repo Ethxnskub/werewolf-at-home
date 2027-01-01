@@ -2,16 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { timerMs } from '../../shared/timers.js';
 import type { DayState, GamePlayer, GameState, VoteResult } from './types.js';
 import { announceDayDeath, applyDeaths, type DeathOutcome } from './deaths.js';
-import { addLog, canSpeakToday, canVoteToday, isBanished, playerById } from './helpers.js';
+import { addLog, canSpeakToday, canVoteToday, isBanished, playerById, voteWeight } from './helpers.js';
 import { DONE, refuse, type Outcome } from './outcome.js';
 import { beginNight, checkWinAndEnd, makeDayState } from './phases.js';
 
 function eligibleVoters(state: GameState): GamePlayer[] {
   return state.players.filter((player) => canVoteToday(state, player));
-}
-
-function voteWeight(player: GamePlayer): number {
-  return player.role === 'mayor' ? 2 : 1;
 }
 
 export function nominate(state: GameState, actorId: string, nomineeId: string): Outcome {
