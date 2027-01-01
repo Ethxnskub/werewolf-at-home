@@ -81,6 +81,8 @@ function NightPanelBody({
   }, [prompt?.stepId]);
 
   const nameOf = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
+  const nameWithYou = ({ id, name }: { id: string; name: string }) =>
+    id === view.you.id ? pick(lang, `${name} (you)`, `${name} (คุณ)`) : name;
 
   if (view.nightResult?.inspected && view.nightResult.inspected.length > 0) {
     const live = view.nightResult.live;
@@ -293,7 +295,7 @@ function NightPanelBody({
               </div>
               <RadioCards
                 label={pick(lang, 'Kill potion target', 'เป้าหมายยาพิษ')}
-                options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: seatIcon(t.id) }))}
+                options={prompt.legalTargets.map((t) => ({ id: t.id, label: nameWithYou(t), icon: seatIcon(t.id) }))}
                 value={killTarget ? [killTarget] : []}
                 disabled={sending}
                 onChange={(id) => setKillTarget((prev) => (prev === id ? null : id))}
@@ -388,7 +390,7 @@ function NightPanelBody({
                 ? pick(lang, `Pick ${pickCount} players`, `เลือก ${pickCount} ผู้เล่น`)
                 : pick(lang, 'Pick one player', 'เลือกผู้เล่นหนึ่งคน')
             }
-            options={prompt.legalTargets.map((t) => ({ id: t.id, label: t.name, icon: seatIcon(t.id) }))}
+            options={prompt.legalTargets.map((t) => ({ id: t.id, label: nameWithYou(t), icon: seatIcon(t.id) }))}
             value={selected}
             disabled={sending}
             onChange={toggle}
@@ -498,6 +500,24 @@ function HunterPanelBody({
   );
 }
 
+function outNote(view: PlayerView, lang: Language): string {
+  if (view.players.some((player) => player.alive && player.roleKey)) {
+    return pick(
+      lang,
+      'You can now see everyone’s role below. Keep it secret until the game ends.',
+      'ตอนนี้คุณเห็นบทบาทของทุกคนด้านล่างแล้ว เก็บเป็นความลับจนกว่าเกมจะจบ'
+    );
+  }
+  if (view.pendingHunterShot?.canShoot) {
+    return pick(lang, 'You see everyone’s role after your shot.', 'คุณจะเห็นบทบาทของทุกคนหลังจากยิงแล้ว');
+  }
+  return pick(
+    lang,
+    'You still write to the living, so their roles stay hidden from you until the game ends.',
+    'คุณยังเขียนจดหมายถึงผู้ที่มีชีวิตอยู่ บทบาทของพวกเขาจึงถูกซ่อนจากคุณจนจบเกม'
+  );
+}
+
 export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
   const roleName =
     lang === 'th' ? view.you.roleNameTh ?? view.you.roleNameEn ?? '?' : view.you.roleNameEn ?? view.you.roleNameTh ?? '?';
@@ -554,13 +574,7 @@ export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
       <p className="out-role-line">
         {pick(lang, 'Your role was', 'บทบาทของคุณคือ')} <strong>{roleName}</strong>
       </p>
-      <p className="muted small">
-        {pick(
-          lang,
-          'Stay in the room. Public updates stay visible while the game continues.',
-          'อยู่ในห้องต่อ คุณยังเห็นความเคลื่อนไหวสาธารณะระหว่างเกมดำเนินไป'
-        )}
-      </p>
+      <p className="muted small">{outNote(view, lang)}</p>
       {showDawn && (
         <div className="out-section">
           <h3>{pick(lang, 'Last night', 'เมื่อคืน')}</h3>
@@ -593,22 +607,6 @@ export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
           </p>
         </div>
       )}
-      <div className="out-section">
-        <h3>{pick(lang, 'Still in the village', 'ยังอยู่ในหมู่บ้าน')}</h3>
-        {alive.length > 0 ? (
-          <ul className="out-alive-list">
-            {alive.map((player) => (
-              <li key={player.id}>
-                <Seat player={player} />
-                <span>{player.name}</span>
-                {publicRole(player) && <span className="muted small">{publicRole(player)}</span>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">{pick(lang, 'No one is left standing.', 'ไม่มีใครเหลืออยู่แล้ว')}</p>
-        )}
-      </div>
     </section>
   );
 }

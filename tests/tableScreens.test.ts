@@ -82,7 +82,7 @@ describe('village roster', () => {
       dawn: { deaths: [{ id: 'b', name: 'Bram', seatNo: 2, roleNameEn: 'Witch', roleNameTh: 'แม่มด' }] }
     }) as unknown as PlayerView;
   const render = (phase: string) =>
-    renderToStaticMarkup(createElement(VillageRoster, { view: view(phase), lang: 'en' }));
+    renderToStaticMarkup(createElement(VillageRoster, { ...view(phase), youId: 'a', lang: 'en' }));
 
   it('counts the living and names the roles of the dead', () => {
     const html = render('DAY');

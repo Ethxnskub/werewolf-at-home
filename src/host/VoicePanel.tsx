@@ -2,6 +2,7 @@ import type { Language, ModeratorView, SocketAuth } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
 import { VoiceDock } from '../voice/VoiceDock';
+import { TalkRing } from '../voice/speaking';
 import { useVoice } from '../voice/useVoice';
 
 /** The moderator turns voice chat on for the room and can mute single players. */
@@ -59,7 +60,8 @@ export function VoicePanel({
           {players.map((person) => {
             const isMuted = Boolean(muted.get(person.id));
             return (
-              <li key={person.id} className="voice-person" data-speaking={person.speaking || undefined}>
+              <li key={person.id} className="voice-person">
+                <TalkRing id={person.id} />
                 <span className="voice-person-name" title={person.name}>
                   {person.name}
                 </span>

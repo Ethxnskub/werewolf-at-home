@@ -6,7 +6,7 @@ import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { NotFoundPage } from '../components/StatusPage';
 import { PhaseCurtain, prefersReducedMotion } from '../components/motion';
 import { toast, ToastViewport } from '../components/Toast';
-import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { VoiceDock } from '../voice/VoiceDock';
 import { useVoice } from '../voice/useVoice';
 
@@ -111,7 +111,7 @@ function PlayerRoom({
   const [view, setView] = useState<PlayerView | null>(null);
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
-  const voteOut = useVoteOut(view?.voteOut);
+  const death = useAnnouncements(view);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   const voice = useVoice({ code, playerToken: token }, view?.voice);
   // The picture chosen on this device follows its owner into every room.
@@ -132,7 +132,7 @@ function PlayerRoom({
   const [beat, setBeat] = useState<{ phase: PlayerView['phase']; key: number } | null>(null);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    Boolean(voteOut.current || beat)
+    Boolean(death.current || beat)
   );
   const prevPhase = useRef<PlayerView['phase'] | null>(null);
   const aliveRef = useRef<boolean | null>(null);
@@ -166,8 +166,9 @@ function PlayerRoom({
     const was = aliveRef.current;
     aliveRef.current = alive;
     if (!view || alive !== false || was !== true || view.phase === 'ENDED') return;
-    // The vote announcement already tells this player.
-    if (view.voteOut?.player.id === view.you.id) return;
+    // An announcement already tells this player.
+    const announced = [...view.dayDeaths, ...(view.voteOut ? [view.voteOut] : [])];
+    if (announced.some((entry) => entry.player.id === view.you.id)) return;
     if (prefersReducedMotion()) return;
     const key = Date.now();
     setBeat({ phase: view.phase, key });
@@ -331,7 +332,7 @@ function PlayerRoom({
 
   return (
     <div className="pl-shell">
-      {view && <PhaseCurtain phase={view.phase} lang={lang} hold={Boolean(voteOut.current || beat)} />}
+      {view && <PhaseCurtain phase={view.phase} lang={lang} hold={Boolean(death.current || beat)} />}
       {beat && view && (
         <EliminationBeat
           view={view}
@@ -340,7 +341,7 @@ function PlayerRoom({
           onDismiss={() => setBeat(null)}
         />
       )}
-      <VoteOutReveal voteOut={voteOut.current} lang={lang} youId={view?.you.id} onClose={voteOut.dismiss} />
+      <DeathReveal death={death.current} lang={lang} youId={view?.you.id} onClose={death.dismiss} />
       <header className="pl-header pl-header-room">
         <BrandMark />
         <span className="room-chip">
@@ -387,7 +388,14 @@ function PlayerRoom({
           )}
         </div>
       )}
-      <VoiceDock voice={voice} rules={view?.voice} lang={lang} hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')} />
+      <VoiceDock
+        voice={voice}
+        rules={view?.voice}
+        lang={lang}
+        hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')}
+        // Only these two phases have no list of players on screen.
+        listed={view && view.phase !== 'DEALING' && view.phase !== 'ENDED' ? view.players : []}
+      />
       {!view ? (
         <div className="pl-card" role="status" aria-live="polite">
           <div className="skeleton">
@@ -401,7 +409,7 @@ function PlayerRoom({
           </p>
         </div>
       ) : view.game ? (
-        <Results view={view} lang={lang} hold={Boolean(voteOut.current)} auth={{ code, playerToken: token }}>
+        <Results view={view} lang={lang} hold={Boolean(death.current)} auth={{ code, playerToken: token }}>
           <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
         </Results>
       ) : (
@@ -458,7 +466,6 @@ function PlayerRoom({
             <Lobby view={view} lang={lang} auth={{ code, playerToken: token }} />
           ) : (
             <>
-              {!view.you.alive && !view.nightPrompt && <OutPanel view={view} lang={lang} />}
               {view.pendingHunterShot?.canShoot && (
                 <HunterPanel
                   targets={view.pendingHunterShot.legalTargets.map((target) => ({
@@ -466,6 +473,12 @@ function PlayerRoom({
                     avatar: view.players.find((player) => player.id === target.id)?.avatar
                   }))}
                   lang={lang} send={send} />
+              )}
+              {!view.you.alive && !view.nightPrompt && (
+                <>
+                  <OutPanel view={view} lang={lang} />
+                  <VillageRoster players={view.players} phase={view.phase} dawn={view.dawn} youId={view.you.id} lang={lang} />
+                </>
               )}
               <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
               {view.phase === 'DEALING' && (
@@ -510,9 +523,8 @@ function PlayerRoom({
               {(view.phase === 'DAY' || view.phase === 'VOTING') && (
                 <DayPanel key={`day-${view.phase}-${view.round}`} view={view} lang={lang} send={send} />
               )}
-              {/* Players who are out get their own list in OutPanel. */}
               {view.you.alive && ['DAWN_REVIEW', 'DAY', 'VOTING'].includes(view.phase) && (
-                <VillageRoster view={view} lang={lang} />
+                <VillageRoster players={view.players} phase={view.phase} dawn={view.dawn} youId={view.you.id} lang={lang} />
               )}
             </>
           )}

@@ -1,6 +1,6 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type { GameState } from './types.js';
-import { addLog, playerById } from './helpers.js';
+import { addLog, announceDayDeath, playerById } from './helpers.js';
 import { afterElimination, applyDeaths, beginNightIfAllReady, checkWinAndEnd, endGame, startDay } from './engine.js';
 
 export function hunterShoot(state: GameState, hunterId: string, targetId: string | null): { ok: boolean; error?: string } {
@@ -19,6 +19,7 @@ export function hunterShoot(state: GameState, hunterId: string, targetId: string
       byDay: resumePhase === 'VOTING',
       byIds: [hunterId],
     });
+    announceDayDeath(state, outcome.deaths, 'hunter', hunterId);
     addLog(state, 'hunter.shot', { hunterId, targetId, deaths: outcome.deaths });
     if (outcome.pendingHunter) return { ok: true };
   } else {
@@ -40,7 +41,9 @@ export function overrideKill(state: GameState, playerId: string): { ok: boolean;
   const player = playerById(state, playerId);
   if (!player) return { ok: false, error: 'Unknown player.' };
   if (!player.alive) return { ok: false, error: 'That player is already out.' };
-  const outcome = applyDeaths(state, [playerId], { source: 'moderator', byDay: state.phase === 'DAY' || state.phase === 'VOTING' });
+  const byDay = state.phase === 'DAY' || state.phase === 'VOTING';
+  const outcome = applyDeaths(state, [playerId], { source: 'moderator', byDay });
+  if (byDay) announceDayDeath(state, outcome.deaths);
   addLog(state, 'moderator.kill', { playerId, deaths: outcome.deaths });
   if (!outcome.pendingHunter) checkWinAndEnd(state);
   return { ok: true };
@@ -56,6 +59,7 @@ export function judgeTeenageWerewolf(state: GameState, playerId: string, said: b
   addLog(state, 'teenage.judge', { playerId, said });
   if (!said) {
     const outcome = applyDeaths(state, [playerId], { source: 'teenage_werewolf', byDay: true });
+    announceDayDeath(state, outcome.deaths);
     if (!outcome.pendingHunter) checkWinAndEnd(state);
   }
   return { ok: true };

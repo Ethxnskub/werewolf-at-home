@@ -14,7 +14,7 @@ import {
   type StateSyncPayload
 } from '../api';
 import { phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
-import { Seat } from '../components/Avatar';
+import { VillageRoster } from './VillageRoster';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { DayRing } from '../components/clock';
 import { VoteBars } from '../components/VoteBars';
@@ -23,7 +23,7 @@ import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { toast, ToastViewport } from '../components/Toast';
-import { VoteOutReveal, useVoteOut } from '../components/VoteOutReveal';
+import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { momentOf, useGameSounds } from '../sound';
 import { SoundToggle } from '../components/SoundToggle';
 import { Awards } from '../components/Awards';
@@ -46,10 +46,10 @@ export default function SpectatorApp() {
   const [view, setView] = useState<SpectatorView | null>(null);
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
-  const voteOut = useVoteOut(view?.voteOut);
+  const death = useAnnouncements(view);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    Boolean(voteOut.current)
+    Boolean(death.current)
   );
   const voice = useVoice({ code, spectatorToken: spectatorToken ?? undefined }, view?.voice);
   const [closed, setClosed] = useState(false);
@@ -226,8 +226,8 @@ export default function SpectatorApp() {
 
   return (
     <div className="pl-shell">
-      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(voteOut.current)} />
-      <VoteOutReveal voteOut={voteOut.current} lang={lang} onClose={voteOut.dismiss} />
+      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(death.current)} />
+      <DeathReveal death={death.current} lang={lang} onClose={death.dismiss} />
       <header className="pl-header">
         <BrandMark />
         <div className="pl-header-right">
@@ -257,7 +257,13 @@ export default function SpectatorApp() {
             {phaseBanner}
           </div>
         )}
-        <VoiceDock voice={voice} rules={view?.voice} lang={lang} hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')} />
+        <VoiceDock
+          voice={voice}
+          rules={view?.voice}
+          lang={lang}
+          hostName={pick(lang, 'Moderator', 'ผู้ดำเนินเกม')}
+          listed={view?.players ?? []}
+        />
         <section className="pl-statusbar">
           <div className="pl-status-text">
             <span className="pl-status-phase">
@@ -363,7 +369,7 @@ export default function SpectatorApp() {
         {view && ended && view.game && (
           <section className="pl-card pl-result-hero">
             <span className="eyebrow">{pick(lang, 'Game over', 'จบเกม')}</span>
-            {!voteOut.current && (
+            {!death.current && (
               <>
                 <EmberBurst winner={view.game.winner} />
                 <WinnerConfetti winner={view.game.winner} />
@@ -381,17 +387,7 @@ export default function SpectatorApp() {
         )}
 
         {view && (
-          <section className="pl-card">
-            <div className="village-roster-head">
-              <h3>{pick(lang, 'The village', 'หมู่บ้าน')}</h3>
-              <span className="muted small tabular">
-                {pick(
-                  lang,
-                  `${view.players.filter((p) => p.alive).length} of ${view.players.length} alive`,
-                  `มีชีวิต ${view.players.filter((p) => p.alive).length} จาก ${view.players.length}`
-                )}
-              </span>
-            </div>
+          <VillageRoster players={view.players} phase={view.phase} dawn={view.dawn} lang={lang}>
             {!ended && view.roleAccess !== 'approved' && (
               <p className="small muted spectator-access" role="status">
                 {view.roleAccess === 'pending'
@@ -399,27 +395,7 @@ export default function SpectatorApp() {
                   : pick(lang, 'The moderator is keeping roles hidden from you.', 'ผู้ดำเนินเกมไม่เปิดเผยบทบาทให้คุณเห็น')}
               </p>
             )}
-            <ul className="seat-grid">
-              {view.players.map((player) => (
-                <li key={player.id} className="seat-tile" data-dead={!player.alive || undefined}>
-                  <Seat player={player} />
-                  <span className="seat-tile-copy">
-                    <span className="seat-tile-name">{player.name}</span>
-                    {(player.roleNameEn || !player.alive) && (
-                      <span className="seat-tile-note">
-                        {[
-                          lang === 'th' ? player.roleNameTh : player.roleNameEn,
-                          !player.alive && pick(lang, 'Dead', 'เสียชีวิต')
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          </VillageRoster>
         )}
       </main>
       <ToastViewport closeLabel={pick(lang, 'Dismiss notification', 'ปิดการแจ้งเตือน')} />

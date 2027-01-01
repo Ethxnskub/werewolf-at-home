@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Language, VoiceSilence, VoiceView } from '../../shared/views';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import { TalkRing } from './speaking';
 import type { VoiceControls } from './useVoice';
 
 function silenceText(reason: VoiceSilence, lang: Language): string {
@@ -43,12 +44,13 @@ function statusText(voice: VoiceControls, silence: VoiceSilence | null, lang: La
     : pick(lang, 'Turning on your microphone…', 'กำลังเปิดไมโครโฟน…');
 }
 
-/** Joining, leaving and muting voice chat, and who is talking right now. */
+/** Joining, leaving and muting voice chat. */
 export function VoiceDock({
   voice,
   rules,
   lang,
   hostName,
+  listed,
   extra,
   children
 }: {
@@ -56,12 +58,14 @@ export function VoiceDock({
   rules: VoiceView | null | undefined;
   lang: Language;
   hostName: string;
+  /** Everyone with a tile elsewhere on the screen, which flashes when they talk. The others get one here. */
+  listed?: ReadonlyArray<{ id: string }>;
   extra?: ReactNode;
   children?: ReactNode;
 }) {
   if (!rules?.on) return null;
   const connected = voice.status === 'connected';
-  const talking = voice.people.filter((person) => person.speaking).map((person) => person.name || hostName);
+  const unlisted = listed ? voice.people.filter((person) => !listed.some((entry) => entry.id === person.id)) : [];
   return (
     <section className="voice-dock" data-live={voice.heard || undefined} aria-label={pick(lang, 'Voice chat', 'แชทเสียง')}>
       <div className="voice-row">
@@ -114,15 +118,15 @@ export function VoiceDock({
           {extra}
         </div>
       </div>
-      {connected && talking.length > 0 && (
-        <p className="small voice-talking">
-          <span className="voice-bars" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          {pick(lang, 'Talking', 'กำลังพูด')}: {talking.join(', ')}
-        </p>
+      {connected && unlisted.length > 0 && (
+        <ul className="voice-people">
+          {unlisted.map((person) => (
+            <li key={person.id} className="voice-person">
+              <TalkRing id={person.id} />
+              <span className="voice-person-name">{person.name || hostName}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {children}
     </section>

@@ -19,7 +19,7 @@ import {
 import { endDayTally } from '../game/engine.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
 import { buildDawnSummary,
-  buildVoteOut, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
+  buildDayDeaths, buildVoteOut, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
 
 function buildModeratorNomination(
   state: GameState,
@@ -218,6 +218,7 @@ export function buildLobbyModeratorView(
     reconnectRequests: reconnectRequestViews(requests),
     spectators: spectatorViews(spectators),
     voteOut: null,
+    dayDeaths: [],
     history: [],
     roleCounts: {},
     amulet: null,
@@ -310,6 +311,7 @@ export function buildModeratorView(
     reconnectRequests: reconnectRequestViews(requests),
     spectators: spectatorViews(spectators, now),
     voteOut: buildVoteOut(state, true),
+    dayDeaths: buildDayDeaths(state, true),
     history: history.map((entry) => ({ ...entry, at: entry.createdAt })),
     roleCounts: { ...state.roleCounts },
     amulet,
