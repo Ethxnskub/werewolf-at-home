@@ -10,6 +10,7 @@ import type { Send } from '../room/useSend';
 import { TabBar } from '../components/TabBar';
 import { joinUrlFor, kickNotice } from './helpers';
 import { LastSeen } from './LastSeen';
+import { Panel } from './Panel';
 import { ReconnectRequests } from './ReconnectRequests';
 import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
@@ -60,13 +61,14 @@ export function LobbyPanel({
     <>
       <div className="host-grid host-grid-lobby" data-tab={tab}>
         <div className="col">
-          <section className="panel">
-            <div className="panel-head">
-              <h2>{pick(lang, 'Players', 'ผู้เล่น')}</h2>
+          <Panel
+            title={pick(lang, 'Players', 'ผู้เล่น')}
+            badge={
               <span className={`pill ${playerCount >= 5 ? 'pill-ok' : ''}`}>
                 {playerCount} {pick(lang, 'players', 'ผู้เล่น')}
               </span>
-            </div>
+            }
+          >
             <div className="join-strip nw-join-strip">
               <div className="nw-join-copy">
                 <span className="section-label">{pick(lang, 'Players join here', 'ผู้เล่นเข้าที่นี่')}</span>
@@ -173,14 +175,11 @@ export function LobbyPanel({
                 )}
               />
             )}
-          </section>
+          </Panel>
 
           <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
 
-          <section className="panel room-settings">
-            <div className="panel-head">
-              <h2>{pick(lang, 'Room settings', 'ตั้งค่าห้อง')}</h2>
-            </div>
+          <Panel className="room-settings" title={pick(lang, 'Room settings', 'ตั้งค่าห้อง')}>
             <RoomOptions
               options={view.settings}
               idPrefix="lobby-switch"
@@ -193,7 +192,7 @@ export function LobbyPanel({
               </span>
               <TimerSettings settings={view.settings} lang={lang} send={send} />
             </div>
-          </section>
+          </Panel>
         </div>
 
         <RoleSetup view={view} lang={lang} send={send} onMissing={setMissingRoles} />

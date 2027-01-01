@@ -7,6 +7,7 @@ import { nameFinder } from '../players';
 import type { Send } from '../room/useSend';
 import { MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
+import { Panel } from './Panel';
 
 export function EventLog({
   view,
@@ -44,16 +45,19 @@ export function EventLog({
     if (press(snapshotId)) void send('history.restore', { snapshotId });
   };
   return (
-    <section className="panel event-log" aria-label={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}>
-      <div className="panel-head">
-        <h2>{pick(lang, 'Event log', 'บันทึกเหตุการณ์')}</h2>
+    <Panel
+      className="event-log"
+      aria-label={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}
+      title={pick(lang, 'Event log', 'บันทึกเหตุการณ์')}
+      badge={
         <div className="row">
           <span className="pill">{log.length}</span>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
             {open ? pick(lang, 'Hide', 'ซ่อน') : pick(lang, 'Show', 'แสดง')}
           </button>
         </div>
-      </div>
+      }
+    >
       {!open ? null : (
         <div className="history-controls">
           {roundStarts.length > 0 && (
@@ -100,6 +104,6 @@ export function EventLog({
           />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
