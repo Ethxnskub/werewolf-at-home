@@ -18,13 +18,13 @@ import {
   voterCount,
   currentStep,
   isBanished,
-  isPackMember,
+  isWolf,
   isSilenced,
   isVampire,
   seatOrder,
-  winningPlayerIds,
 } from '../game/helpers.js';
 import { endDayTally } from '../game/engine.js';
+import { winningPlayerIds } from '../game/win.js';
 import { gameAwards } from '../game/awards.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { buildDawnSummary, buildDayDeaths, buildVoteOut, buildGameRoles, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';
@@ -48,9 +48,9 @@ function selfDisplayRole(player: GamePlayer, phase: Phase): string | null {
 function buildAllies(state: GameState, self: GamePlayer): PlayerAllyView[] {
   const role = self.role;
   const allyIds: string[] = [];
-  if (isPackMember(role) || role === 'minion') {
+  if (isWolf(role) || role === 'minion') {
     for (const player of state.players) {
-      if (player.id !== self.id && isPackMember(player.role)) allyIds.push(player.id);
+      if (player.id !== self.id && isWolf(player.role)) allyIds.push(player.id);
     }
   } else if (isVampire(role)) {
     for (const player of state.players) {

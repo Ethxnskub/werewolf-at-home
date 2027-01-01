@@ -100,11 +100,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       const updated = await updateRoomSettings(ctx.room.id, settingsPatch);
       if (updated) currentRoom = updated;
     }
-    const setupError = validateRoleSetup(
-      players.length,
-      roleCounts,
-      currentRoom.amuletOn,
-    );
+    const setupError = validateRoleSetup(players.length, roleCounts);
     if (setupError) {
       reply(ack, { ok: false, error: setupError });
       return;
@@ -369,11 +365,7 @@ export function registerGameHandlers({ io, socket, handle }: HandlerContext): vo
       reply(ack, { ok: false, error: 'A game needs between 5 and 20 players.' });
       return;
     }
-    const setupError = validateRoleSetup(
-      players.length,
-      roleCounts,
-      state.settings.amuletOn,
-    );
+    const setupError = validateRoleSetup(players.length, roleCounts);
     if (setupError) {
       reply(ack, { ok: false, error: setupError });
       return;

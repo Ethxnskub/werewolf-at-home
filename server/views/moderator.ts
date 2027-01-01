@@ -14,9 +14,9 @@ import {
   isBanished,
   isSilenced,
   seatOrder,
-  winningPlayerIds,
 } from '../game/helpers.js';
 import { endDayTally } from '../game/engine.js';
+import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
 import { buildDawnSummary,
   buildDayDeaths, buildVoteOut, remainingForDay, roleDisplay, timerTotalForDay } from './common.js';

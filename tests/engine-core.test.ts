@@ -20,11 +20,11 @@ import { customGame, defaultPlayers, finishToDawn, readyAll, rolePlayer, setStep
 
 describe('role setup and secure dealing', () => {
   it('validates 5-20 players, role totals and role caps', () => {
-    expect(validateRoleSetup(4, { villager: 4 }, false)).toMatch(/between 5 and 20/);
-    expect(validateRoleSetup(5, { villager: 4 }, false)).toMatch(/must equal/);
-    expect(validateRoleSetup(5, { werewolf: 2, villager: 3, seer: 1 }, false)).toMatch(/must equal/);
-    expect(validateRoleSetup(5, { seer: 2, villager: 3 }, false)).toMatch(/at most 1/);
-    expect(validateRoleSetup(5, { werewolf: 2, seer: 1, witch: 1, villager: 1 }, false)).toBeNull();
+    expect(validateRoleSetup(4, { villager: 4 })).toMatch(/between 5 and 20/);
+    expect(validateRoleSetup(5, { villager: 4 })).toMatch(/must equal/);
+    expect(validateRoleSetup(5, { werewolf: 2, villager: 3, seer: 1 })).toMatch(/must equal/);
+    expect(validateRoleSetup(5, { seer: 2, villager: 3 })).toMatch(/at most 1/);
+    expect(validateRoleSetup(5, { werewolf: 2, seer: 1, witch: 1, villager: 1 })).toBeNull();
   });
 
   it('deals 100 games with matching counts and varying order', () => {

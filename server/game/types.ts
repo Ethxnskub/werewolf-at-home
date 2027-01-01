@@ -1,7 +1,4 @@
-import type { GameSettings } from '../../shared/views.js';
-
-export type Language = 'en' | 'th';
-export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOTING' | 'ENDED';
+import type { GameSettings, Language, NightResolvedView, Phase, VoteResultView } from '../../shared/views.js';
 
 export interface PlayerFlags {
   lovers?: string[];
@@ -54,7 +51,7 @@ export interface GamePlayer {
   flags: PlayerFlags;
 }
 
-export type { GameSettings };
+export type { GameSettings, Language, Phase };
 
 export interface NightAction {
   actorId: string;
@@ -88,7 +85,6 @@ export type StepKind =
   | 'troublemaker'
   | 'ghost'
   | 'bodyguard'
-  | 'cursed'
   | 'witch'
   | 'magician'
   | 'huntress'
@@ -105,7 +101,6 @@ export interface NightStep {
   scriptEn: string;
   scriptTh: string;
   legalTargets: string[];
-  allowSelf: boolean;
   optional: boolean;
   status: 'waiting' | 'done' | 'skipped';
   noteOnly?: boolean;
@@ -119,24 +114,7 @@ export interface NightStep {
   };
 }
 
-export interface AttackRecord {
-  targetId: string;
-  source: string;
-  blockedBy?: string;
-  convertedTo?: string;
-  delayed?: boolean;
-}
-
-export type NightVerdictTone = 'danger' | 'safe' | 'neutral';
-
-export interface NightResult {
-  attacks: AttackRecord[];
-  deaths: string[];
-  saved: Array<{ targetId: string; by: string }>;
-  changes: Array<{ playerId: string; from: string; to: string; reason: string }>;
-  notes: Array<{ en: string; th: string }>;
-  inspected: Array<{ actorId: string; targetId: string; resultEn: string; resultTh: string; tone: NightVerdictTone }>;
-}
+export type NightResult = NightResolvedView;
 
 export interface NightState {
   steps: NightStep[];
@@ -149,7 +127,7 @@ export interface NightState {
   privateResults?: Record<string, NightResult['inspected'][number]>;
 }
 
-export interface Nomination {
+interface Nomination {
   id: string;
   nomineeId: string;
   nominatorId: string;
@@ -160,20 +138,10 @@ export interface Nomination {
   result?: VoteResult | null;
 }
 
-export interface VoteResult {
-  nomineeId: string;
-  live: number;
-  die: number;
-  totalVotes: number;
-  eliminated: boolean;
-  skipReason?: string;
-  princeSurvived?: boolean;
-  martyrSaved?: boolean;
-  secondEliminationId?: string | null;
-}
+export type VoteResult = VoteResultView;
 
 /** The latest player removed by a vote, kept after the day ends so everyone can be told. */
-export interface VoteOut {
+interface VoteOut {
   id: string;
   /** Missing in games saved before there were other announcements to order it against. */
   at?: number;
@@ -214,14 +182,14 @@ export interface DayState {
   endVotes?: string[];
 }
 
-export interface AmuletState {
+interface AmuletState {
   holderId: string;
   previousHolders: string[];
   destroyed: boolean;
   attacked: boolean;
 }
 
-export interface GameLogEntry {
+interface GameLogEntry {
   id: string;
   at: number;
   type: string;
