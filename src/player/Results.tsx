@@ -63,7 +63,7 @@ export function Results({
       </section>
       <RoleReveal players={withPictures(game.allRoles, view.players)} winnerIds={game.winnerPlayerIds} youId={view.you.id} lang={lang} hold={hold} />
       <GameStory log={log} cast={game.allRoles} lang={lang} />
-      <Awards awards={game.awards} lang={lang} nameOf={nameOf} />
+      <Awards awards={game.awards} lang={lang} nameOf={nameOf} youId={view.you.id} />
       {children}
       <section className="pl-card result-details">
         <SegmentedTabs
