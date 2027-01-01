@@ -1071,19 +1071,6 @@ h2 {
   margin: 0 auto;
 }
 
-.status-tag {
-  align-self: center;
-  margin: 0;
-  padding: 4px 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--heading);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
 .status-actions {
   display: flex;
   flex-direction: column;

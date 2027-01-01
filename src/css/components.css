@@ -69,7 +69,8 @@
   letter-spacing: -0.005em;
 }
 
-.nw-modal-title {
+.nw-modal-title,
+.mod-dialog-head h2 {
   font-size: 24px;
 }
 
@@ -533,6 +534,21 @@
   font-size: 13px;
 }
 
+/* A dead player's row steps back by colour, so the role in it stays easy to read. */
+.player-list > .list-item.dead {
+  opacity: 1;
+}
+
+.player-list .dead .name {
+  color: var(--nw-muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--nw-danger) 60%, transparent);
+}
+
+.player-list .dead .seat {
+  color: var(--nw-muted);
+}
+
 /* ---------- Results ---------- */
 
 .result-role-card {
@@ -600,6 +616,28 @@
 
 .status-actions .btn-lg {
   width: 100%;
+}
+
+/* The password dialog opens like every other one. */
+.mod-dialog {
+  padding: 0;
+}
+
+.mod-dialog-body {
+  gap: 16px;
+  padding: 20px;
+}
+
+.mod-dialog-head .btn-icon {
+  margin: -8px -8px -8px 0;
+}
+
+.mod-dialog .field label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* The icon already carries the colour. */
@@ -728,7 +766,7 @@
     padding-inline: 7px;
   }
 
-  /* The dimmed row shows it already; screen readers still get the word. */
+  /* The crossed-out name shows it already; screen readers still get the word. */
   .player-list .dead .pill:not(.role-pill) {
     position: absolute;
     width: 1px;

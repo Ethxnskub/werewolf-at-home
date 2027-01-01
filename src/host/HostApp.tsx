@@ -235,9 +235,14 @@ function HostRoom({ code, lang }: { code: string; lang: Language }) {
             </div>
           </div>
           <div className="room-bar-actions">
-            <button type="button" className="btn btn-sm btn-ghost" onClick={() => navigate('/host')}>
-              <Icon name="arrow-left" size={14} />
-              {pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              title={pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
+              onClick={() => navigate('/host')}
+            >
+              <Icon name="arrow-left" size={16} />
+              <span className="room-bar-back">{pick(lang, 'Dashboard', 'แดชบอร์ด')}</span>
             </button>
           </div>
         </div>

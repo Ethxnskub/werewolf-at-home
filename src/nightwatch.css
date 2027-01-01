@@ -1280,10 +1280,6 @@ h2 {
   overflow-y: auto;
 }
 
-.mod-dialog-eyebrow {
-  margin: 0 0 2px;
-}
-
 .status-card .eyebrow {
   color: var(--nw-muted);
 }
