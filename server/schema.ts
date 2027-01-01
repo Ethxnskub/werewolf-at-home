@@ -28,6 +28,8 @@ export const TABLES = [
     language TEXT NOT NULL DEFAULT 'en',
     created_at INTEGER NOT NULL,
     last_seen_at INTEGER NOT NULL,
+    account_id TEXT,
+    username TEXT,
     UNIQUE(room_id, name)
   )`,
   `CREATE TABLE IF NOT EXISTS games (
@@ -111,7 +113,9 @@ export const TABLES = [
     language TEXT NOT NULL DEFAULT 'en',
     role_access TEXT NOT NULL DEFAULT 'pending',
     created_at INTEGER NOT NULL,
-    last_seen_at INTEGER NOT NULL
+    last_seen_at INTEGER NOT NULL,
+    account_id TEXT,
+    username TEXT
   )`,
   `CREATE TABLE IF NOT EXISTS ghost_messages (
     id TEXT PRIMARY KEY,
@@ -138,6 +142,35 @@ export const TABLES = [
     token_hash TEXT PRIMARY KEY,
     expires_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS accounts (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    email_key TEXT UNIQUE NOT NULL,
+    username TEXT NOT NULL,
+    username_key TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    language TEXT NOT NULL DEFAULT 'en',
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS account_sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS account_codes (
+    ticket_hash TEXT PRIMARY KEY,
+    purpose TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    tries INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS rate_limits (
+    key TEXT PRIMARY KEY,
+    count INTEGER NOT NULL,
+    resets_at INTEGER NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS idx_account_sessions ON account_sessions(account_id)',
   'CREATE INDEX IF NOT EXISTS idx_rooms_expires ON rooms(expires_at)',
   'CREATE INDEX IF NOT EXISTS idx_spectators_room ON spectators(room_id)',
   'CREATE INDEX IF NOT EXISTS idx_avatars_room ON avatars(room_id, player_id)',
@@ -158,6 +191,10 @@ export const ADDED_COLUMNS = [
   ['rooms', 'voice_applied', "TEXT NOT NULL DEFAULT ''"],
   ['players', 'avatar_id', 'TEXT'],
   ['players', 'voice_muted', 'INTEGER NOT NULL DEFAULT 0'],
+  ['players', 'account_id', 'TEXT'],
+  ['players', 'username', 'TEXT'],
+  ['spectators', 'account_id', 'TEXT'],
+  ['spectators', 'username', 'TEXT'],
   ['spectators', 'role_access', "TEXT NOT NULL DEFAULT 'pending'"],
   ['games', 'version', 'INTEGER NOT NULL DEFAULT 0'],
   ['reconnect_requests', 'player_id', 'TEXT'],

@@ -2,6 +2,7 @@ import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import type { Send } from '../room/useSend';
 import { Panel } from './Panel';
+import { PlayerName } from '../components/PlayerName';
 
 type Spectators = ModeratorView['spectators'];
 
@@ -36,7 +37,7 @@ export function SpectatorsPanel({
       <ul className="list">
         {watching.map((s) => (
           <li key={s.id} className="list-item one-line">
-            <span className="grow name" title={s.name}>{s.name}</span>
+            <span className="grow name" title={s.name}><PlayerName {...s} /></span>
             <span className="player-meta">
               {s.access === 'approved' ? (
                 <>

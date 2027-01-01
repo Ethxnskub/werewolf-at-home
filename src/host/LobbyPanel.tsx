@@ -4,6 +4,7 @@ import type { Language, ModeratorView } from '../api';
 import { ChatPanel } from '../components/Chat';
 import { pick } from '../i18n';
 import { Icon, MoonMark, QrCode } from '../components/ui';
+import { PlayerName } from '../components/PlayerName';
 import { PlayerRoster, type RosterPlayer } from '../components/PlayerRoster';
 import { copyText } from '../clipboard';
 import { useSecondTap } from '../hooks';
@@ -110,9 +111,9 @@ export function LobbyPanel({
               <div className="lobby-watchers">
                 <span className="section-label">{pick(lang, 'Watching the last game', 'ผู้ชมจากเกมที่แล้ว')}</span>
                 <ul className="list">
-                  {watchers.map(({ id, name }) => (
+                  {watchers.map(({ id, name, username }) => (
                     <li key={id} className="list-item one-line">
-                      <span className="grow name" title={name}>{name}</span>
+                      <span className="grow name" title={name}><PlayerName name={name} username={username} /></span>
                       <button type="button" className="btn btn-sm" onClick={() => void send('spectator.seat', { spectatorId: id })}>
                         <Icon name="plus" size={14} />
                         {pick(lang, 'Give a seat', 'ให้ที่นั่ง')}
@@ -140,6 +141,7 @@ export function LobbyPanel({
                 players={players.map<RosterPlayer>((p) => ({
                   id: p.id,
                   name: p.name,
+                  username: p.username,
                   seatNo: p.seatNo,
                   avatar: p.avatar,
                   status: p.ready ? 'ready' : p.connected ? 'online' : 'offline',

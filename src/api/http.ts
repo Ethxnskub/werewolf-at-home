@@ -1,6 +1,8 @@
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { storage } from '../storage';
 import type {
+  AccountSession,
+  AccountView,
   CreateRoomResponse,
   GameSettings,
   JoinResponse,
@@ -66,6 +68,11 @@ export function authHeaders(auth: Omit<SocketAuth, 'code'>): Record<string, stri
   return {};
 }
 
+const accountHeaders = (): Record<string, string> => {
+  const token = storage.getAccountToken();
+  return token ? { 'x-account-token': token } : {};
+};
+
 const moderatorHeaders = () => ({ 'x-moderator-session': storage.getModeratorToken() ?? '' });
 
 /* ---------- moderator ---------- */
@@ -82,6 +89,42 @@ export function createRoom(settings: GameSettings): Promise<CreateRoomResponse> 
   return post('/api/rooms', settings, moderatorHeaders());
 }
 
+/* ---------- accounts ---------- */
+
+/** Whether this server has accounts, and who is logged in on this device. */
+export function fetchAccount(): Promise<{ on: boolean; account: AccountView | null }> {
+  return request('/api/account', { headers: accountHeaders() });
+}
+
+/** Sends a code to the address. The ticket belongs to it. */
+export function registerAccount(details: { email: string; username: string; password: string; language: Language }): Promise<{ ticket: string }> {
+  return post('/api/account/register', details);
+}
+
+export function confirmAccount(ticket: string, code: string): Promise<AccountSession> {
+  return post('/api/account/verify', { ticket, code });
+}
+
+export function logIn(login: string, password: string): Promise<AccountSession> {
+  return post('/api/account/login', { login, password });
+}
+
+export function forgotPassword(email: string, language: Language): Promise<{ ticket: string }> {
+  return post('/api/account/forgot', { email, language });
+}
+
+export function resetPassword(ticket: string, code: string, password: string): Promise<AccountSession> {
+  return post('/api/account/reset', { ticket, code, password });
+}
+
+export function logOut(): Promise<{ ok: boolean }> {
+  return post('/api/account/logout', undefined, accountHeaders());
+}
+
+export function deleteAccount(password: string): Promise<{ ok: boolean }> {
+  return request('/api/account', { method: 'DELETE', headers: accountHeaders(), body: JSON.stringify({ password }) });
+}
+
 /* ---------- getting into a room ---------- */
 
 export function normalizeCode(input: string): string {
@@ -93,11 +136,11 @@ export function checkRoom(code: string): Promise<RoomStatus> {
 }
 
 export function joinRoom(code: string, name: string, language: Language): Promise<JoinResponse> {
-  return post(roomPath(code, '/join'), { name, language });
+  return post(roomPath(code, '/join'), { name, language }, accountHeaders());
 }
 
 export function spectateRoom(code: string, name: string, language: Language): Promise<SpectateResponse> {
-  return post(roomPath(code, '/spectate'), { name, language });
+  return post(roomPath(code, '/spectate'), { name, language }, accountHeaders());
 }
 
 export function createReconnectRequest(code: string, name: string, language: Language): Promise<{ requestId: string }> {

@@ -337,11 +337,11 @@ describe('leaderboard and past games', () => {
     const view = buildStats([
       game('1', 100, [['mind', true, 'seer'], ['Nut', false, 'werewolf']]),
       game('2', 200, [['Mind', true, 'seer'], ['Nut', true, 'villager']]),
-    ]);
+    ], null);
     expect(view.games.map((entry) => entry.id)).toEqual(['2', '1']);
     expect(view.leaderboard).toEqual([
-      { name: 'Mind', games: 2, wins: 2, survived: 2, awards: 2, topRole: 'seer' },
-      { name: 'Nut', games: 2, wins: 1, survived: 2, awards: 0, topRole: 'villager' },
+      { name: 'Mind', username: null, games: 2, wins: 2, survived: 2, awards: 2, topRole: 'seer' },
+      { name: 'Nut', username: null, games: 2, wins: 1, survived: 2, awards: 0, topRole: 'villager' },
     ]);
   });
 });

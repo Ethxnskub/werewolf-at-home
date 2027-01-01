@@ -454,3 +454,70 @@
     animation: none;
   }
 }
+
+/* ---------- Accounts ---------- */
+
+.account-card form,
+.account-delete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.account-card .nw-seg {
+  margin-block: 4px;
+}
+
+.account-input {
+  position: relative;
+}
+
+.account-input:has(.account-eye) .input {
+  padding-right: 52px;
+}
+
+.account-eye {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.account-eye[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.account-privacy {
+  text-align: center;
+}
+
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.account-who {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-who .icon {
+  flex: none;
+  color: var(--accent);
+}

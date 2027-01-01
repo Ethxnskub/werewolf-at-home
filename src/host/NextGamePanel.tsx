@@ -9,6 +9,7 @@ import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
 import type { Send } from '../room/useSend';
 import { Panel } from './Panel';
+import { PlayerName } from '../components/PlayerName';
 
 const MIN_PLAYERS = 5;
 const MAX_PLAYERS = 20;
@@ -113,7 +114,7 @@ export function NextGamePanel({
                     checked={choices[s.id] ?? s.connected}
                     onChange={(e) => setChoices((prev) => ({ ...prev, [s.id]: e.target.checked }))}
                   />
-                  <span className="role-seen-name">{s.name}</span>
+                  <span className="role-seen-name"><PlayerName {...s} /></span>
                   <span className="small muted">
                     {s.connected ? pick(lang, 'Watching', 'กำลังรับชม') : pick(lang, 'Offline', 'ออฟไลน์')}
                   </span>

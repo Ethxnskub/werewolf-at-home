@@ -7,7 +7,7 @@ interface StartGameInput {
   gameId: string;
   roomId: string;
   roomCode: string;
-  players: Array<Pick<GamePlayer, 'id' | 'name' | 'seatNo' | 'connected' | 'language' | 'tokenHash'>>;
+  players: Array<Pick<GamePlayer, 'id' | 'name' | 'seatNo' | 'connected' | 'language' | 'tokenHash' | 'accountId' | 'username'>>;
   roleCounts: Record<string, number>;
   settings: GameSettings;
 }

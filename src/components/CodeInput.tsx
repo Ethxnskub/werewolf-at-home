@@ -13,7 +13,8 @@ export function CodeInput({
   onChange,
   onComplete,
   invalid = false,
-  describedBy
+  describedBy,
+  autoComplete = 'off'
 }: {
   id: string;
   length: number;
@@ -23,6 +24,8 @@ export function CodeInput({
   onComplete?: () => void;
   invalid?: boolean;
   describedBy?: string;
+  /** `one-time-code` lets a phone offer the code it has just received. */
+  autoComplete?: string;
 }) {
   const cellsRef = useRef<HTMLSpanElement>(null);
   const [focused, setFocused] = useState(false);
@@ -80,7 +83,7 @@ export function CodeInput({
         inputMode="numeric"
         pattern="[0-9]*"
         enterKeyHint="next"
-        autoComplete="off"
+        autoComplete={autoComplete}
         maxLength={length}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}

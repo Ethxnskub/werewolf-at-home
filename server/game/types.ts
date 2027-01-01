@@ -46,6 +46,9 @@ export interface GamePlayer {
   connected: boolean;
   language: Language;
   tokenHash: string;
+  /** Missing for guests, and in games from before there were accounts. */
+  accountId?: string | null;
+  username?: string | null;
   role: string;
   originalRole: string;
   alive: boolean;

@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Server } from 'socket.io';
 import { db } from './db.js';
+import { accountRoutes } from './http/accountRoutes.js';
 import { fail, handleErrors, route } from './http/errors.js';
 import { moderatorRoutes } from './http/moderatorRoutes.js';
 import { playRoutes } from './http/playRoutes.js';
@@ -26,6 +27,7 @@ export function installApp(app: express.Express, io: Server): void {
       res.json({ ok: true });
     }),
   );
+  accountRoutes(api);
   moderatorRoutes(api);
   roomRoutes(api, io);
   playRoutes(api, io);

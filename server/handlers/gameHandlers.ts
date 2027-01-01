@@ -87,7 +87,16 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       gameId: randomUUID(),
       roomId: room.id,
       roomCode: room.code,
-      players: players.map(({ id, name, seatNo, connected, language, tokenHash }) => ({ id, name, seatNo, connected, language, tokenHash })),
+      players: players.map(({ id, name, seatNo, connected, language, tokenHash, accountId, username }) => ({
+        id,
+        name,
+        seatNo,
+        connected,
+        language,
+        tokenHash,
+        accountId,
+        username,
+      })),
       roleCounts,
       settings: { revealOnDeath, amuletOn, timers },
     });
@@ -150,8 +159,8 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const players = [...state.players]
       .sort((a, b) => a.seatNo - b.seatNo)
       .map(({ id, name, seatNo, tokenHash, ...before }) => {
-        const { connected, language } = records.find((record) => record.id === id) ?? before;
-        return { id, name, seatNo, connected, language, tokenHash };
+        const { connected, language, accountId, username } = records.find((record) => record.id === id) ?? before;
+        return { id, name, seatNo, connected, language, tokenHash, accountId, username };
       });
     const joining = new Set(asStringArray(data.spectatorIds));
     const newcomers = joining.size > 0 ? (await listSpectators(room.id)).filter(({ id }) => joining.has(id)) : [];
@@ -169,8 +178,8 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       }
       const name = freeName(spectator.name, taken);
       const seatNo = gone?.seatNo ?? Math.max(0, ...players.map((entry) => entry.seatNo)) + 1;
-      const { id, language, tokenHash } = spectator;
-      players.push({ id, name, seatNo, connected: true, language, tokenHash });
+      const { id, language, tokenHash, accountId, username } = spectator;
+      players.push({ id, name, seatNo, connected: true, language, tokenHash, accountId, username });
       return [...(gone ? vacateSeat(room.id, gone.id) : []), ...seatSpectator(spectator, name, seatNo)];
     });
     players.sort((a, b) => a.seatNo - b.seatNo);

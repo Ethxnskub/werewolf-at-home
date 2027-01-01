@@ -39,3 +39,8 @@ export function withPictures<T extends { id: string }>(
 ): Array<T & { avatar?: string | null }> {
   return roles.map((role) => ({ ...role, avatar: players.find(({ id }) => id === role.id)?.avatar }));
 }
+
+/** "Nick (username)" where only words fit, such as on the choices of a vote. */
+export function fullName({ name, username }: { name: string; username?: string | null }): string {
+  return username ? `${name} (${username})` : name;
+}

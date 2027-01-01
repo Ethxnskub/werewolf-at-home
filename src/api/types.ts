@@ -1,4 +1,4 @@
-import type { ModeratorView, PlayerView, SpectatorView } from '../../shared/views';
+import type { AccountView, ModeratorView, PlayerView, SpectatorView } from '../../shared/views';
 
 export type * from '../../shared/views';
 
@@ -23,6 +23,12 @@ export interface RoomStatus {
   playerCount: number;
   /** Names of players who have a seat and are not there. */
   away?: string[];
+}
+
+/** What logging in, signing up and a new password all answer with. */
+export interface AccountSession {
+  token: string;
+  account: AccountView;
 }
 
 export interface JoinResponse {

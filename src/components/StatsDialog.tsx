@@ -5,15 +5,16 @@ import { awardTitle } from './Awards';
 import { Modal } from './Modal';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Icon } from './ui';
+import { PlayerName } from './PlayerName';
 
 function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
   return (
     <ol className="stats-list">
       {stats.leaderboard.map((person, index) => (
-        <li key={person.name} className="stats-row" data-top={index < 3 || undefined}>
+        <li key={person.username ?? person.name} className="stats-row" data-top={index < 3 || undefined}>
           <span className="seat">{index + 1}</span>
           <span className="stats-copy">
-            <strong>{person.name}</strong>
+            <strong><PlayerName {...person} /></strong>
             <span className="small muted">
               {person.games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${person.games} games`, `${person.games} เกม`)}
               {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleLabel(person.topRole, lang)}`}
@@ -54,7 +55,7 @@ function PastGameItem({ game, lang, onDelete }: { game: PastGame; lang: Language
         <ul className="past-game-players">
           {game.players.map((player) => (
             <li key={player.name}>
-              <span>{player.name}</span>
+              <span><PlayerName {...player} /></span>
               <span className="muted">{roleLabel(player.roleKey, lang)}</span>
               {player.won && <span className="pill pill-ok">{pick(lang, 'Won', 'ชนะ')}</span>}
             </li>
@@ -133,11 +134,15 @@ export function StatsButton({
         open={open}
         onClose={() => setOpen(false)}
         title={title}
-        description={pick(
-          lang,
-          'Every finished game counts. Use the same name each time to keep your score.',
-          'นับทุกเกมที่เล่นจบ ใช้ชื่อเดิมทุกครั้งเพื่อสะสมคะแนน'
-        )}
+        description={
+          stats?.byAccount
+            ? pick(lang, 'Every finished game counts for your account, whatever your nickname.', 'ทุกเกมที่เล่นจบนับให้บัญชีของคุณ ไม่ว่าจะใช้ชื่อเล่นอะไร')
+            : pick(
+                lang,
+                'Every finished game counts. Use the same name each time to keep your score.',
+                'นับทุกเกมที่เล่นจบ ใช้ชื่อเดิมทุกครั้งเพื่อสะสมคะแนน'
+              )
+        }
         closeLabel={pick(lang, 'Close', 'ปิด')}
         maxWidth={560}
         className="stats-dialog"
@@ -169,6 +174,16 @@ export function StatsButton({
           ) : stats.totalGames === 0 ? (
             <div className="empty">
               <p>{pick(lang, 'No finished games yet. Play one and it shows up here.', 'ยังไม่มีเกมที่เล่นจบ เล่นจบแล้วจะแสดงที่นี่')}</p>
+            </div>
+          ) : tab === 'leaderboard' && stats.leaderboard.length === 0 ? (
+            <div className="empty">
+              <p>
+                {pick(
+                  lang,
+                  'A fresh start: nobody has finished a game with an account yet. Older games are under Past games.',
+                  'เริ่มนับใหม่: ยังไม่มีใครเล่นจบด้วยบัญชี เกมเก่าอยู่ในแท็บเกมที่ผ่านมา'
+                )}
+              </p>
             </div>
           ) : tab === 'leaderboard' ? (
             <Leaderboard stats={stats} lang={lang} />

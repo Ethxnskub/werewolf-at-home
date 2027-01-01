@@ -120,9 +120,10 @@ function buildDay(state: GameState, now: number): ModeratorDayView | null {
 function buildVisitors(requests: ReconnectRequestRecord[], spectators: SpectatorRecord[], now: number) {
   return {
     reconnectRequests: requests.map(({ id, name, language, createdAt }) => ({ id, name, language, createdAt })),
-    spectators: spectators.map(({ id, name, roleAccess, lastSeenAt }) => ({
+    spectators: spectators.map(({ id, name, username, roleAccess, lastSeenAt }) => ({
       id,
       name,
+      username,
       connected: now - lastSeenAt < SPECTATOR_STALE_MS,
       access: roleAccess,
     })),
@@ -146,9 +147,10 @@ export function buildLobbyModeratorView(
     awards: [],
     players: [...players]
       .sort((a, b) => a.seatNo - b.seatNo)
-      .map(({ id, name, seatNo, connected, avatar, voiceMuted, language }) => ({
+      .map(({ id, name, username, seatNo, connected, avatar, voiceMuted, language }) => ({
         id,
         name,
+        username,
         seatNo,
         connected,
         avatar,
@@ -208,12 +210,13 @@ export function buildModeratorView(
     settings: { ...state.settings, timers: state.phase === 'ENDED' ? room.timers : state.settings.timers },
     awards: gameAwards(state),
     players: seatOrder(state).map((player) => {
-      const { id, name, seatNo, alive, ready, role, originalRole } = player;
+      const { id, name, username, seatNo, alive, ready, role, originalRole } = player;
       const record = records.find((entry) => entry.id === id);
       const { roleNameEn, roleNameTh } = roleNames(role);
       return {
         id,
         name,
+        username,
         seatNo,
         connected: record?.connected ?? player.connected,
         avatar: record?.avatar ?? null,

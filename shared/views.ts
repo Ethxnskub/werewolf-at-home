@@ -28,17 +28,25 @@ export interface AwardView {
   count: number;
 }
 
+/** Who is logged in, as they see it themselves. Nobody else is shown an email address. */
+export interface AccountView {
+  email: string;
+  username: string;
+}
+
 export interface PastGame {
   id: string;
   endedAt: number;
   winner: string | null;
   rounds: number;
-  players: Array<{ name: string; roleKey: string; won: boolean; survived: boolean }>;
+  players: Array<{ name: string; username?: string | null; roleKey: string; won: boolean; survived: boolean }>;
   awards: Array<{ key: AwardKey; names: string[] }>;
 }
 
 export interface PlayerStats {
+  /** The nickname they played with last. */
   name: string;
+  username: string | null;
   games: number;
   wins: number;
   survived: number;
@@ -48,6 +56,8 @@ export interface PlayerStats {
 
 export interface StatsView {
   totalGames: number;
+  /** Whether wins count for accounts, or for nicknames where there are none. */
+  byAccount: boolean;
   leaderboard: PlayerStats[];
   /** The latest games, newest first. */
   games: PastGame[];
@@ -122,6 +132,7 @@ export interface LogEntry {
 export interface ModeratorPlayerView {
   id: string;
   name: string;
+  username?: string | null;
   seatNo: number;
   connected: boolean;
   /** Where the player's own picture is, for `/api/avatars/:id`. */
@@ -261,7 +272,7 @@ export interface ModeratorView {
   log: LogEntry[];
   canUndo: boolean;
   history: Array<{ id: number; seq: number; round: number; phase: string; label: string; at: number }>;
-  spectators: Array<{ id: string; name: string; connected: boolean; access: RoleAccess }>;
+  spectators: Array<{ id: string; name: string; username?: string | null; connected: boolean; access: RoleAccess }>;
   awards: AwardView[];
   voteOut: VoteOutView | null;
   dayDeaths: DayDeathView[];
@@ -287,6 +298,8 @@ export interface PlayerSelfView {
 export interface PlayerListEntryView {
   id: string;
   name: string;
+  /** Of their account. Null for a guest. */
+  username?: string | null;
   seatNo: number;
   connected: boolean;
   avatar?: string | null;
@@ -454,6 +467,7 @@ export interface PlayerGameOverView {
   allRoles: Array<{
     id: string;
     name: string;
+    username?: string | null;
     seatNo: number;
     alive: boolean;
     roleKey: string;

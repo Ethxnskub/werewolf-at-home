@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
 import { storage } from '../storage';
 import { RenameDialog } from './RenameDialog';
+import { PlayerName } from '../components/PlayerName';
 
 export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Language; auth: SocketAuth; send: Send }) {
   const players = useMemo(() => bySeat(view.players), [view.players]);
@@ -95,7 +96,7 @@ export function Lobby({ view, lang, auth, send }: { view: PlayerView; lang: Lang
               <TalkRing id={p.id} />
               <Seat player={p} />
               <span className="seat-tile-copy">
-                <span className="seat-tile-name">{p.name}</span>
+                <span className="seat-tile-name"><PlayerName {...p} /></span>
                 {p.id === view.you.id ? (
                   <span className="seat-tile-note seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>
                 ) : (

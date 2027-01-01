@@ -18,6 +18,8 @@ function recordsFor(state: GameState): PlayerRecord[] {
     language: 'en',
     createdAt: 0,
     lastSeenAt: 0,
+    accountId: null,
+    username: null,
   }));
 }
 

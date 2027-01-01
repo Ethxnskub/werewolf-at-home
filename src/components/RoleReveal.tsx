@@ -7,10 +7,12 @@ import { TalkRing } from '../voice/speaking';
 import { Seat } from './Avatar';
 import { roleArt } from './RoleCard';
 import { MoonMark } from './ui';
+import { PlayerName } from './PlayerName';
 
 export interface RevealedPlayer {
   id: string;
   name: string;
+  username?: string | null;
   seatNo: number;
   alive: boolean;
   avatar?: string | null;
@@ -84,7 +86,7 @@ export function RoleReveal({
 }
 
 function RevealCard({ player, you, order, lang }: { player: RevealedPlayer; you: boolean; order: number; lang: Language }) {
-  const { id, name, alive, roleKey, dealtKey } = player;
+  const { id, name, username, alive, roleKey, dealtKey } = player;
   const small = roleArt(roleKey, 'small');
   const role = roleLabel(roleKey, lang);
   return (
@@ -102,7 +104,7 @@ function RevealCard({ player, you, order, lang }: { player: RevealedPlayer; you:
         </span>
         <Seat player={player} />
       </span>
-      <span className="reveal-name">{name}</span>
+      <span className="reveal-name"><PlayerName name={name} username={username} /></span>
       <span className="reveal-role" data-team={roleDefinition(roleKey)?.team}>
         {role}
       </span>

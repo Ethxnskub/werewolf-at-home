@@ -47,7 +47,7 @@ export function nameLookup(state: GameState): (id: string | null | undefined) =>
 export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[] {
   return [...records]
     .sort((a, b) => a.seatNo - b.seatNo)
-    .map(({ id, name, seatNo, connected, avatar }) => ({ id, name, seatNo, connected, avatar, alive: true }));
+    .map(({ id, name, username, seatNo, connected, avatar }) => ({ id, name, username, seatNo, connected, avatar, alive: true }));
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
@@ -58,12 +58,13 @@ export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerV
 /** Everyone in their seats, with the roles this viewer may know. */
 export function buildPlayerList(state: GameState, records: PlayerRecord[], seesAllRoles: boolean): PlayerListEntryView[] {
   return seatOrder(state).map((player) => {
-    const { id, name, seatNo, alive } = player;
+    const { id, name, seatNo, alive, username } = player;
     const record = records.find((entry) => entry.id === id);
     const isPublic = state.phase === 'ENDED' || (state.settings.revealOnDeath && !alive);
     return {
       id,
       name,
+      username,
       seatNo,
       connected: record?.connected ?? player.connected,
       avatar: record?.avatar ?? null,
@@ -202,9 +203,10 @@ export function buildGameOver(state: GameState): PlayerGameOverView | null {
     endedReasonEn: state.endedReason,
     endedReasonTh: state.endedReasonTh,
     awards: gameAwards(state),
-    allRoles: seatOrder(state).map(({ id, name, seatNo, alive, role, originalRole }) => ({
+    allRoles: seatOrder(state).map(({ id, name, username, seatNo, alive, role, originalRole }) => ({
       id,
       name,
+      username,
       seatNo,
       alive,
       ...roleNames(role),

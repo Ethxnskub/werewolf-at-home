@@ -129,6 +129,18 @@ export function PlayerRoom({
       </GoneScreen>
     );
   }
+  // With an account the same answer comes when the seat was opened somewhere else.
+  if (departure?.reason === 'kicked' && storage.getAccountToken()) {
+    return (
+      <GoneScreen {...away} icon="users" title={pick(lang, 'You are no longer in this seat', 'คุณไม่ได้อยู่ที่นั่งนี้แล้ว')} action={pick(lang, 'Join again', 'เข้าร่วมอีกครั้ง')}>
+        {pick(
+          lang,
+          'Your seat was opened on another phone, or the moderator removed you. Join again to play on this one.',
+          'ที่นั่งของคุณถูกเปิดในมือถืออีกเครื่อง หรือผู้ดำเนินเกมนำคุณออก เข้าร่วมอีกครั้งเพื่อเล่นในเครื่องนี้'
+        )}
+      </GoneScreen>
+    );
+  }
   if (departure?.reason === 'kicked') {
     return (
       <GoneScreen {...away} icon="kick" title={pick(lang, 'You were removed from the room', 'คุณถูกนำออกจากห้องแล้ว')} action={pick(lang, 'Join another room', 'เข้าร่วมห้องอื่น')}>

@@ -122,7 +122,7 @@ export async function getPlayerByToken(roomId: string, token: string): Promise<P
 
 /** Why someone could not sit down. */
 export class NoSeatError extends Error {
-  constructor(readonly reason: 'name_taken' | 'room_full' | 'already_started') {
+  constructor(readonly reason: 'name_taken' | 'room_full' | 'already_started' | 'already_seated') {
     super(reason);
   }
 }
@@ -136,17 +136,25 @@ interface NewSeat {
   tokenHash: string;
   connected: boolean;
   language: Language;
+  /** Missing for a guest. */
+  account?: Owner | null;
+}
+
+/** Whose seat it is, across rooms and names. */
+export interface Owner {
+  id: string;
+  username: string;
 }
 
 /** Sits someone down. One statement, so that people who join at the same moment never share a seat or a name. */
-async function sitDown({ id, roomId, name, tokenHash, connected, language }: NewSeat): Promise<void> {
+async function sitDown({ id, roomId, name, tokenHash, connected, language, account }: NewSeat): Promise<void> {
   const now = Date.now();
   const sameName = name.toLowerCase();
   const seated = await run(
-    `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
-     SELECT ?, ?, ?, (SELECT COALESCE(MAX(seat_no), 0) + 1 FROM players WHERE room_id = ?), ?, ?, ?, ?, ?
+    `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at, account_id, username)
+     SELECT ?, ?, ?, (SELECT COALESCE(MAX(seat_no), 0) + 1 FROM players WHERE room_id = ?), ?, ?, ?, ?, ?, ?, ?
      WHERE (SELECT COUNT(*) FROM players WHERE room_id = ?) < ?
-       AND NOT EXISTS (SELECT 1 FROM players WHERE room_id = ? AND (name = ? OR lower(trim(name)) = ?))
+       AND NOT EXISTS (SELECT 1 FROM players WHERE room_id = ? AND (name = ? OR lower(trim(name)) = ? OR account_id = ?))
        AND NOT EXISTS (SELECT 1 FROM rooms WHERE id = ? AND status <> 'LOBBY')`,
     id,
     roomId,
@@ -157,15 +165,19 @@ async function sitDown({ id, roomId, name, tokenHash, connected, language }: New
     normalizeLanguage(language),
     now,
     now,
+    account?.id ?? null,
+    account?.username ?? null,
     roomId,
     MAX_PLAYERS,
     roomId,
     name,
     sameName,
+    account?.id ?? null,
     roomId,
   );
   if (seated > 0) return;
   const players = await listPlayers(roomId);
+  if (account && players.some((player) => player.accountId === account.id)) throw new NoSeatError('already_seated');
   if (players.some((player) => player.name.trim().toLowerCase() === sameName)) throw new NoSeatError('name_taken');
   throw new NoSeatError(players.length >= MAX_PLAYERS ? 'room_full' : 'already_started');
 }
@@ -174,20 +186,32 @@ export async function createPlayer(
   roomId: string,
   name: string,
   language: Language = 'en',
+  account?: Owner | null,
 ): Promise<{ player: PlayerRecord; token: string }> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error('Player name is required.');
   const id = randomUUID();
   const token = generateSecret();
-  await sitDown({ id, roomId, name: trimmed, tokenHash: hashSecret(token), connected: false, language });
+  await sitDown({ id, roomId, name: trimmed, tokenHash: hashSecret(token), connected: false, language, account });
   const player = await getPlayerById(id);
   if (!player) throw new Error('Failed to create player.');
   return { player, token };
 }
 
+const ownerOf = ({ accountId: id, username }: Pick<SpectatorRecord, 'accountId' | 'username'>): Owner | null =>
+  id && username ? { id, username } : null;
+
+/** Hands a seat or a place to watch to the device its owner is on now. The one before it is let go. */
+export async function reissueToken(table: 'players' | 'spectators', id: string): Promise<string> {
+  const token = generateSecret();
+  await run(`UPDATE ${table} SET token_hash = ?, last_seen_at = ? WHERE id = ?`, hashSecret(token), Date.now(), id);
+  return token;
+}
+
 /** Gives a watcher a seat while the room is in the lobby. They keep their id and their token. */
-export async function seatInLobby({ id, roomId, tokenHash, language }: SpectatorRecord, name: string): Promise<void> {
-  await sitDown({ id, roomId, name, tokenHash, connected: true, language });
+export async function seatInLobby(spectator: SpectatorRecord, name: string): Promise<void> {
+  const { id, roomId, tokenHash, language } = spectator;
+  await sitDown({ id, roomId, name, tokenHash, connected: true, language, account: ownerOf(spectator) });
   await run('DELETE FROM spectators WHERE id = ?', id);
 }
 
@@ -213,6 +237,7 @@ export async function createSpectator(
   roomId: string,
   name: string,
   language: Language = 'en',
+  account?: Owner | null,
 ): Promise<{ spectator: SpectatorRecord; token: string }> {
   const token = generateSecret();
   const now = Date.now();
@@ -225,10 +250,12 @@ export async function createSpectator(
     roleAccess: 'pending',
     createdAt: now,
     lastSeenAt: now,
+    accountId: account?.id ?? null,
+    username: account?.username ?? null,
   };
   await run(
-    `INSERT INTO spectators (id, room_id, name, token_hash, language, created_at, last_seen_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO spectators (id, room_id, name, token_hash, language, created_at, last_seen_at, account_id, username)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     spectator.id,
     roomId,
     spectator.name,
@@ -236,6 +263,8 @@ export async function createSpectator(
     spectator.language,
     now,
     now,
+    spectator.accountId,
+    spectator.username,
   );
   return { spectator, token };
 }
@@ -267,8 +296,8 @@ export function resetSpectatorAccess(roomId: string): Statement {
 export function seatSpectator(spectator: SpectatorRecord, name: string, seatNo: number): Statement[] {
   return [
     {
-      sql: `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      sql: `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at, account_id, username)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
       args: [
         spectator.id,
         spectator.roomId,
@@ -278,6 +307,8 @@ export function seatSpectator(spectator: SpectatorRecord, name: string, seatNo: 
         spectator.language,
         Date.now(),
         spectator.lastSeenAt,
+        spectator.accountId,
+        spectator.username,
       ],
     },
     { sql: 'DELETE FROM spectators WHERE id = ?', args: [spectator.id] },

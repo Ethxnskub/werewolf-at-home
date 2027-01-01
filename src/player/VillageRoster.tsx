@@ -6,6 +6,7 @@ import { Seat } from '../components/Avatar';
 import { pick } from '../i18n';
 import { bySeat, roleNameOf } from '../players';
 import { TalkRing } from '../voice/speaking';
+import { PlayerName } from '../components/PlayerName';
 
 /** Everyone in the village, with the roles this person may know. */
 export function VillageRoster({
@@ -49,7 +50,7 @@ export function VillageRoster({
               <TalkRing id={player.id} />
               <Seat player={player} />
               <span className="seat-tile-copy">
-                <span className="seat-tile-name">{player.name}</span>
+                <span className="seat-tile-name"><PlayerName {...player} /></span>
                 {(you || role || !player.alive) && (
                   <span className="seat-tile-note" data-team={role ? roleDefinition(player.roleKey ?? '')?.team : undefined}>
                     {you && <span className="seat-tile-you">{pick(lang, 'You', 'คุณ')}</span>}

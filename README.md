@@ -2,7 +2,7 @@
 
 **A moderator-led Werewolf party game for your phones and one shared screen.**
 
-One person runs the night from the **Nightwatch Console**, a calm, high-contrast game-master dashboard. Everyone else scans a room code or QR link, gets a secret role card on their phone, and the village wakes, argues and votes together. No accounts, no card decks to shuffle, no app install.
+One person runs the night from the **Nightwatch Console**, a calm, high-contrast game-master dashboard. Everyone else scans a room code or QR link, gets a secret role card on their phone, and the village wakes, argues and votes together. No card decks to shuffle, no app install.
 
 Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 
@@ -15,6 +15,7 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **A table that talks.** Voice chat on every phone, and one chat for the whole room: everyone writes by day, the pack writes to itself in red day and night, and the dead read it all and talk among themselves.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
 - **An icon on the phone.** Add the game to the home screen and it opens full screen, without an app store. There is no service worker, so a phone never keeps an old version.
+- **Accounts that remember.** Players register with a Gmail address, a username and a password, and still choose a nickname for each game. Lists show both, as `NickName (username)`. Wins count for the account, and the same account gets its seat back on any phone. Accounts are off until the server can send mail, see [Accounts](#accounts).
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
 
@@ -75,6 +76,8 @@ npm start
 | `TURSO_AUTH_TOKEN` | unset | Auth token for that database |
 | `CORS_ORIGIN` | unset | Comma-separated origins allowed to connect from another host |
 | `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | unset | [LiveKit](https://livekit.io) project for voice chat. Voice stays hidden unless all three are set |
+| `MAIL_USER`, `MAIL_PASSWORD` | unset | The Gmail address that sends codes, and its app password. Turns [accounts](#accounts) on |
+| `MAIL_HOST`, `MAIL_PORT` | `smtp.gmail.com`, `465` | Another mail server |
 | `MODERATOR_GRACE_MS` | `15000` | How long after the moderator's last check-in players see "The host is away". The room stays open |
 
 ### Deploying to Vercel
@@ -91,6 +94,18 @@ If you connect Turso from the project's **Storage** tab, Vercel adds both variab
 Without a database URL, API calls that need the database return `503 storage_not_configured`.
 
 A room ends when the moderator chooses **Leave room** or deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
+
+### Accounts
+
+With `MAIL_USER` and `MAIL_PASSWORD` set, everyone who plays or watches needs an account. Without them everyone joins with a nickname only and the leaderboard goes by nickname. The moderator uses the moderator password either way.
+
+1. Make a Gmail address for the game. An app password opens the whole mailbox, so do not use your own.
+2. Turn on 2-Step Verification for it, then create an [app password](https://myaccount.google.com/apppasswords).
+3. Add `MAIL_USER` (the address) and `MAIL_PASSWORD` (the 16 letters) under **Settings > Environment Variables** in the Vercel project, and redeploy.
+
+Gmail takes about 500 letters a day; the app stops at 450. What is kept about a person: the Gmail address, the username, a scrypt hash of the password, and which games they played. Nobody else is shown the address. **Account > Delete my account** on the join page removes all of it, and past games keep only the nickname.
+
+Turning accounts on starts the leaderboard fresh. Games from before stay under **Past games**.
 
 ### Voice chat
 
