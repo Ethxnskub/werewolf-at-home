@@ -1,5 +1,6 @@
 import type { Language, ModeratorNightStepView, ModeratorNightView, ModeratorView } from '../../api';
 import { Kbd, useShortcut } from '../../components/Kbd';
+import { ProgressRing } from '../../components/ProgressRing';
 import { StepProgress } from '../../components/StepProgress';
 import { Icon, MoonMark } from '../../components/ui';
 import { useSecondTap } from '../../hooks';
@@ -123,9 +124,12 @@ function CurrentStep({
                   : `${pick(lang, 'Waiting for', 'รอ')} ${waiting.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')}`}
             </span>
             {step.actorCount > 0 && (
-              <span className="night-control-count">
-                {step.submittedCount}/{step.actorCount}
-              </span>
+              <ProgressRing
+                value={step.submittedCount}
+                total={step.actorCount}
+                size={40}
+                label={pick(lang, `${step.submittedCount} of ${step.actorCount} have chosen`, `เลือกแล้ว ${step.submittedCount} จาก ${step.actorCount}`)}
+              />
             )}
           </p>
           {torn && (

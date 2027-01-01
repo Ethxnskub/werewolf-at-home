@@ -23,5 +23,11 @@ describe('RoleSeenPanel', () => {
     expect(html).toContain('1/3 seen');
     expect([...html.matchAll(/data-status="(\w+)"/g)].map((match) => match[1])).toEqual(['seen', 'sent', 'offline']);
     expect(renderToStaticMarkup(createElement(RoleSeenPanel, { players, lang: 'th' }))).toContain('ดูแล้ว 1/3');
+    // Whom the moderator has to remind, by name.
+    expect(html).toContain('2 players have not looked yet');
+    expect(html).toContain('Ben, Cora');
+    const all = renderToStaticMarkup(createElement(RoleSeenPanel, { players: players.map((player) => ({ ...player, ready: true })), lang: 'en' }));
+    expect(all).toContain('Everyone has seen their card');
+    expect(all).toContain('ring-check');
   });
 });

@@ -402,12 +402,6 @@
   color: var(--text);
 }
 
-.night-control-count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
 .night-control-script {
   margin-top: -6px;
   line-height: 1.55;
@@ -855,6 +849,20 @@
 
 .back-warning {
   color: var(--danger-text);
+}
+
+/* With a game running the button is inside, and only that can be pressed. */
+div.back-choice {
+  cursor: default;
+}
+
+div.back-choice:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.back-choice > .hold-button {
+  grid-column: 1 / -1;
 }
 
 .pack-torn {
