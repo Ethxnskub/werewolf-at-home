@@ -4,9 +4,9 @@ import { Icon, type IconName } from './ui';
 // Ported from 21st.dev "Toast" by @cnippet-dev (id 24297), rebuilt without Base UI
 // in the Nightwatch token set: stacked viewport, status icons, actions, auto-dismiss.
 
-export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
+type ToastVariant = 'success' | 'error' | 'info' | 'warning';
 
-export type ToastAction = {
+type ToastAction = {
   label: string;
   onClick: () => void;
 };

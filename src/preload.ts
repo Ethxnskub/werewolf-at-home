@@ -5,7 +5,7 @@ import { roleArt } from './components/RoleCard';
 const loading = new Map<string, Promise<void>>();
 
 /** Downloads and decodes an image once, so showing it later never flashes. Never rejects. */
-export function preloadImage(src: string): Promise<void> {
+function preloadImage(src: string): Promise<void> {
   let task = loading.get(src);
   if (!task) {
     const image = new Image();

@@ -2,8 +2,8 @@
 // Split-flap digits driven by the server's remaining time instead of an internal
 // interval, styled with Nightwatch Console tokens (see glass.css).
 import { useEffect, useState, type AnimationEvent } from 'react';
-import { formatClock } from '../api';
 import { prefersReducedMotion } from './motion';
+import { formatClock } from '../time';
 
 function FlipUnit({ digit, paused }: { digit: string; paused: boolean }) {
   const [displayDigit, setDisplayDigit] = useState(digit);

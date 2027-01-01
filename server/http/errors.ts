@@ -2,7 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { StorageNotConfiguredError } from '../db.js';
 
 /** Ends a request with a code that the app turns into a message. */
-export class HttpError extends Error {
+class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,

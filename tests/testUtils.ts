@@ -101,7 +101,3 @@ export function resolveAndConfirm(state: GameState): void {
 export function readyAll(state: GameState): void {
   for (const player of state.players) markPlayerReady(state, player.id);
 }
-
-export function aliveIds(state: GameState): string[] {
-  return state.players.filter((player) => player.alive).map((player) => player.id);
-}

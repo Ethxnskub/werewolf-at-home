@@ -6,6 +6,7 @@ import { LineupBar } from '../components/LineupBar';
 import { Icon } from '../components/ui';
 import { BalanceMeter } from './BalanceMeter';
 import { lineupWarnings, summarizeLineup, type RoleCounts } from './lineups';
+import type { Send } from '../room/useSend';
 
 const MIN_PLAYERS = 5;
 const MAX_PLAYERS = 20;
@@ -48,7 +49,7 @@ export function NextGamePanel({
 }: {
   view: Pick<ModeratorView, 'players' | 'spectators' | 'roleCounts'>;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const [choices, setChoices] = useState<Record<string, boolean>>({});
   const [picks, setPicks] = useState<Array<string | undefined>>([]);

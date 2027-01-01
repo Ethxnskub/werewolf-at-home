@@ -4,6 +4,7 @@ import { Icon } from '../components/ui';
 import { VoiceDock } from '../voice/VoiceDock';
 import { TalkRing } from '../voice/speaking';
 import { useVoice } from '../voice/useVoice';
+import type { Send } from '../room/useSend';
 
 /** The moderator turns voice chat on for the room and can mute single players. */
 export function VoicePanel({
@@ -15,7 +16,7 @@ export function VoicePanel({
   auth: SocketAuth;
   view: ModeratorView;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const voice = useVoice(auth, view.voice);
   if (!view.voice) return null;

@@ -1,13 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Language, PlayerView, SocketAuth } from '../api';
-import {
-  groupLogByRound,
-  keyVotesFromLog,
-  keyVoteOutcomeLabel,
-  pick,
-  teamLabel,
-  winnerLabel
-} from '../i18n';
+import { groupLogByRound, keyVotesFromLog, keyVoteOutcomeLabel } from '../gameLog';
+import { pick, teamLabel, winnerLabel } from '../i18n';
+import { bySeat, nameFinder, ownRoleName, roleNameOf } from '../players';
 import { Icon, MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
 import { SegmentedTabs } from '../components/SegmentedTabs';
@@ -19,13 +14,7 @@ import { roleDefinition } from '../../shared/roles';
 import { roleArt } from '../components/RoleCard';
 
 type ResultTab = 'roles' | 'votes' | 'log';
-type ResultTeam = 'village' | 'wolf' | 'vampire' | 'solo';
-const RESULT_TEAMS: ResultTeam[] = ['village', 'wolf', 'vampire', 'solo'];
-
-function resultTeam(roleKey?: string | null): ResultTeam {
-  const team = roleDefinition(roleKey ?? '')?.team;
-  return team === 'wolf' || team === 'vampire' || team === 'solo' ? team : 'village';
-}
+const TEAMS = ['village', 'wolf', 'vampire', 'solo'] as const;
 
 /** `hold` keeps the celebration back until the final vote has been announced. */
 export function Results({
@@ -44,22 +33,16 @@ export function Results({
   const [tab, setTab] = useState<ResultTab>('roles');
   const game = view.game;
   if (!game) return null;
-  const winnerIds = new Set(game.winnerPlayerIds ?? []);
+  const winnerIds = new Set(game.winnerPlayerIds);
   const won = winnerIds.has(view.you.id);
-  const roles = [...(game.allRoles ?? [])].sort((a, b) => a.seatNo - b.seatNo);
-  const roleGroups = RESULT_TEAMS.map((team) => ({
+  const roles = bySeat(game.allRoles);
+  const roleGroups = TEAMS.map((team) => ({
     team,
-    roles: roles.filter((role) => resultTeam(role.roleKey) === team)
+    roles: roles.filter((role) => (roleDefinition(role.roleKey)?.team ?? 'village') === team)
   })).filter((group) => group.roles.length > 0);
-  const ownRole = roleDefinition(view.you.roleKey ?? '');
   const ownArt = roleArt(view.you.roleKey, 'small');
-  const ownRoleName =
-    (lang === 'th' ? view.you.roleNameTh ?? view.you.roleNameEn : view.you.roleNameEn ?? view.you.roleNameTh) ??
-    pick(lang, 'Unknown role', 'ไม่ทราบบทบาท');
-  const roleLabelFor = (roleNameEn?: string | null, roleNameTh?: string | null) =>
-    (lang === 'th' ? roleNameTh ?? roleNameEn : roleNameEn ?? roleNameTh) ?? '?';
   const log = game.log ?? [];
-  const nameOf = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
+  const nameOf = nameFinder(view.players);
   const rounds = groupLogByRound(log);
   const keyVotes = keyVotesFromLog(log, nameOf, lang);
   const timeLabel = (at: number) =>
@@ -86,8 +69,8 @@ export function Results({
         </p>
         <p className="small" style={{ marginTop: '12px' }}>
           {pick(lang, 'Winners', 'ผู้ชนะ')}:{' '}
-          {(game.winnerPlayerIds ?? []).length
-            ? (game.winnerPlayerIds ?? []).map((id) => nameOf(id)).join(', ')
+          {game.winnerPlayerIds.length > 0
+            ? game.winnerPlayerIds.map(nameOf).join(', ')
             : pick(lang, 'No winners recorded for this game.', 'ไม่มีผู้ชนะในเกมนี้')}
         </p>
         {view.you.roleKey && (
@@ -101,9 +84,9 @@ export function Results({
             </div>
             <div className="result-my-copy">
               <span className="section-label">{pick(lang, 'Your card', 'การ์ดของคุณ')}</span>
-              <strong>{ownRoleName}</strong>
+              <strong>{ownRoleName(view.you, lang)}</strong>
               <span className="small muted">
-                {teamLabel(view.you.team ?? ownRole?.team, lang)} · {pick(lang, 'Seat', 'ที่นั่ง')} {view.you.seatNo}
+                {teamLabel(view.you.team, lang)} · {pick(lang, 'Seat', 'ที่นั่ง')} {view.you.seatNo}
               </span>
             </div>
             {won && <span className="pill pill-ok result-my-win">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
@@ -157,7 +140,7 @@ export function Results({
                               <div className="result-role-info">
                                 <span className="result-role-seat">{pick(lang, 'Seat', 'ที่นั่ง')} {r.seatNo}</span>
                                 <strong>{r.name}</strong>
-                                <span>{roleLabelFor(r.roleNameEn, r.roleNameTh)}</span>
+                                <span>{roleNameOf(r, lang)}</span>
                               </div>
                             </li>
                           );

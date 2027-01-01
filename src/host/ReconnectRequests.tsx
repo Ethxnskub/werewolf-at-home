@@ -1,5 +1,6 @@
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
+import type { Send } from '../room/useSend';
 
 /** Players who lost their session and want their seat back, in the lobby or mid-game. */
 export function ReconnectRequests({
@@ -9,7 +10,7 @@ export function ReconnectRequests({
 }: {
   requests: ModeratorView['reconnectRequests'] | undefined;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   if (!requests || requests.length === 0) return null;
   return (

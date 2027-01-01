@@ -1,16 +1,12 @@
-import type { ModeratorView, PlayerView, SpectatorView } from '../shared/views';
+import type { ModeratorView, PlayerView, SpectatorView } from '../../shared/views';
 
-export type * from '../shared/views';
+export type * from '../../shared/views';
 
-export interface AckResult {
-  ok: boolean;
-  error?: string;
-}
+export type RoomView = ModeratorView | PlayerView | SpectatorView;
 
 export interface CreateRoomResponse {
-  roomCode?: string;
-  code?: string;
-  expiresAt?: number;
+  code: string;
+  expiresAt: number;
 }
 
 export interface ModeratorSessionResponse {
@@ -47,11 +43,7 @@ export interface ReconnectPollResponse {
   token?: string;
 }
 
-export interface StateSyncPayload {
-  role: 'moderator' | 'player' | 'spectator';
-  view: ModeratorView | PlayerView | SpectatorView;
-}
-
+/** Who someone is in a room. Exactly one of the secrets is set. */
 export interface SocketAuth {
   code: string;
   moderatorSession?: string;
@@ -59,7 +51,9 @@ export interface SocketAuth {
   spectatorToken?: string;
 }
 
-export interface StoredPlayerSession {
+/** A seat or a place to watch from, as a device remembers it. */
+export interface StoredSession {
+  /** A watcher's id for those who watch. */
   playerId: string;
   token: string;
 }

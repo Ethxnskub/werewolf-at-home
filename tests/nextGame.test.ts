@@ -154,7 +154,7 @@ describe('NextGamePanel', () => {
       { id: 's2', name: 'Gone', connected: false, access: 'pending' as const },
     ];
     const view = { players, spectators, roleCounts: { werewolf: 1, villager: 4 } };
-    const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => undefined }));
+    const html = renderToStaticMarkup(createElement(NextGamePanel, { view, lang: 'en', send: async () => true }));
     expect(html.match(/<select/g)).toHaveLength(1);
     expect(html.match(/checked=""/g)).toHaveLength(1);
     expect(html).toContain('6 players');

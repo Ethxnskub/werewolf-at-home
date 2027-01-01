@@ -1,8 +1,9 @@
 import { useEffect, useReducer } from 'react';
-import { timerRemaining, type Language, type PlayerView } from '../api';
+import type { Language, PlayerView } from '../api';
 import { pick } from '../i18n';
 import { FlipCountdown } from './FlipCountdown';
 import { TimerRing } from './TimerRing';
+import { timerRemaining } from '../time';
 
 // Each clock keeps its own time. When a whole screen did, it was rebuilt four
 // times a second just to move one digit.

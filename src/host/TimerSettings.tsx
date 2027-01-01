@@ -3,8 +3,9 @@ import { DEFAULT_TIMERS, TIMER_CHOICES, type GameTimers } from '../../shared/tim
 import type { GameSettings, Language } from '../api';
 import { pick } from '../i18n';
 import { Icon } from '../components/ui';
+import type { Send } from '../room/useSend';
 
-export function durationText(seconds: number, lang: Language): string {
+function durationText(seconds: number, lang: Language): string {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   return [
@@ -23,7 +24,7 @@ export function TimerSettings({
 }: {
   settings: GameSettings;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const saved = settings.timers ?? DEFAULT_TIMERS;
   // Shows the choice right away; the server's answer then replaces it.

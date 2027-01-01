@@ -1,5 +1,6 @@
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
+import type { Send } from '../room/useSend';
 
 type Spectators = ModeratorView['spectators'];
 
@@ -15,7 +16,7 @@ export function SpectatorsPanel({
 }: {
   spectators: Spectators;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<void>;
+  send: Send;
 }) {
   const watching = spectators.filter((s) => s.connected);
   if (watching.length === 0) return null;

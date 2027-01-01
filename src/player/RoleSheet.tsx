@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Language, PlayerView } from '../api';
+import { useLatest } from '../hooks';
 import { pick, teamLabel } from '../i18n';
+import { nameWithRole, ownRoleName } from '../players';
 import { Icon } from '../components/ui';
 import { Modal } from '../components/Modal';
 import { RoleCardFaces } from '../components/RoleCard';
 import { SegmentedTabs, type SegmentedTabItem } from '../components/SegmentedTabs';
 import { prefersReducedMotion } from '../components/motion';
+import type { Send } from '../room/useSend';
 
 export type RoleSheetTab = 'card' | 'guide';
 
@@ -19,7 +22,7 @@ export function RoleSheet({
 }: {
   view: PlayerView;
   lang: Language;
-  send: (event: string, payload?: unknown) => Promise<boolean>;
+  send: Send;
   open: boolean;
   initialTab?: RoleSheetTab;
   onClose: () => void;
@@ -28,14 +31,12 @@ export function RoleSheet({
   const [tab, setTab] = useState<RoleSheetTab>(initialTab);
   const [revealed, setRevealed] = useState(false);
   const [readyAttempt, setReadyAttempt] = useState(0);
-  const sendRef = useRef(send);
+  const latestSend = useLatest(send);
   const cardRef = useRef<HTMLButtonElement>(null);
   const you = view.you;
-  const roleName =
-    (lang === 'th' ? you.roleNameTh ?? you.roleNameEn : you.roleNameEn ?? you.roleNameTh) ??
-    pick(lang, 'Unknown role', 'ไม่ทราบบทบาท');
-  const description = lang === 'th' ? you.descriptionTh ?? you.descriptionEn : you.descriptionEn ?? you.descriptionTh;
-  const rolesInGame = view.gameRoles ?? [];
+  const roleName = ownRoleName(you, lang);
+  const description = lang === 'th' ? you.descriptionTh : you.descriptionEn;
+  const rolesInGame = view.gameRoles;
   const guideSteps = [
     {
       title: pick(lang, 'Talk and nominate', 'พูดคุยและเสนอชื่อ'),
@@ -68,10 +69,6 @@ export function RoleSheet({
     if (open) setTab(initialTab);
   }, [open, initialTab]);
 
-  useEffect(() => {
-    sendRef.current = send;
-  }, [send]);
-
   // The host sees who has looked and the night waits for it, so keep sending
   // until the view confirms it was recorded.
   const firstNight = view.phase === 'NIGHT' && view.round === 1;
@@ -80,14 +77,14 @@ export function RoleSheet({
     if (!needsReady) return;
     let cancelled = false;
     let timer: number | undefined;
-    void sendRef.current('player.ready').then(() => {
+    void latestSend.current('player.ready').then(() => {
       if (!cancelled) timer = window.setTimeout(() => setReadyAttempt((n) => n + 1), 2000);
     });
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [needsReady, readyAttempt]);
+  }, [needsReady, readyAttempt, latestSend]);
 
   const resetTilt = () => {
     const el = cardRef.current;
@@ -186,12 +183,10 @@ export function RoleSheet({
                 <span className={`pill team-${you.team ?? 'village'}`}>{teamLabel(you.team, lang)}</span>
               </div>
               {description && <p className="role-desc">{description}</p>}
-              {view.allies && view.allies.length > 0 && (
+              {view.allies.length > 0 && (
                 <p className="small muted">
                   {pick(lang, 'Allies', 'พันธมิตร')}:{' '}
-                  {view.allies
-                    .map((a) => `${a.name}${a.roleNameEn ? ` (${lang === 'th' ? a.roleNameTh ?? a.roleNameEn : a.roleNameEn})` : ''}`)
-                    .join(', ')}
+                  {view.allies.map((ally) => nameWithRole(ally, lang)).join(', ')}
                 </p>
               )}
               <button type="button" className="btn btn-block" onClick={onClose}>

@@ -127,7 +127,7 @@ describe('role setup status', () => {
   const render = (seats: number, roleCounts: Record<string, number>) => {
     const players = Array.from({ length: seats }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
     const view = { players, roleCounts, settings: {} } as unknown as ModeratorView;
-    return renderToStaticMarkup(createElement(RoleSetup, { view, lang: 'en', send: async () => {} }));
+    return renderToStaticMarkup(createElement(RoleSetup, { view, lang: 'en', send: async () => true }));
   };
 
   it('speaks up only while there is something to do', () => {
@@ -147,7 +147,7 @@ describe('role setup status', () => {
 describe('timer settings', () => {
   it('sizes each box by the time it shows', () => {
     const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60 } };
-    const html = renderToStaticMarkup(createElement(TimerSettings, { settings, lang: 'en', send: async () => {} }));
+    const html = renderToStaticMarkup(createElement(TimerSettings, { settings, lang: 'en', send: async () => true }));
     expect([...html.matchAll(/class="timer-value"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
       '10 min',
       '1 min 30 sec',

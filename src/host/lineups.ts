@@ -3,7 +3,7 @@ import type { Language } from '../api';
 
 export type RoleCounts = Record<string, number>;
 
-export const LAST_LINEUP_KEY = 'moonlit.lastLineup';
+const LAST_LINEUP_KEY = 'moonlit.lastLineup';
 const MIN_PLAYERS = 5;
 const MAX_PLAYERS = 20;
 
@@ -53,12 +53,6 @@ function pluralEn(key: string, name: string, count: number): string {
   if (count === 1) return name;
   if (key === 'werewolf' || /wolf$/i.test(name)) return `${name.replace(/wolf$/i, 'wolves')}`;
   return `${name}s`;
-}
-
-export function roleName(key: string, lang: Language): string {
-  const def = roleDefinition(key);
-  if (!def) return key;
-  return lang === 'th' ? def.th : def.en;
 }
 
 export function summarizeLineup(counts: RoleCounts, lang: Language): string[] {

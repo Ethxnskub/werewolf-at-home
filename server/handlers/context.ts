@@ -13,14 +13,14 @@ export type ActionData = Record<string, unknown>;
 export type Handler = (data: ActionData) => Promise<Reply | void>;
 
 /** Stops an action, with a reason for whoever tried it. */
-export class Rejected extends Error {}
+class Rejected extends Error {}
 
 export function reject(reason: string): never {
   throw new Rejected(reason);
 }
 
 /** Who is acting, and in which room. */
-export interface Turn {
+interface Turn {
   auth: SocketAuth;
   room: RoomRecord;
   data: ActionData;

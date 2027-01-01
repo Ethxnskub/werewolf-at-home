@@ -1,7 +1,7 @@
 import type { Server, Socket } from 'socket.io';
 import type { SocketAuth } from './realtime.js';
 
-export interface CapturedEvent {
+interface CapturedEvent {
   event: string;
   payload: unknown;
 }

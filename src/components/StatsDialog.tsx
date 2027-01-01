@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { roleDefinition } from '../../shared/roles';
 import { deletePastGame, fetchStats, type Language, type PastGame, type SocketAuth, type StatsView } from '../api';
-import { pick, winnerLabel } from '../i18n';
+import { pick, roleLabel, winnerLabel } from '../i18n';
 import { awardTitle } from './Awards';
 import { Modal } from './Modal';
 import { SegmentedTabs } from './SegmentedTabs';
 import { Icon } from './ui';
-
-const roleName = (key: string, lang: Language) => {
-  const role = roleDefinition(key);
-  return role ? (lang === 'th' ? role.th : role.en) : key;
-};
 
 function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
   return (
@@ -22,7 +16,7 @@ function Leaderboard({ stats, lang }: { stats: StatsView; lang: Language }) {
             <strong>{person.name}</strong>
             <span className="small muted">
               {person.games === 1 ? pick(lang, '1 game', '1 เกม') : pick(lang, `${person.games} games`, `${person.games} เกม`)}
-              {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleName(person.topRole, lang)}`}
+              {person.topRole && ` · ${pick(lang, 'mostly', 'ได้บ่อยสุด')} ${roleLabel(person.topRole, lang)}`}
               {person.awards > 0 &&
                 ` · ${pick(lang, `${person.awards} ${person.awards === 1 ? 'award' : 'awards'}`, `${person.awards} รางวัล`)}`}
             </span>
@@ -61,7 +55,7 @@ function PastGameItem({ game, lang, onDelete }: { game: PastGame; lang: Language
           {game.players.map((player) => (
             <li key={player.name}>
               <span>{player.name}</span>
-              <span className="muted">{roleName(player.roleKey, lang)}</span>
+              <span className="muted">{roleLabel(player.roleKey, lang)}</span>
               {player.won && <span className="pill pill-ok">{pick(lang, 'Won', 'ชนะ')}</span>}
             </li>
           ))}

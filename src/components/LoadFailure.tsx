@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react';
-import { storage } from '../api';
 import { pick } from '../i18n';
 import { BrandMark } from './ui';
+import { storage } from '../storage';
 
 /** Shown when a part of the app could not be downloaded, instead of an empty page. */
 export class LoadFailure extends Component<{ children: ReactNode }, { failed: boolean }> {

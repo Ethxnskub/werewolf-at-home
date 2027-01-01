@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { storage } from '../api';
 import { pick } from '../i18n';
 import { loadRoute } from '../routes';
 import { MoonMark } from './ui';
 import { prefersReducedMotion } from './motion';
+import { storage } from '../storage';
 
 type RoomVeil = { key: number; label: string; code: string; leaving: boolean };
 
