@@ -7,15 +7,17 @@ const SOUNDS = ['night', 'dawn', 'death', 'nomination', 'vote', 'win', 'wolves']
 export type SoundName = (typeof SOUNDS)[number];
 
 /** A sound that could not start by now is about something that already happened. */
-const LATE_MS = 1000;
+const LATE_MS = 500;
 /** Sounds start downloading this long after the game appears, so they never hold it up. */
 const LOAD_DELAY_MS = 1200;
-/** Sounds that arrive together follow each other this closely. */
-const OVERLAP = 0.6;
+/** How long a scene waits for a death that came with it: until the curtain has closed. */
+const AFTER_DEATH = 0.45;
+/** How fast a sound makes room for the next one. */
+const FADE = 0.5;
 
 let context: AudioContext | null = null;
-let freeAt = 0;
-const playing = new Set<AudioBufferSourceNode>();
+/** Everything that can be heard, with its volume until it starts to fade. */
+const playing = new Map<AudioBufferSourceNode, GainNode | null>();
 const clips = new Map<SoundName, Promise<AudioBuffer | null>>();
 
 function audio(): AudioContext | null {
@@ -53,7 +55,7 @@ export function setSoundOn(on: boolean): void {
   soundOn = on;
   storage.setSound(on);
   if (on) void playSound('vote');
-  else playing.forEach((source) => source.stop());
+  else playing.forEach((_, source) => source.stop());
   listeners.forEach((listener) => listener());
 }
 
@@ -64,7 +66,11 @@ export function useSoundOn(): boolean {
   }, isSoundOn);
 }
 
-async function playSound(name: SoundName): Promise<void> {
+/**
+ * Sounds belong to what is on screen right then, so none waits for another to
+ * finish: a new one fades out whatever still plays. `delay` is in seconds.
+ */
+async function playSound(name: SoundName, delay = 0): Promise<void> {
   const asked = performance.now();
   const ctx = isSoundOn() ? audio() : null;
   if (!ctx) return;
@@ -73,13 +79,20 @@ async function playSound(name: SoundName): Promise<void> {
   // Stays pending until the first tap if the browser has not allowed sound yet.
   if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
   if (ctx.state !== 'running' || performance.now() - asked > LATE_MS || !isSoundOn()) return;
+  const start = ctx.currentTime + Math.max(0, delay - (performance.now() - asked) / 1000);
+  playing.forEach((volume, earlier) => {
+    if (!volume) return;
+    volume.gain.setValueAtTime(1, start);
+    volume.gain.linearRampToValueAtTime(0, start + FADE);
+    earlier.stop(start + FADE);
+    playing.set(earlier, null);
+  });
   const source = ctx.createBufferSource();
+  const volume = ctx.createGain();
   source.buffer = clip;
-  source.connect(ctx.destination);
-  playing.add(source);
+  source.connect(volume).connect(ctx.destination);
+  playing.set(source, volume);
   source.onended = () => playing.delete(source);
-  const start = Math.max(ctx.currentTime, freeAt);
-  freeAt = start + clip.duration * OVERLAP;
   source.start(start);
 }
 
@@ -118,12 +131,17 @@ export function momentOf(
  * `now` belongs to something that just happened; `scene` opens the next part of
  * the game and waits until any announcement on screen has been closed.
  */
-export function soundCues(before: Moment, after: Moment): { now: SoundName[]; scene: SoundName | null } {
-  const now: SoundName[] = [];
-  if (after.dead.some((id) => !before.dead.includes(id))) now.push('death');
-  if (after.nominationId && after.nominationId !== before.nominationId) now.push('nomination');
-  if (after.phase === before.phase) return { now, scene: null };
-  if (after.phase === 'VOTING') now.push('vote');
+export function soundCues(before: Moment, after: Moment): { now: SoundName | null; scene: SoundName | null } {
+  const changed = after.phase !== before.phase;
+  // When several things happened at once, the most important one is heard.
+  const now = after.dead.some((id) => !before.dead.includes(id))
+    ? 'death'
+    : changed && after.phase === 'VOTING'
+      ? 'vote'
+      : after.nominationId && after.nominationId !== before.nominationId
+        ? 'nomination'
+        : null;
+  if (!changed) return { now, scene: null };
   if (after.phase === 'NIGHT') return { now, scene: 'night' };
   if (after.phase === 'DAWN_REVIEW' && before.phase === 'NIGHT') return { now, scene: 'dawn' };
   if (after.phase === 'ENDED') {
@@ -171,13 +189,17 @@ export function useGameSounds(moment: Moment | undefined, hold = false): void {
       // Keep the last nomination through the gaps, so an undo does not announce it twice.
       last.current = { ...moment, nominationId: moment.nominationId ?? before?.nominationId ?? null };
     }
+    let delay = 0;
     if (before && moment) {
       const { now, scene } = soundCues(before, moment);
-      now.forEach((name) => void playSound(name));
+      if (now) {
+        void playSound(now);
+        delay = AFTER_DEATH;
+      }
       if (moment.phase !== before.phase) waiting.current = scene;
     }
     if (waiting.current && !hold) {
-      void playSound(waiting.current);
+      void playSound(waiting.current, delay);
       waiting.current = null;
     }
   }, [moment, hold]);
