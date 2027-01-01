@@ -1,4 +1,4 @@
-import { addLog, awakeIn, choiceOf, currentStep, hasEveryoneChosen, keepChoice, playerById, targetsIn } from '../helpers.js';
+import { addLog, awakeIn, choiceOf, currentStep, isTurnOver, keepChoice, playerById, targetsIn } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import type { GamePlayer, GameState, NightAction, NightState, NightStep, PlayerFlags, StepKind } from '../types.js';
 import { inspectNight } from './inspect.js';
@@ -26,10 +26,12 @@ function finish({ night, step }: Turn, action: NightAction): Outcome {
   return DONE;
 }
 
-/** Steps with several players are done once each of them has chosen. */
+/** Steps with several players are done once each of them has chosen, and the pack once it agrees. */
 function finishOnceAllChose({ state, night, step }: Turn, action: NightAction): Outcome {
   keepChoice(night, action);
-  if (hasEveryoneChosen(state, step)) step.status = 'done';
+  // Someone in the pack can change their mind, and then it is open again.
+  step.status = isTurnOver(state, step) ? 'done' : 'waiting';
+  if (step.kind === 'pack') countPackVotes(state);
   return DONE;
 }
 
@@ -101,7 +103,7 @@ function writeLetter(turn: Turn): Outcome {
 }
 
 function hunt(turn: Turn): Outcome {
-  const { state, step, actor, choice, targetIds, blank } = turn;
+  const { step, actor, choice, targetIds, blank } = turn;
   const most = step.meta?.packDouble ? 2 : 1;
   if (targetIds.length > most) return refuse(`Choose at most ${most} victim${most > 1 ? 's' : ''}.`);
   if (!targetIds.every((id) => isLegal(turn, id))) return refuse('The pack cannot choose a pack member.');
@@ -109,14 +111,12 @@ function hunt(turn: Turn): Outcome {
   if (convert && !(step.meta?.alphaCanConvert && actor.role === 'alpha_wolf')) {
     return refuse('The Alpha Wolf cannot convert tonight.');
   }
-  finishOnceAllChose(turn, {
+  return finishOnceAllChose(turn, {
     ...blank,
     targetId: targetIds[0] ?? null,
     targetIds,
     choice: convert ? 'convert' : undefined,
   });
-  countPackVotes(state);
-  return DONE;
 }
 
 /** What a power leaves behind on the player who used it. */
@@ -199,10 +199,8 @@ function startTurn(state: GameState, actorId: string, choice: NightChoice): Turn
   if (!awakeIn(state, step).includes(actorId)) return refuse('You are not awake for this step.');
   const actor = playerById(state, actorId);
   if (!actor) return refuse('Unknown player.');
-  // Only the Alpha Wolf may choose again, to turn the victim.
-  const chose = choiceOf(night, step, actorId);
-  if (chose && step.kind !== 'pack') return refuse('You already acted this step.');
-  if (chose && actor.role !== 'alpha_wolf') return refuse('You already chose a target.');
+  // The pack may choose again until its turn is over, so that it can come to an agreement.
+  if (step.kind !== 'pack' && choiceOf(night, step, actorId)) return refuse('You already acted this step.');
   const requested = choice.targetIds?.filter(Boolean) ?? (choice.targetId ? [choice.targetId] : []);
   return {
     state,
@@ -250,13 +248,19 @@ export function submitNightAction(state: GameState, actorId: string, choice: Nig
   return DONE;
 }
 
-/** Works out whom the pack attacks: the players most of its members chose. */
+/**
+ * Works out whom the pack attacks: the players most of its members chose. In a tie
+ * whoever chose first decides.
+ */
 export function countPackVotes(state: GameState): string[] {
   const { night } = state;
   if (!night) return [];
   const votes = new Map<string, number>();
-  for (const action of Object.values(night.actions)) {
-    if (action.kind !== 'pack' || action.choice === 'skip' || action.choice === 'identify') continue;
+  const choices = Object.values(night.actions).filter(({ kind }) => kind === 'pack');
+  // Someone who went out during the turn has no say any more, unless nobody else has chosen.
+  const ofLiving = choices.filter(({ actorId }) => playerById(state, actorId)?.alive);
+  for (const action of ofLiving.length > 0 ? ofLiving : choices) {
+    if (action.choice === 'skip' || action.choice === 'identify') continue;
     const chosen = action.targetIds?.length ? action.targetIds : action.targetId ? [action.targetId] : [];
     for (const id of chosen) votes.set(id, (votes.get(id) ?? 0) + 1);
   }

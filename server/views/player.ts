@@ -1,5 +1,6 @@
 import { roleDefinition } from '../../shared/roles.js';
 import type {
+  PackMemberView,
   NightWaitView,
   PlayerAllyView,
   PlayerDayView,
@@ -26,7 +27,7 @@ import {
   tallyOf,
   voteWeight,
 } from '../game/helpers.js';
-import type { GamePlayer, GameState } from '../game/types.js';
+import type { GamePlayer, GameState, NightStep } from '../game/types.js';
 import { outAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { canSacrifice, nominateAfter } from '../game/day.js';
@@ -38,6 +39,7 @@ import {
   buildDayDeaths,
   buildEndVote,
   buildGameOver,
+  buildLobbyPlayers,
   buildHunterShot,
   buildGameRoles,
   buildPlayerList,
@@ -68,6 +70,21 @@ function buildAllies(state: GameState, self: GamePlayer): PlayerAllyView[] {
 
 const asTarget = ({ id, name, seatNo }: GamePlayer): PlayerTargetView => ({ id, name, seatNo });
 
+/** Whom each of the pack wants tonight. Only for those who are awake in its turn. */
+function buildPack(state: GameState, step: NightStep): PackMemberView[] {
+  const nameOf = nameLookup(state);
+  return awakeIn(state, step).map((id) => {
+    const action = choiceOf(state.night!, step, id);
+    const targets = (action?.targetIds ?? []).map((targetId) => ({ id: targetId, name: nameOf(targetId) }));
+    return {
+      id,
+      name: nameOf(id),
+      choice: !action ? null : action.choice === 'convert' ? 'convert' : targets.length > 0 ? 'hunt' : 'skip',
+      targets,
+    };
+  });
+}
+
 /** The step that is open now, as the player who is called sees it, or the one others wait for. */
 function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNightPromptView | null; nightWait: NightWaitView | null } {
   const { night } = state;
@@ -81,6 +98,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
   const { flags } = self;
   const players = (ids: string[]) => ids.flatMap((id) => playerById(state, id) ?? []);
   const action = choiceOf(night, step, self.id);
+  const hunting = kind === 'pack' && !step.meta?.identify;
   const [healUsed, killUsed] =
     kind === 'witch'
       ? [flags.witchHealUsed, flags.witchKillUsed]
@@ -104,6 +122,8 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       submittedChoice: action?.choice ?? null,
       // Only whoever can save the victims learns who they are.
       packTargets: kind === 'witch' || kind === 'magician' ? players(night.packTargets).map(({ id, name }) => ({ id, name })) : [],
+      pack: hunting ? buildPack(state, step) : [],
+      packAgreed: hunting && step.status === 'done',
       canHeal: !healUsed,
       canKill: !killUsed,
     },
@@ -238,16 +258,7 @@ export function buildLobbyPlayerView(room: RoomRecord, self: PlayerRecord, recor
       isBanished: false,
       voteWeight: 1,
     },
-    players: [...records]
-      .sort((a, b) => a.seatNo - b.seatNo)
-      .map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        seatNo: entry.seatNo,
-        connected: entry.connected,
-        avatar: entry.avatar,
-        alive: true,
-      })),
+    players: buildLobbyPlayers(records),
     allies: [],
     dawn: null,
     nightWait: null,

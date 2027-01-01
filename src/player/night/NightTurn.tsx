@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
 import type { Send } from '../../room/useSend';
 import { GhostLetter, IdentifyAllies, PickTargets, Potions, type ChoiceProps } from './choices';
+import { PackCouncil } from './PackCouncil';
 
 /** One player's turn: what is asked of them, and the choice that answers it. */
 export function NightTurn({
@@ -22,6 +23,9 @@ export function NightTurn({
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const together = prompt.pack.length > 1;
+  const submitted = prompt.submitted || sent;
   const submit = async (choice: Record<string, unknown>) => {
     if (sending) return;
     setSending(true);
@@ -29,6 +33,7 @@ export function NightTurn({
     const ok = await send('night.action', choice);
     if (ok) onCast(prompt.kind);
     setSent(ok);
+    if (ok) setChanging(false);
     setFailed(!ok);
     setSending(false);
   };
@@ -49,7 +54,10 @@ export function NightTurn({
           {pick(lang, 'That choice did not go through. Try again.', 'ส่งตัวเลือกไม่สำเร็จ ลองอีกครั้ง')}
         </p>
       )}
-      {prompt.submitted || sent ? (
+      {together && <PackCouncil {...choice} />}
+      {submitted && !changing && together && !prompt.packAgreed ? (
+        <ChangeMind lang={lang} onChange={() => setChanging(true)} />
+      ) : submitted && !changing ? (
         <div className="pl-submitted" role="status" aria-live="polite">
           <span className="check-badge" aria-hidden="true">
             <Icon name="check" size={30} />
@@ -58,6 +66,7 @@ export function NightTurn({
           <p className="small muted">
             {pick(lang, 'Keep your eyes closed. The moderator will call the next role.', 'หลับตาลง ผู้ดำเนินเกมจะเรียกบทบาทถัดไป')}
           </p>
+          {together && <ChangeMind lang={lang} onChange={() => setChanging(true)} />}
         </div>
       ) : prompt.kind === 'ghost' ? (
         <GhostLetter {...choice} />
@@ -69,5 +78,15 @@ export function NightTurn({
         <PickTargets {...choice} />
       )}
     </section>
+  );
+}
+
+/** The pack can talk it over, so its choice stays open until the moderator goes on. */
+function ChangeMind({ lang, onChange }: { lang: Language; onChange: () => void }) {
+  return (
+    <button type="button" className="btn btn-block" onClick={onChange}>
+      <Icon name="undo" size={16} />
+      {pick(lang, 'Change my choice', 'เปลี่ยนตัวเลือกของฉัน')}
+    </button>
   );
 }

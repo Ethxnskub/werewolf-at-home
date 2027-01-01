@@ -43,6 +43,13 @@ export function nameLookup(state: GameState): (id: string | null | undefined) =>
   return (id) => playerById(state, id)?.name ?? 'Unknown';
 }
 
+/** Everyone with a seat, before there is a game. */
+export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[] {
+  return [...records]
+    .sort((a, b) => a.seatNo - b.seatNo)
+    .map(({ id, name, seatNo, connected, avatar }) => ({ id, name, seatNo, connected, avatar, alive: true }));
+}
+
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
   const { id, name, seatNo } = player;
   return { id, name, seatNo, ...(withRole && roleNames(apparentRole(player))) };

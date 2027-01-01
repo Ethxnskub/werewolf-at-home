@@ -50,6 +50,7 @@ export function NightConsole({ view, night, lang, send }: { view: ModeratorView;
           step={current}
           total={night.steps.length}
           waiting={waiting}
+          nameOf={nameFinder(view.players)}
           asking={skip.armed === current.id}
           lang={lang}
           onNext={next}
@@ -71,6 +72,7 @@ function CurrentStep({
   step,
   total,
   waiting,
+  nameOf,
   asking,
   lang,
   onNext
@@ -79,11 +81,14 @@ function CurrentStep({
   total: number;
   /** Names of those who have not chosen yet. */
   waiting: string[];
+  nameOf: (id: string) => string;
   /** The next tap goes on without them. */
   asking: boolean;
   lang: Language;
   onNext: () => void;
 }) {
+  // All of the pack have chosen, but not the same.
+  const torn = step.kind === 'pack' && !step.identify && step.actorCount > 0 && waiting.length === 0 && step.status === 'waiting';
   return (
     <div
       className="night-control"
@@ -107,6 +112,12 @@ function CurrentStep({
             <span>
               {step.actorCount === 0
                 ? pick(lang, 'No one wakes for this step. Press Next to continue.', 'ไม่มีผู้เล่นตื่นในขั้นตอนนี้ กดถัดไปเพื่อดำเนินต่อ')
+                : torn
+                  ? pick(
+                      lang,
+                      'The pack does not agree yet. Give them a moment, or press Next: most votes count, and in a tie whoever chose first decides.',
+                      'ฝูงหมาป่ายังเห็นไม่ตรงกัน รอสักครู่ หรือกดถัดไปเพื่อใช้เสียงส่วนใหญ่ ถ้าเสมอกันจะใช้ของคนที่เลือกก่อน'
+                    )
                 : waiting.length === 0
                   ? pick(lang, 'Everyone has chosen on their phone. Press Next to continue.', 'ผู้เล่นเลือกครบแล้วบนมือถือ กดถัดไปเพื่อดำเนินต่อ')
                   : `${pick(lang, 'Waiting for', 'รอ')} ${waiting.join(', ')} ${pick(lang, 'to choose on their phone', 'เลือกบนมือถือ')}`}
@@ -117,6 +128,13 @@ function CurrentStep({
               </span>
             )}
           </p>
+          {torn && (
+            <ul className="small pack-torn">
+              {step.actions.map((action) => (
+                <li key={action.actorId}>{nightActionText(action, nameOf, lang)}</li>
+              ))}
+            </ul>
+          )}
           {waiting.length > 0 && (
             <p className="small muted">
               {pick(

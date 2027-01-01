@@ -1008,3 +1008,133 @@
 .spectator-access {
   margin: 0 0 var(--sp-3);
 }
+
+/* ---------- The pack at its table ---------- */
+
+.pack-council {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(224, 104, 92, 0.45);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, rgba(224, 104, 92, 0.15), rgba(224, 104, 92, 0.05));
+}
+
+.pack-council[data-agreed] {
+  border-color: color-mix(in srgb, var(--ok) 50%, transparent);
+  background: var(--ok-soft);
+}
+
+.pack-status {
+  display: flex;
+  gap: 9px;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.pack-status .icon {
+  flex: none;
+  margin-top: 2px;
+  color: #ffb1a8;
+}
+
+.pack-council[data-agreed] .pack-status .icon {
+  color: var(--ok);
+}
+
+.pack-members {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.pack-person,
+.pack-target,
+.pack-wish {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pack-wish {
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+
+.pack-wish[data-made] {
+  animation: card-in 380ms var(--ease) both;
+}
+
+.pack-wish > .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.pack-target {
+  color: #ffd9d4;
+  font-weight: 600;
+}
+
+.pack-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.pack-note {
+  color: #ffb1a8;
+  font-size: 13px;
+}
+
+.pack-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pack-dots > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pack-dot 1.2s ease-in-out infinite;
+}
+
+.pack-dots > :nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.pack-dots > :nth-child(3) {
+  animation-delay: 320ms;
+}
+
+@keyframes pack-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-wish[data-made],
+  .pack-dots > span {
+    animation: none;
+  }
+}

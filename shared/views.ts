@@ -356,6 +356,15 @@ export interface PlayerAllyView {
   roleNameTh: string;
 }
 
+/** One member of the pack, as the others see them while they choose a victim together. */
+export interface PackMemberView {
+  id: string;
+  name: string;
+  /** Null while they have not chosen. To skip is to spare everyone tonight. */
+  choice: 'hunt' | 'convert' | 'skip' | null;
+  targets: Array<{ id: string; name: string }>;
+}
+
 export interface PlayerNightPromptView {
   stepId: string;
   kind: string;
@@ -373,6 +382,10 @@ export interface PlayerNightPromptView {
   submitted: boolean;
   submittedChoice: string | null;
   packTargets: Array<{ id: string; name: string }>;
+  /** Everyone in the pack with their choice, during its hunt. Empty for all others. */
+  pack: PackMemberView[];
+  /** All of the pack have chosen, and the same. */
+  packAgreed: boolean;
   canHeal: boolean;
   canKill: boolean;
 }

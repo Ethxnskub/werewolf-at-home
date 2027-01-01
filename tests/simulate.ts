@@ -1,5 +1,5 @@
 import * as engine from '../server/game/engine';
-import { canVoteToday, choiceOf, currentStep, isWolf, playerById } from '../server/game/helpers';
+import { canVoteToday, choiceOf, currentStep, isTurnOver, isWolf, playerById } from '../server/game/helpers';
 import type { GamePlayer, GameState } from '../server/game/types';
 import { evaluateWin, winningPlayerIds } from '../server/game/win';
 import { buildPlayerView } from '../server/views/player';
@@ -90,8 +90,8 @@ function flawsIn(state: GameState, meddled: boolean): string[] {
     }
     if (step && step.status === 'waiting' && !step.noteOnly && step.actorIds.length > 0) {
       check(
-        step.actorIds.some((id) => (step.kind === 'ghost' || playerById(state, id)?.alive) && !choiceOf(night!, step, id)),
-        'a role waits for players who all chose or left',
+        !isTurnOver(state, step),
+        'a role waits for players who all chose, agree or left',
       );
     }
   }
@@ -161,6 +161,7 @@ function leaksIn(state: GameState): string[] {
       const together = (isWolf(self.role) || self.role === 'minion') && isWolf(other.role);
       if (!together && self.role !== other.role) leaks.push(`the ${self.role} is shown the ${other.role} as an ally`);
     }
+    if (view.nightPrompt?.pack.length && !isWolf(self.role)) leaks.push(`the ${self.role} sees whom the pack wants`);
     if (view.day?.nomination && JSON.stringify(view.day.nomination).includes('"votes"')) leaks.push('players can read each other’s votes');
   }
   const watching = buildSpectatorView(room, state, [], 'pending');
@@ -239,7 +240,8 @@ export function playGame(seed: number, favourite: string | null = null): { flaws
       note(`ready ${anyone.id}`);
     } else if (state.phase === 'NIGHT') {
       const step = currentStep(state.night);
-      const waiting = step?.actorIds.filter((id) => !choiceOf(state.night!, step, id)) ?? [];
+      const torn = step?.kind === 'pack' && !isTurnOver(state, step);
+      const waiting = step?.actorIds.filter((id) => torn || !choiceOf(state.night!, step, id)) ?? [];
       if (!step || waiting.length === 0 || random() < 0.12) {
         engine.advanceNightStep(state);
         note(`next after ${step?.kind}`);
