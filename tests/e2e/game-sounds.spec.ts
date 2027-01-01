@@ -8,7 +8,7 @@ interface Heard {
 
 /** The last of the sounds is here. They load by themselves, so this may already be the case. */
 async function soundsLoaded(page: Page): Promise<void> {
-  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/wolves.mp3')));
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/pack.mp3')));
   await page.waitForTimeout(400);
 }
 

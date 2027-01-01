@@ -233,7 +233,7 @@ The interface follows the **Nightwatch Console** direction: a calm, high-contras
 
 Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with IBM Plex Sans Thai Looped, and numeric displays use Barlow Condensed. Cards use 12px radii (10px for inner rows), a 4/8px spacing rhythm, and motion that respects `prefers-reduced-motion`. The tokens live in `src/css/tokens.css` (the confetti canvas reads the same ones). The other stylesheets go from general to particular: `base`, `layout`, `controls`, `surfaces` and `dialogs` hold what every screen shares, and each screen has its own file after them. Where two rules weigh the same, the later file wins, so a screen can adjust a shared part without `!important`. Solid gold is the action to take, soft gold is the choice made, and a border means a tile can be tapped.
 
-The howl at nightfall is a real pack at Soda Butte in Yellowstone, cut from the park's public-domain [sound library](https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm) (National Park Service & MSU Acoustic Atlas, Jennifer Jerrett).
+The wolves are real, and both recordings are in the public domain. At nightfall it is a pack at Soda Butte in Yellowstone, from the park's [sound library](https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm) (National Park Service & MSU Acoustic Atlas, Jennifer Jerrett). When the village loses it is [a pack recorded by the U.S. Fish and Wildlife Service](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg).
 
 ## Scripts
 
