@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { nominate, secondNomination, startDay, tickGame } from '../server/game/engine';
+import { choiceOf } from '../server/game/helpers';
 import { customGame, rolePlayer } from './testUtils';
 
 function dayState() {
@@ -89,7 +90,7 @@ describe('special role skills', () => {
     expect(later?.legalTargets).toEqual([]);
     state.night!.currentIndex = state.night!.steps.indexOf(later!);
     expect(submitNightAction(state, ghost.id, { kind: 'ghost', text: 'trust the baker' }).ok).toBe(true);
-    expect(state.night?.actions[ghost.id]?.text).toBe('trust the baker');
+    expect(choiceOf(state.night!, later!, ghost.id)?.text).toBe('trust the baker');
     expect(advanceNightStep).toBeTypeOf('function');
   });
 

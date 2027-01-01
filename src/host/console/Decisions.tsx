@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { Language, ModeratorPlayerView, ModeratorView } from '../../api';
+import { HunterSight } from '../../components/HunterAim';
 import { useSecondTap } from '../../hooks';
 import { pick } from '../../i18n';
 import type { Send } from '../../room/useSend';
@@ -7,7 +8,9 @@ import { Panel } from '../Panel';
 
 // Small panels that appear when a role needs the moderator.
 
-/** For a Hunter who cannot use their phone. */
+const NOBODY = 'nobody';
+
+/** A Hunter who is out is choosing. The moderator can do it for someone without a phone. */
 export function HunterShot({
   shot,
   players,
@@ -19,24 +22,43 @@ export function HunterShot({
   lang: Language;
   send: Send;
 }) {
+  const name = shot.hunterName;
+  const aim = useSecondTap<string>();
+  // The first tap asks, because a shot ends someone's game.
+  const shoot = (targetId: string) => {
+    if (aim.press(targetId)) void send('hunter.shoot', { targetId: targetId === NOBODY ? null : targetId });
+  };
+  const away = players.some((player) => player.id === shot.hunterId && !player.connected);
   return (
     <Panel
-      title={pick(lang, 'Hunter shot', 'การยิงของนายพราน')}
-      badge={<span className="pill">{pick(lang, 'Action needed', 'ต้องดำเนินการ')}</span>}
+      className="hunter-turn"
+      role="status"
+      title={pick(lang, 'The Hunter is choosing whom to shoot', 'นายพรานกำลังเลือกว่าจะยิงใคร')}
+      badge={away && <span className="pill">{pick(lang, 'Action needed', 'ต้องดำเนินการ')}</span>}
     >
-      <p style={{ marginBottom: '12px' }}>
-        {shot.hunterName} {pick(lang, 'may shoot one player.', 'สามารถยิงผู้เล่นหนึ่งคน')}
-      </p>
-      <div className="row">
+      <div className="hunter-aim">
+        <HunterSight />
+        <div className="hunter-aim-copy">
+          <p>
+            {away
+              ? pick(lang, `${name} is offline. Ask them and choose below.`, `${name} ออฟไลน์อยู่ ถามแล้วเลือกให้ด้านล่าง`)
+              : pick(lang, `${name} is choosing on their phone. The game waits.`, `${name} กำลังเลือกบนมือถือ เกมหยุดรออยู่`)}
+          </p>
+          {!away && (
+            <p className="small muted">{pick(lang, 'If they cannot, choose for them:', 'หากเลือกเองไม่ได้ เลือกแทนได้ที่นี่:')}</p>
+          )}
+        </div>
+      </div>
+      <div className="hunter-targets">
         {players
           .filter((p) => p.alive && p.id !== shot.hunterId)
           .map((p) => (
-            <button key={p.id} type="button" className="btn btn-sm btn-danger" onClick={() => send('hunter.shoot', { targetId: p.id })}>
-              {p.name}
+            <button key={p.id} type="button" className={`btn btn-sm ${aim.armed === p.id ? 'btn-danger' : ''}`} onClick={() => shoot(p.id)}>
+              {aim.armed === p.id ? pick(lang, `Shoot ${p.name}?`, `ยิง ${p.name}?`) : p.name}
             </button>
           ))}
-        <button type="button" className="btn btn-sm" onClick={() => send('hunter.shoot', { targetId: null })}>
-          {pick(lang, 'Skip', 'ข้าม')}
+        <button type="button" className={`btn btn-sm ${aim.armed === NOBODY ? 'btn-danger' : 'btn-ghost'}`} onClick={() => shoot(NOBODY)}>
+          {aim.armed === NOBODY ? pick(lang, 'Really no shot?', 'ไม่ยิงแน่ใช่ไหม?') : pick(lang, 'No shot', 'ไม่ยิง')}
         </button>
       </div>
     </Panel>

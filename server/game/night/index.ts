@@ -1,5 +1,5 @@
 import { applyDeaths, type DeathCause } from '../deaths.js';
-import { addLog, currentStep, playerById } from '../helpers.js';
+import { addLog, awakeIn, choiceOf, choicesOf, currentStep, hasEveryoneChosen, playerById } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import { checkWinAndEnd, makeDayState, startDay } from '../phases.js';
 import type { GameState, NightResult, NightState } from '../types.js';
@@ -20,17 +20,20 @@ export function advanceNightStep(state: GameState): void {
         addLog(state, 'night.skipped', {
           roleKey: step.roleKey,
           kind: step.kind,
-          actorIds: step.actorIds.filter((id) => !night.actions[id]),
+          actorIds: awakeIn(state, step).filter((id) => !choiceOf(night, step, id)),
         });
       }
       step.status = 'skipped';
+      // "Never twice in a row" starts anew after a night without a guard.
+      if (step.kind === 'bodyguard') for (const id of step.actorIds) delete playerById(state, id)?.flags.bodyguardLastTarget;
     }
     const last = night.steps.length - 1;
     night.currentIndex += 1;
-    // Notes and finished steps need nobody to wake up, but the night always stops at its last step.
-    while (night.currentIndex < last) {
-      const { status, noteOnly } = night.steps[night.currentIndex]!;
-      if (status !== 'done' && !noteOnly) break;
+    // Notes and turns without anyone left need nobody to wake up, but the night always stops at its last step.
+    while (night.currentIndex <= last) {
+      const next = night.steps[night.currentIndex]!;
+      if (!next.noteOnly && next.status === 'waiting' && hasEveryoneChosen(state, next)) next.status = 'done';
+      if (night.currentIndex === last || (next.status !== 'done' && !next.noteOnly)) break;
       night.currentIndex += 1;
     }
     countPackVotes(state);
@@ -43,6 +46,7 @@ function reviewNight(state: GameState, night: NightState): void {
   // Tried out on a copy, so the review also lists lovers and the Mad Bomber's neighbours.
   result.deaths = applyDeaths(structuredClone(state), result.deaths, { source: 'night' }).deaths;
   state.phase = 'DAWN_REVIEW';
+  state.sceneAt = Date.now();
   night.resolved = result;
   night.confirmed = false;
   addLog(state, 'night.review', { deaths: result.deaths, attacks: result.attacks });
@@ -50,7 +54,7 @@ function reviewNight(state: GameState, night: NightState): void {
 
 /** The moderator corrects who dies before confirming the night. */
 export function setNightDeaths(state: GameState, deathIds: string[]): Outcome {
-  if (state.phase !== 'DAWN_REVIEW' || !state.night?.resolved) return refuse('Night review is not open.');
+  if (state.phase !== 'DAWN_REVIEW' || !state.night?.resolved || state.night.confirmed) return refuse('Night review is not open.');
   const deaths = [...new Set(deathIds)].filter((id) => playerById(state, id)?.alive);
   state.night.resolved.deaths = deaths;
   addLog(state, 'night.review.edit', { deaths });
@@ -80,6 +84,7 @@ export function confirmNight(state: GameState): Outcome {
   const { night } = state;
   const result = night?.resolved;
   if (state.phase !== 'DAWN_REVIEW' || !night || !result) return refuse('No night review is ready.');
+  if (night.confirmed) return refuse('Wait for the Hunter’s shot first.');
 
   state.packBlockedNextNight = false;
   state.packVictimsNextNight = 1;
@@ -114,7 +119,7 @@ export function confirmNight(state: GameState): Outcome {
   addLog(state, 'night.confirm', { deaths: outcome.deaths });
 
   const twoEliminations = night.steps.some(
-    (step) => step.kind === 'troublemaker' && step.actorIds.some((id) => night.actions[id]?.choice === 'use'),
+    (step) => step.kind === 'troublemaker' && choicesOf(night, step).some(({ choice }) => choice === 'use'),
   );
   if (outcome.pendingHunter) {
     // The day waits for the Hunter's shot.

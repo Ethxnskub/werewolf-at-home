@@ -3,12 +3,13 @@ import type { Language, PlayerDayView, PlayerNominationView, PlayerView } from '
 import { SeatContent } from '../components/Avatar';
 import { DayRing, SecondsLeft } from '../components/clock';
 import { RadioCards } from '../components/RadioCards';
+import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
 import { lastVoteText, pick } from '../i18n';
 import { nameFinder } from '../players';
 import type { Send } from '../room/useSend';
 
-type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end';
+type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end' | 'sacrifice';
 
 /** What the parts of a day share. `pending` is the button that is waiting for the server. */
 interface DayProps {
@@ -178,6 +179,7 @@ function Nomination({
           </button>
         </div>
       )}
+      {day.sacrifice && <Sacrifice nominee={nominee} offered={day.sacrifice.offered} lang={lang} pending={pending} act={act} />}
       {nom.myVote && (
         <p className="ballot-cast" data-choice={nom.myVote} role="status">
           <Icon name="check" size={18} />
@@ -204,6 +206,36 @@ function Nomination({
         </div>
       )}
     </>
+  );
+}
+
+/** Only the Martyr sees this. */
+function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lang' | 'pending' | 'act'> & { nominee: string; offered: boolean }) {
+  return (
+    <section className="martyr-offer" data-offered={offered || undefined} aria-label={pick(lang, 'You are the Martyr', 'คุณคือผู้เสียสละ')}>
+      <img src={roleArt('martyr', 'small')!} alt="" />
+      <div className="martyr-offer-copy" role="status">
+        <strong>
+          {offered ? pick(lang, 'You die in place of', 'คุณจะตายแทน') : pick(lang, 'Die in place of', 'ยอมตายแทน')}{' '}
+          <span className="whole-name">{nominee}</span>
+          {!offered && pick(lang, '?', ' ไหม?')}
+        </strong>
+        <span className="small muted">
+          {offered
+            ? pick(lang, 'Only if the vote passes. Only you see this.', 'เฉพาะเมื่อโหวตผ่าน มีเพียงคุณที่เห็นข้อความนี้')
+            : pick(lang, 'You are the Martyr. Only you see this.', 'คุณคือผู้เสียสละ มีเพียงคุณที่เห็นข้อความนี้')}
+        </span>
+      </div>
+      <button
+        type="button"
+        className="btn btn-block"
+        aria-pressed={offered}
+        disabled={pending !== null}
+        onClick={() => act('sacrifice', 'vote.sacrifice', { offered: !offered })}
+      >
+        {offered ? pick(lang, 'Take it back', 'เปลี่ยนใจ') : pick(lang, 'Take their place', 'ตายแทน')}
+      </button>
+    </section>
   );
 }
 

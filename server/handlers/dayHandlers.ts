@@ -3,6 +3,7 @@ import {
   endDay,
   extendDay,
   nominate,
+  offerSacrifice,
   pauseDay,
   resolveVote,
   secondNomination,
@@ -26,6 +27,8 @@ export function registerDayHandlers({ io, moderator, player }: HandlerContext): 
 
   player('nomination.second', async ({ loadGame, playerId }) => {
     const state = await loadGame();
+    // Someone else was a moment faster, and the vote this player asked for is open.
+    if (state.phase === 'VOTING' && state.day?.nomination?.status === 'voting') return { ok: true, phase: state.phase };
     if (state.phase !== 'DAY') reject('There is no nomination to second.');
     await play(io, state, () => secondNomination(state, playerId));
     return { ok: true, phase: state.phase };
@@ -39,9 +42,17 @@ export function registerDayHandlers({ io, moderator, player }: HandlerContext): 
     return { ok: true, resolved: Boolean(resolved) };
   });
 
+  player('vote.sacrifice', async ({ loadGame, playerId, data }) => {
+    const state = await loadGame();
+    const result = offerSacrifice(state, playerId, data.offered === true);
+    if (!result.ok) reject(result.error ?? 'Offer rejected.');
+    await commitState(io, state);
+  });
+
   moderator('vote.resolve', async ({ loadGame, data }) => {
     const state = await loadGame();
-    if (state.phase !== 'VOTING') reject('Voting is not open.');
+    // The last vote came in just before, and that counted them.
+    if (state.phase !== 'VOTING') return { ok: true, phase: state.phase };
     await play(io, state, () => resolveVote(state, { martyrSacrifice: data.martyrSacrifice === true }));
     return { ok: true, phase: state.phase };
   });

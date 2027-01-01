@@ -25,6 +25,13 @@ body {
   color: var(--text);
   font-family: var(--font-body);
   line-height: 1.5;
+  /* No last line with a single word, which Thai has often. */
+  text-wrap: pretty;
+}
+
+/* A name that would be broken in the middle goes to the next line instead, if it fits there. */
+.whole-name {
+  display: inline-block;
 }
 
 h1 {

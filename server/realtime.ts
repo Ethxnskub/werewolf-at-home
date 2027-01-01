@@ -5,7 +5,7 @@ import {
   getRoomByCode,
   getRoomById,
   getSpectatorByToken,
-  listGhostMessages,
+  listChatMessages,
   listPlayers,
   listReconnectRequests,
   listSnapshots,
@@ -14,7 +14,7 @@ import {
   type RoomRecord,
   type RoomSnapshot,
 } from './store.js';
-import { ghostChatView } from './ghostChat.js';
+import { ghostChatView, isLobbyOpen, lobbyChatView } from './chat.js';
 import { closeVoice, voiceView } from './voice.js';
 import { verifyModeratorSession } from './auth.js';
 import {
@@ -92,7 +92,7 @@ export async function authenticateSocket(socket: Socket, credentials: Record<str
 /** What a view is built from. A `RoomSnapshot` has all of it. */
 export type RoomData = Pick<
   RoomSnapshot,
-  'room' | 'players' | 'state' | 'spectators' | 'ghostMessages' | 'requests' | 'history'
+  'room' | 'players' | 'state' | 'spectators' | 'ghostMessages' | 'lobbyMessages' | 'requests' | 'history'
 >;
 
 type RoomView = ModeratorView | PlayerView | SpectatorView;
@@ -105,18 +105,25 @@ async function loadRoomData(room: RoomRecord): Promise<RoomData> {
     listSpectators(room.id),
     listReconnectRequests(room.id),
   ]);
-  const [ghostMessages, history] = state ? await Promise.all([listGhostMessages(state.id), listSnapshots(state.id)]) : [[], []];
-  return { room, players, state, spectators, ghostMessages, requests, history };
+  const [lobbyMessages, ghostMessages, history] = await Promise.all([
+    isLobbyOpen(state) ? listChatMessages(room.id) : [],
+    state ? listChatMessages(state.id) : [],
+    state ? listSnapshots(state.id) : [],
+  ]);
+  return { room, players, state, spectators, ghostMessages, lobbyMessages, requests, history };
 }
 
 /** What one person may see of a room, or null if they have no place in it. */
 export function buildView(auth: SocketAuth, data: RoomData, now: number): RoomView | null {
   const view = buildGameView(auth, data, now);
   if (!view) return null;
-  const voice = voiceView(auth, data.room, data.state, data.players);
+  const shared = {
+    voice: voiceView(auth, data.room, data.state, data.players),
+    lobbyChat: lobbyChatView(data.state, data.lobbyMessages),
+  };
   return view.role === 'spectator'
-    ? { ...view, voice }
-    : { ...view, voice, ghostChat: ghostChatView(auth, data.state, data.ghostMessages) };
+    ? { ...view, ...shared }
+    : { ...view, ...shared, ghostChat: ghostChatView(auth, data.state, data.ghostMessages) };
 }
 
 function buildGameView(

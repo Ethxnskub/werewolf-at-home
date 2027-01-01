@@ -20,13 +20,15 @@ export function DayPanel({
   send: Send;
 }) {
   const nom = day.nomination;
-  const votes = Object.values(nom?.votes ?? {});
-  const live = votes.filter((vote) => vote === 'live').length;
-  const die = votes.length - live;
   const voters = nom?.eligibleVoters ?? [];
   const waiting = voters.filter((voter) => !voter.hasVoted).length;
+  const open = nom?.status === 'nominated' || nom?.status === 'voting';
+  // Nothing moves until the Hunter has fired.
+  const frozen = Boolean(view.pendingHunterShot);
   const end = useSecondTap();
-  const togglePause = () => void send('day.pause', { paused: !day.paused });
+  const togglePause = () => {
+    if (!frozen) void send('day.pause', { paused: !day.paused });
+  };
   useShortcut('P', togglePause);
   const askingToEnd = Boolean(end.armed && nom);
   const endDay = () => {
@@ -51,8 +53,8 @@ export function DayPanel({
         <DayFlip day={day} phase={view.phase} label={pick(lang, 'Time remaining', 'เวลาที่เหลือ')} />
       </div>
       <div className="day-controls">
-        <button type="button" className="btn btn-sm" aria-keyshortcuts="P" onClick={togglePause}>
-          {day.paused ? pick(lang, 'Resume', 'เล่นต่อ') : pick(lang, 'Pause', 'หยุดชั่วคราว')}
+        <button type="button" className="btn btn-sm" aria-keyshortcuts="P" disabled={frozen} onClick={togglePause}>
+          {day.paused && !frozen ? pick(lang, 'Resume', 'เล่นต่อ') : pick(lang, 'Pause', 'หยุดชั่วคราว')}
           <Kbd>P</Kbd>
         </button>
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 60000 })}>
@@ -61,7 +63,7 @@ export function DayPanel({
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 300000 })}>
           +5 {pick(lang, 'min', 'นาที')}
         </button>
-        <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} onClick={endDay}>
+        <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} disabled={frozen} onClick={endDay}>
           {askingToEnd ? pick(lang, 'End day during a nomination?', 'จบกลางวันทั้งที่มีการเสนอชื่อ?') : pick(lang, 'End day', 'จบกลางวัน')}
         </button>
       </div>
@@ -88,7 +90,7 @@ export function DayPanel({
             </div>
             <span className="pill">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
-          <VoteBars live={live} die={die} eligible={Math.max(1, voters.length)} lang={lang} voted={live + die} />
+          <VoteBars {...nom.tally} lang={lang} voted={open ? { count: voters.length - waiting, of: voters.length } : undefined} />
           {nom.status === 'voting' && (
             <ul className="voter-grid" aria-label={pick(lang, 'Who has voted', 'ใครโหวตแล้ว')}>
               {voters.map((v) => (

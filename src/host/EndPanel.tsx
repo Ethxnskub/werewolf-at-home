@@ -1,4 +1,5 @@
 import { roleDefinition } from '../../shared/roles';
+import { MODERATOR_ID } from '../../shared/constants';
 import type { Language, ModeratorView, SocketAuth } from '../api';
 import { Seat } from '../components/Avatar';
 import { pick, winnerLabel } from '../i18n';
@@ -6,6 +7,7 @@ import { Icon } from '../components/ui';
 import { EmberBurst } from '../components/motion';
 import { WinnerConfetti } from '../components/Confetti';
 import { Awards } from '../components/Awards';
+import { LobbyChat } from '../components/Chat';
 import { StatsButton } from '../components/StatsDialog';
 import { bySeat, nameFinder, roleNameOf } from '../players';
 import type { Send } from '../room/useSend';
@@ -98,6 +100,7 @@ export function EndPanel({
         </Panel>
       </div>
       <div className="col">
+        <LobbyChat chat={view.lobbyChat} lang={lang} youId={MODERATOR_ID} send={send} className="panel" />
         <Panel title={pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}>
           <TimerSettings settings={view.settings} lang={lang} send={send} />
         </Panel>

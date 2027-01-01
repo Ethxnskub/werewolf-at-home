@@ -4,6 +4,8 @@ const LANG_KEY = 'moonlit.lang';
 const SOUND_KEY = 'moonlit.sound';
 const RELOAD_KEY = 'moonlit.reloaded';
 const PICTURE_KEY = 'moonlit.picture';
+const NAMES_KEY = 'moonlit.names';
+const KEPT_NAMES = 4;
 const HOST_PREFIX = 'moonlit.host.';
 const PLAYER_PREFIX = 'moonlit.player.';
 const SPECTATOR_PREFIX = 'moonlit.spectator.';
@@ -49,8 +51,9 @@ function listCodes(prefix: string): string[] {
 /** Undefined fields or broken text count as no session. */
 function readSession(key: string): StoredSession | null {
   try {
-    const { playerId, token } = JSON.parse(safeGet(key) ?? '{}') as Partial<StoredSession>;
-    return typeof token === 'string' && typeof playerId === 'string' ? { playerId, token } : null;
+    const { playerId, token, name } = JSON.parse(safeGet(key) ?? '{}') as Partial<StoredSession>;
+    if (typeof token !== 'string' || typeof playerId !== 'string') return null;
+    return { playerId, token, ...(typeof name === 'string' && { name }) };
   } catch {
     return null;
   }
@@ -79,6 +82,22 @@ export const storage = {
   setPicture(picture: string | null): void {
     if (picture) safeSet(PICTURE_KEY, picture);
     else safeRemove(PICTURE_KEY);
+  },
+  /** Names played with on this device, the latest first. */
+  getNames(): string[] {
+    try {
+      const names: unknown = JSON.parse(safeGet(NAMES_KEY) ?? '[]');
+      return Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string').slice(0, KEPT_NAMES) : [];
+    } catch {
+      return [];
+    }
+  },
+  /** Keeps a name for the join page, and with the seat in a room if there is one. */
+  rememberName(name: string, code?: string): void {
+    const others = storage.getNames().filter((known) => known !== name);
+    safeSet(NAMES_KEY, JSON.stringify([name, ...others].slice(0, KEPT_NAMES)));
+    const seat = code && storage.getPlayerSession(code);
+    if (seat && seat.name !== name) storage.savePlayerSession(code, { ...seat, name });
   },
   getSound(): boolean {
     return safeGet(SOUND_KEY) !== 'off';

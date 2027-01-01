@@ -18,6 +18,7 @@
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: none;
+  text-decoration: none;
   text-shadow: none;
   white-space: nowrap;
   cursor: pointer;
@@ -37,8 +38,10 @@
   transition: transform 200ms var(--ease);
 }
 
-.btn:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .btn:active:not(:disabled) {
@@ -52,9 +55,11 @@
   color: var(--text);
 }
 
-.btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger):hover:not(:disabled) {
-  border-color: rgba(244, 239, 228, 0.24);
-  background: var(--surface-3);
+@media (hover: hover) {
+  .btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger):hover:not(:disabled) {
+    border-color: rgba(244, 239, 228, 0.24);
+    background: var(--surface-3);
+  }
 }
 
 .btn:focus-visible,
@@ -78,11 +83,13 @@
   transform: none;
 }
 
-.btn-primary:hover:not(:disabled) {
-  border-color: #e3b65c;
-  background: #e3b65c;
-  box-shadow: none;
-  transform: none;
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    border-color: #e3b65c;
+    background: #e3b65c;
+    box-shadow: none;
+    transform: none;
+  }
 }
 
 .btn-primary:active:not(:disabled) {
@@ -99,11 +106,13 @@
   color: #ffb1a8;
 }
 
-.btn-danger:hover:not(:disabled) {
-  border-color: rgba(238, 127, 115, 0.62);
-  background: rgba(238, 127, 115, 0.2);
-  box-shadow: none;
-  transform: none;
+@media (hover: hover) {
+  .btn-danger:hover:not(:disabled) {
+    border-color: rgba(238, 127, 115, 0.62);
+    background: rgba(238, 127, 115, 0.2);
+    box-shadow: none;
+    transform: none;
+  }
 }
 
 .btn-ghost {
@@ -113,15 +122,19 @@
   color: var(--muted);
 }
 
-.btn-ghost:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface-2);
-  box-shadow: none;
-  transform: none;
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--line);
+    background: var(--surface-2);
+    box-shadow: none;
+    transform: none;
+  }
 }
 
-.btn-ghost:where(:hover:not(:disabled)) {
-  color: var(--text);
+@media (hover: hover) {
+  .btn-ghost:where(:hover:not(:disabled)) {
+    color: var(--text);
+  }
 }
 
 .btn-sm {
@@ -152,8 +165,10 @@
   white-space: nowrap;
 }
 
-.btn:hover:not(:disabled) .arrow {
-  transform: translateX(3px);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) .arrow {
+    transform: translateX(3px);
+  }
 }
 
 .btn:active:not(:disabled) .arrow {
@@ -192,9 +207,10 @@
   display: none;
 }
 
+/* A finger has no hover: the button answers while it is pressed, and then lets go. */
 @media (hover: none) {
-  .btn:hover:not(:disabled):not(:active) {
-    transform: none;
+  .btn:not(.btn-primary):not(.btn-danger):active:not(:disabled) {
+    background: var(--surface-3);
   }
 }
 

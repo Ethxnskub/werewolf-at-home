@@ -8,6 +8,17 @@ const POLL_TIMEOUT_MS = 8000;
 // Longer than the server keeps retrying an action that collided with another one.
 const ACTION_TIMEOUT_MS = 15_000;
 
+/**
+ * A scene opens on every screen this long after it began on the server. By then each
+ * of them has asked for news, so a table sees and hears it at the same moment.
+ */
+const SCENE_LEAD_MS = 1500;
+/** Whoever picks up their phone later than this finds the scene already open. */
+const SCENE_LATE_MS = 2500;
+
+/** Nothing to wait for: the lobby, and roles that are being dealt. */
+const NO_SCENE = { id: 0, age: SCENE_LEAD_MS };
+
 /** What came of something the player or the moderator did. */
 export interface ActionResult {
   ok: boolean;
@@ -22,7 +33,10 @@ export type Departure =
   | { reason: 'promoted'; playerId: string };
 
 export interface RoomListener {
-  onView: (view: RoomView) => void;
+  /** `late` when this shows a scene that the others have seen before. */
+  onView: (view: RoomView, late: boolean) => void;
+  /** A new scene is about to open, and what is on screen no longer counts. */
+  onChanging: (changing: boolean) => void;
   onOnline: (online: boolean) => void;
   onHostAway: (away: boolean) => void;
   onDeparture: (departure: Departure) => void;
@@ -32,6 +46,8 @@ interface Update {
   view?: RoomView | null;
   /** Names the content of `view`. Sent back with the next update, which then skips a view that is the same. */
   version?: string;
+  /** The last thing that all screens show together, and how many milliseconds ago it began. */
+  scene?: { id: number; age: number };
   moderatorAway?: boolean;
   ack?: ActionResult;
   closed?: boolean;
@@ -78,6 +94,11 @@ export class RoomConnection {
   /** Counts actions, so an update that set out before one cannot undo what it showed. */
   private actions = 0;
   private hostAway: boolean | null = null;
+  /** The scene on screen. Undefined until there is a view. */
+  private scene: number | undefined;
+  /** What to show once the next scene opens. */
+  private next: RoomView | null = null;
+  private opening: number | undefined;
 
   constructor(
     private auth: SocketAuth,
@@ -93,6 +114,7 @@ export class RoomConnection {
     this.stopped = true;
     document.removeEventListener('visibilitychange', this.onVisible);
     window.clearTimeout(this.timer);
+    window.clearTimeout(this.opening);
     this.polling?.abort();
   }
 
@@ -151,14 +173,31 @@ export class RoomConnection {
     this.schedule(document.hidden ? HIDDEN_POLL_INTERVAL_MS : POLL_INTERVAL_MS);
   }
 
-  private show({ view, version = '', moderatorAway = false }: Update, isLatest = true): void {
+  private show({ view, version = '', scene = NO_SCENE, moderatorAway = false }: Update, isLatest = true): void {
     if (moderatorAway !== this.hostAway) {
       this.hostAway = moderatorAway;
       this.listener.onHostAway(moderatorAway);
     }
     if (!view || !isLatest || (version && version === this.version)) return;
     this.version = version;
-    this.listener.onView(view);
+    const isNew = this.scene !== undefined && scene.id !== this.scene;
+    const wait = SCENE_LEAD_MS - scene.age;
+    if (isNew && wait > 0) {
+      this.next = view;
+      this.listener.onChanging(true);
+      window.clearTimeout(this.opening);
+      this.opening = window.setTimeout(() => this.open(this.next!, scene.id), wait);
+      return;
+    }
+    this.open(view, scene.id, isNew && -wait > SCENE_LATE_MS);
+  }
+
+  private open(view: RoomView, scene: number, late = false): void {
+    window.clearTimeout(this.opening);
+    if (this.next) this.listener.onChanging(false);
+    this.next = null;
+    this.scene = scene;
+    this.listener.onView(view, late);
   }
 
   private setOnline(online: boolean): void {

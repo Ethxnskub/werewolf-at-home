@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { GamePlayer, GameState, NightState, NightStep } from './types.js';
+import type { GamePlayer, GameState, NightAction, NightState, NightStep, Nomination } from './types.js';
 
 const WOLVES = new Set(['werewolf', 'wolf_cub', 'lone_wolf', 'teenage_werewolf', 'alpha_wolf']);
 
@@ -40,14 +40,25 @@ export function canVoteToday(state: GameState, player: GamePlayer): boolean {
   return player.alive && !isBanished(state, player);
 }
 
-/** Whoever was just voted out is not alive any more, but did vote. */
-export function voterCount(state: GameState): number {
-  const able = state.players.filter((player) => canVoteToday(state, player)).length;
-  return Math.max(able, Object.keys(state.day?.nomination?.votes ?? {}).length);
-}
-
 export function voteWeight(player: GamePlayer): number {
   return player.role === 'mayor' ? 2 : 1;
+}
+
+/**
+ * How a vote stands. Once it is closed this is the result itself, because whoever
+ * was voted out would be missing from a new count. A Mayor's second vote shows in
+ * the result, and before that only to those who ask for `weight`.
+ */
+export function tallyOf(
+  state: GameState,
+  { votes, result }: Nomination,
+  weight: (player: GamePlayer) => number = () => 1,
+): { live: number; die: number; total: number } {
+  if (result) return { live: result.live, die: result.die, total: result.totalVotes };
+  const voters = state.players.filter((player) => canVoteToday(state, player));
+  const count = (who: GamePlayer[]) => who.reduce((sum, player) => sum + weight(player), 0);
+  const cast = (choice: string) => count(voters.filter((player) => votes[player.id] === choice));
+  return { live: cast('live'), die: cast('die'), total: count(voters) };
 }
 
 export function canSpeakToday(state: GameState, player: GamePlayer): boolean {
@@ -70,6 +81,37 @@ export function nearestLivingNeighbors(state: GameState, playerId: string): stri
 
 export function currentStep(night: NightState | null): NightStep | null {
   return night?.steps[night.currentIndex] ?? null;
+}
+
+/** What a player chose in one turn. Whoever holds the Amulet has two: that one, and their role's own. */
+export function choiceOf(night: NightState, { kind }: { kind: string }, actorId: string): NightAction | undefined {
+  return Object.values(night.actions).find((action) => action.kind === kind && action.actorId === actorId);
+}
+
+/** Everything chosen in one turn so far, in the order its players were called. */
+export function choicesOf(night: NightState, step: NightStep): NightAction[] {
+  return step.actorIds.flatMap((id) => choiceOf(night, step, id) ?? []);
+}
+
+/** Who is awake in a turn. Someone who died or left since nightfall is not; the Ghost writes from beyond. */
+export function awakeIn(state: GameState, { kind, actorIds }: NightStep): string[] {
+  return actorIds.filter((id) => kind === 'ghost' ? playerById(state, id) : playerById(state, id)?.alive);
+}
+
+/** Whom a turn can still choose. The list was made at nightfall, and players may have gone since. */
+export function targetsIn(state: GameState, step: NightStep): string[] {
+  return step.legalTargets.filter((id) => playerById(state, id)?.alive);
+}
+
+export function hasEveryoneChosen(state: GameState, step: NightStep): boolean {
+  return awakeIn(state, step).every((id) => choiceOf(state.night!, step, id));
+}
+
+/** Keeps a choice. The Alpha Wolf may choose again, which replaces the first. */
+export function keepChoice(night: NightState, action: NightAction): void {
+  const earlier = choiceOf(night, action, action.actorId);
+  const key = Object.keys(night.actions).find((id) => night.actions[id] === earlier) ?? `${action.kind}:${action.actorId}`;
+  night.actions[key] = action;
 }
 
 export function addLog(state: GameState, type: string, detail: Record<string, unknown>): void {

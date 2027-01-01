@@ -26,6 +26,12 @@ export function winnerLabel(winner: string | null | undefined, lang: Language): 
       return pick(lang, 'The Tanner wins', 'ยาจกชนะ');
     case 'lovers':
       return pick(lang, 'The lovers win', 'คู่รักชนะ');
+    case 'cult':
+      return pick(lang, 'The cult wins', 'ลัทธิชนะ');
+    case 'lone_wolf':
+      return pick(lang, 'The Lone Wolf wins', 'มนุษย์หมาป่าเดียวดายชนะ');
+    case 'hoodlum':
+      return pick(lang, 'The Hoodlum wins', 'อันธพาลชนะ');
     case 'solo':
       return pick(lang, 'A solo role wins', 'ฝ่ายเดี่ยวชนะ');
     case 'draw':
@@ -92,8 +98,10 @@ export function phaseBannerText(phase: string | undefined, lang: Language): stri
 
 /** What someone tried to do, for when it did not work. */
 const ACTION_LABELS: Record<string, [string, string]> = {
+  'lobby.send': ['Send your message', 'ส่งข้อความ'],
   'ghost.send': ['Send your message', 'ส่งข้อความ'],
   'night.action': ['Submit your night choice', 'ส่งตัวเลือกกลางคืน'],
+  'player.rename': ['Change your name', 'เปลี่ยนชื่อ'],
   'player.ready': ['Mark your role as seen', 'ยืนยันว่าดูบทบาทแล้ว'],
   'nomination.make': ['Nominate a player', 'เสนอชื่อผู้เล่น'],
   'nomination.second': ['Second the nomination', 'รับรองการเสนอชื่อ'],
@@ -105,6 +113,15 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'day.voteEnd': ['Vote to end the day', 'โหวตจบกลางวัน'],
   'day.extend': ['Extend the day timer', 'ขยายเวลากลางวัน'],
   'vote.resolve': ['Resolve the vote', 'สรุปผลโหวต'],
+  'vote.sacrifice': ['Take their place', 'ตายแทน'],
+  'day.end': ['End the day', 'จบกลางวัน'],
+  'day.pause': ['Pause the day', 'หยุดเวลากลางวัน'],
+  'night.setDeaths': ['Save the deaths', 'บันทึกผู้เสียชีวิต'],
+  'history.restore': ['Go back', 'ย้อนกลับ'],
+  'settings.update': ['Change the settings', 'เปลี่ยนการตั้งค่า'],
+  'game.start': ['Start the game', 'เริ่มเกม'],
+  'reconnect.decide': ['Answer the request', 'ตอบคำขอ'],
+  'room.leave': ['Close the room', 'ปิดห้อง'],
   'player.kick': ['Kick player', 'เตะผู้เล่นออก'],
   'lobby.reorder': ['Reorder players', 'จัดลำดับผู้เล่น'],
   'moderator.override': ['Apply moderator override', 'ใช้คำสั่งผู้ดำเนินเกม'],

@@ -121,7 +121,7 @@ describe('players', () => {
     expect(players[1]?.language).toBe('th');
     expect(players.every((player) => player.connected === false)).toBe(true);
 
-    await expect(store.createPlayer(room.id, 'player 3', 'en')).rejects.toThrow('NAME_TAKEN');
+    await expect(store.createPlayer(room.id, 'player 3', 'en')).rejects.toThrow('name_taken');
 
     const found = await store.findPlayerByName(room.id, '  PLAYER 5 ');
     expect(found?.id).toBe(players[4]?.id);

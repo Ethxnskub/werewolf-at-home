@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import type { Language, SpectatorView } from '../api';
 import { Awards } from '../components/Awards';
 import { DayRing } from '../components/clock';
+import { LobbyChat } from '../components/Chat';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
+import { HunterAim } from '../components/HunterAim';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { StatsButton } from '../components/StatsDialog';
@@ -16,6 +18,7 @@ import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../
 import { nameFinder } from '../players';
 import { ConnectionNotice } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom } from '../room/useRoom';
+import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
 import { timerRemaining } from '../time';
@@ -39,7 +42,10 @@ export function SpectatorRoom({
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, spectatorToken: token }), [code, token]);
-  const { view, online, hostAway, departure } = useRoom<SpectatorView>(auth);
+  const { view, late, changing, online, hostAway, departure, act } = useRoom<SpectatorView>(auth);
+  const send = useSend(act, lang, (title, description) =>
+    toast.add({ key: 'watching', variant: 'error', title, description, duration: 6000 })
+  );
   const death = useAnnouncements(view);
   const voice = useVoice(auth, view?.voice);
   const phase = view?.phase ?? 'LOBBY';
@@ -48,7 +54,7 @@ export function SpectatorRoom({
   useBackGuard(`/watch/${code}`);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    Boolean(death.current)
+    { hold: Boolean(death.current), late }
   );
 
   useEffect(() => {
@@ -93,7 +99,7 @@ export function SpectatorRoom({
 
   return (
     <div className="pl-shell">
-      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(death.current)} />
+      <PhaseCurtain phase={phase} lang={lang} changing={changing} covered={Boolean(death.current)} late={late} />
       <DeathReveal death={death.current} lang={lang} onClose={death.dismiss} />
       <header className="pl-header">
         <BrandMark />
@@ -145,6 +151,7 @@ export function SpectatorRoom({
 
         {view && (
           <>
+            {view.pendingHunterShot && <HunterAim shot={view.pendingHunterShot} lang={lang} />}
             <NowPlaying view={view} lang={lang} />
             {view.game && (
               <>
@@ -152,6 +159,7 @@ export function SpectatorRoom({
                 <Awards awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
               </>
             )}
+            <LobbyChat chat={view.lobbyChat} lang={lang} youId={storage.getSpectatorSession(code)?.playerId} send={send} />
             <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
                 {phase !== 'ENDED' && view.roleAccess !== 'approved' && (
                   <p className="small muted spectator-access" role="status">
@@ -237,9 +245,9 @@ function Day({
           <VoteBars
             live={nom.live}
             die={nom.die}
-            eligible={nom.eligibleCount}
+            total={nom.eligibleCount}
             lang={lang}
-            voted={nom.totalVotes}
+            voted={nom.result ? undefined : { count: nom.totalVotes, of: nom.eligibleCount }}
           />
         </>
       ) : (

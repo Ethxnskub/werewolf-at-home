@@ -16,6 +16,7 @@ import {
   tickGame,
   validateRoleSetup,
 } from '../server/game/engine';
+import { winningPlayerIds } from '../server/game/win';
 import { customGame, defaultPlayers, finishToDawn, readyAll, rolePlayer, setStep, startRound } from './testUtils';
 
 describe('role setup and secure dealing', () => {
@@ -349,7 +350,7 @@ describe('voting, win checks and endgame', () => {
     expect(state.winner).toBe('wolf');
   });
 
-  it('TC-16 voting out the Tanner records Tanner as an extra winner and continues', () => {
+  it('TC-16 voting out the Tanner ends the game, and the Tanner wins', () => {
     const state = customGame(['tanner', 'villager', 'villager', 'villager', 'werewolf'], { start: 'dealing' });
     state.phase = 'DAY';
     state.round = 1;
@@ -370,9 +371,9 @@ describe('voting, win checks and endgame', () => {
     nominate(state, others[0].id, tanner.id);
     secondNomination(state, others[1].id);
     for (const voter of state.players) castVote(state, voter.id, voter.id === tanner.id ? 'live' : 'die');
-    expect(state.extraWinners).toContain('tanner');
-    expect(state.phase).not.toBe('ENDED');
-    expect(state.winner).toBeNull();
+    expect(state.phase).toBe('ENDED');
+    expect(state.winner).toBe('tanner');
+    expect(winningPlayerIds(state)).toEqual([tanner.id]);
   });
 
   it('TC-18 / override helpers work and state can be restored by snapshot in the store layer', () => {

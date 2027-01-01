@@ -13,7 +13,7 @@ export type ActionData = Record<string, unknown>;
 export type Handler = (data: ActionData) => Promise<Reply | void>;
 
 /** Stops an action, with a reason for whoever tried it. */
-class Rejected extends Error {}
+export class Rejected extends Error {}
 
 export function reject(reason: string): never {
   throw new Rejected(reason);

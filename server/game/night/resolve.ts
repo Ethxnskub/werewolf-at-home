@@ -1,5 +1,5 @@
 import { ROLE_DEFINITIONS } from '../../../shared/roles.js';
-import { addLog, isWolf, playerById } from '../helpers.js';
+import { addLog, choicesOf, isWolf, playerById } from '../helpers.js';
 import type { GamePlayer, GameState, NightAction, NightResult, NightState, StepKind } from '../types.js';
 import { countPackVotes } from './actions.js';
 import { inspectNight } from './inspect.js';
@@ -12,7 +12,7 @@ interface Attack {
 
 function actionsOf(night: NightState, kind: StepKind): NightAction[] {
   const step = night.steps.find((entry) => entry.kind === kind);
-  return (step?.actorIds ?? []).flatMap((id) => night.actions[id] ?? []);
+  return step ? choicesOf(night, step) : [];
 }
 
 /** The choice of a role that only one player has, unless they passed. */
@@ -31,14 +31,17 @@ function protections(state: GameState, night: NightState): Map<string, string> {
     if (targetId && !safe.has(targetId)) safe.set(targetId, by);
   };
   protect(actionOf(night, 'bodyguard')?.targetId, 'bodyguard');
-  const blessing = actionOf(night, 'priest');
-  protect(blessing?.targetId, 'priest');
-  const priest = playerById(state, blessing?.actorId);
-  if (priest) priest.flags.priestUsed = true;
   for (const healer of ['witch', 'magician'] as const) {
     const action = actionOf(night, healer);
     if (heals(action)) protect(action?.healTargetId ?? action?.targetId ?? night.packTargets[0], healer);
   }
+  // A blessing holds until it is needed, so it comes last.
+  const blessing = actionOf(night, 'priest');
+  const blessed = playerById(state, blessing?.targetId);
+  if (blessed) blessed.flags.blessed = true;
+  const priest = playerById(state, blessing?.actorId);
+  if (priest) priest.flags.priestUsed = true;
+  for (const player of state.players) if (player.flags.blessed) protect(player.id, 'priest');
   return safe;
 }
 
@@ -82,7 +85,7 @@ function attacks(state: GameState, night: NightState, packTargets: string[], res
   }
   const oldMan = state.players.find((player) => player.alive && player.role === 'old_man' && !player.flags.oldManTriggered);
   const wolves = state.players.filter((player) => player.alive && isWolf(player.role));
-  if (oldMan && state.round === wolves.length + 1) {
+  if (oldMan && state.round >= wolves.length + 1) {
     oldMan.flags.oldManTriggered = true;
     attack(oldMan.id, 'old_man');
   }
@@ -140,7 +143,7 @@ const EFFECTS: Partial<Record<StepKind, Effect>> = {
 
 function applyEffects(state: GameState, night: NightState, result: NightResult): void {
   for (const step of night.steps) {
-    const action = night.actions[step.actorIds[0]!];
+    const [action] = choicesOf(night, step);
     if (action) EFFECTS[step.kind]?.({ state, action, target: playerById(state, action.targetId), result });
   }
 }
@@ -173,6 +176,7 @@ function survive(state: GameState, { source }: Attack, target: GamePlayer, defen
   if (target.id === defences.amuletHolderId) return { blockedBy: 'amulet' };
   if (byPack && target.role === 'vampire') return { blockedBy: 'vampire' };
   const guard = defences.protectedBy.get(target.id);
+  if (guard === 'priest') target.flags.blessed = false;
   if (guard) return { blockedBy: guard };
   const { turning } = defences;
   if (byPack && turning?.targetId === target.id && !isWolf(target.role)) {
@@ -197,8 +201,7 @@ function survive(state: GameState, { source }: Attack, target: GamePlayer, defen
 /** The Amulet breaks when it saves someone, unless it was passed on tonight. */
 function breakAmulet(state: GameState, night: NightState): void {
   if (!state.amulet || state.amulet.destroyed) return;
-  const holderId = night.steps.find((step) => step.kind === 'amulet')?.actorIds[0];
-  if (holderId && night.actions[holderId]?.choice === 'pass') return;
+  if (actionOf(night, 'amulet')?.choice === 'pass') return;
   state.amulet.destroyed = true;
   state.amulet.attacked = true;
   addLog(state, 'amulet.destroyed', { holderId: state.amulet.holderId });

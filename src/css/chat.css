@@ -22,7 +22,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2) var(--sp-3);
+  gap: 10px var(--sp-3);
 }
 
 .voice-icon {
@@ -36,7 +36,7 @@
 
 .voice-copy {
   display: flex;
-  flex: 1 1 200px;
+  flex: 1 1 180px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -46,6 +46,25 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+
+/* Microphone, sound and the way out share one row on every phone. */
+@media (max-width: 480px) {
+  .voice-actions[data-connected] {
+    flex: 1 1 100%;
+    gap: 6px;
+  }
+
+  .voice-actions[data-connected] > .btn {
+    flex: 1 1 auto;
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  /* The moderator's fourth button fills a row of its own. */
+  .voice-actions[data-connected] > .btn-ghost:nth-child(n + 4) {
+    border-color: var(--line);
+  }
 }
 
 .voice-people {
@@ -98,72 +117,170 @@
   }
 }
 
-/* ---------- Ghost chat ---------- */
-
-.ghost-chat .panel-head {
-  margin: 0;
-  padding-bottom: 6px;
-}
-
-.ghost-chat > p {
-  margin: 0;
-}
-
-.ghost-chat .panel-head .icon {
-  color: var(--muted);
-}
-
-.ghost-messages {
+/* Why nobody hears you, and the way out. */
+.mic-trouble {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+}
+
+.mic-trouble > p {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--heading);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mic-trouble-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--sp-2);
-  max-height: 280px;
-  margin: var(--sp-3) 0 0;
+}
+
+/* Menus to go through, each as something to tap. */
+.mic-steps {
+  gap: 16px;
+}
+
+.tap-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 0 0;
   padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   list-style: none;
 }
 
-.ghost-message {
+.role-guide-steps .tap-path + p {
+  margin-top: 8px;
+}
+
+.role-guide-steps .tap-path li {
+  position: relative;
+  display: block;
+  padding: 3px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.role-guide-steps .tap-path li + li::before {
+  content: '›';
+  position: absolute;
+  left: -13px;
+  color: var(--accent);
+}
+
+/* ---------- Written chat: the lobby, and those who are out ---------- */
+
+.chat-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-head h2 {
+  color: var(--heading);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+
+/* Older messages fade out at the top, which says that there are more. */
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 300px;
+  margin: 0;
+  padding: 14px 2px 2px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 16px);
+  mask-image: linear-gradient(180deg, transparent, #000 16px);
+}
+
+.chat-message {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   align-self: flex-start;
+  gap: 4px;
   max-width: 85%;
+  animation: card-in 240ms var(--ease) backwards;
 }
 
-.ghost-message[data-mine] {
+.chat-message[data-follows] {
+  margin-top: -8px;
+}
+
+.chat-message[data-mine] {
   align-items: flex-end;
   align-self: flex-end;
 }
 
-.ghost-text {
-  padding: 8px 12px;
-  border-radius: 14px 14px 14px 4px;
+.chat-name {
+  padding-inline: 2px;
+}
+
+.chat-message[data-host] .chat-name {
+  color: var(--accent);
+}
+
+.chat-text {
+  padding: 9px 13px;
+  border-radius: 16px 16px 16px 5px;
   background: var(--surface-3);
+  line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.ghost-message[data-mine] .ghost-text {
-  border-radius: 14px 14px 4px;
+.chat-message[data-follows] .chat-text {
+  border-top-left-radius: 5px;
+}
+
+.chat-message[data-mine] .chat-text {
+  border-radius: 16px 16px 5px;
   background: var(--accent-soft);
   color: var(--heading);
 }
 
-.ghost-chat > .ghost-empty {
-  margin-top: 4px;
-  font-size: 14px;
+.chat-message[data-mine][data-follows] .chat-text {
+  border-top-right-radius: 5px;
 }
 
-.ghost-form {
+.chat-message[data-host] .chat-text {
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.chat-empty {
+  justify-content: center;
+  padding: 22px 16px;
+}
+
+.chat-empty .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.chat-form {
   display: flex;
   gap: var(--sp-2);
-  margin-top: 14px;
 }
 
-.ghost-form .input {
+.chat-form .input {
   flex: 1;
   min-width: 0;
 }

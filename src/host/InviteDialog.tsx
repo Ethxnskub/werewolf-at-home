@@ -4,7 +4,7 @@ import { copyText } from '../clipboard';
 import { pick } from '../i18n';
 import { Modal } from '../components/Modal';
 import { Icon, QrCode } from '../components/ui';
-import { joinUrlFor } from './helpers';
+import { joinUrlFor, shareUrlFor } from './helpers';
 
 // After 21st.dev "QR Code Share Dialog" by @bucharitesh: a code big enough to
 // scan across the table, the link to copy, and the phone's own share menu.
@@ -22,7 +22,7 @@ export function InviteDialog({
   lang: Language;
   onClose: () => void;
 }) {
-  const url = joinUrlFor(code);
+  const url = shareUrlFor(code);
   const shareRef = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState<'link' | 'code' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -109,7 +109,7 @@ export function InviteDialog({
       {failed && (
         <p className="field-error" role="alert">
           {pick(lang, 'Your browser blocked copying. Select this link instead:', 'เบราว์เซอร์บล็อกการคัดลอก เลือกลิงก์นี้แทน:')}{' '}
-          <span className="invite-url">{url}</span>
+          <span className="invite-url">{joinUrlFor(code)}</span>
         </p>
       )}
     </Modal>

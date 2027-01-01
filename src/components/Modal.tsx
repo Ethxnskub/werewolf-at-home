@@ -138,17 +138,22 @@ function useModal({
     if (!open) return;
     const token = {};
     escapeStack.push(token);
+    const canLeave = () => escapeStack[escapeStack.length - 1] === token && latest.current.closeOnEscape;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (escapeStack[escapeStack.length - 1] !== token) return;
-      if (!latest.current.closeOnEscape) return;
+      if (event.key !== 'Escape' || !canLeave()) return;
       event.preventDefault();
       event.stopPropagation();
       latest.current.onClose();
     };
+    // On a phone the back button is how people close things. A room stays where it is (useBackGuard).
+    const onBack = () => {
+      if (canLeave()) latest.current.onClose();
+    };
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('popstate', onBack);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('popstate', onBack);
       const index = escapeStack.indexOf(token);
       if (index > -1) escapeStack.splice(index, 1);
     };

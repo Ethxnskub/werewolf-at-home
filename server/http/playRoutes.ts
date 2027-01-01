@@ -31,7 +31,15 @@ export function playRoutes(router: Router, io: Server): void {
   const show = async (auth: SocketAuth, snapshot: RoomSnapshot) => {
     if (snapshot.room.voiceOn) await syncVoice(snapshot.room.id);
     const view = buildView(auth, snapshot, Date.now());
-    return { role: auth.role, view, version: viewVersion(view), moderatorAway: isModeratorAway(io, auth, snapshot) };
+    const began = snapshot.state?.sceneAt;
+    return {
+      role: auth.role,
+      view,
+      version: viewVersion(view),
+      moderatorAway: isModeratorAway(io, auth, snapshot),
+      // How long ago, and not when: the clocks of phones are not the same.
+      ...(began && { scene: { id: began, age: Math.max(0, Date.now() - began) } }),
+    };
   };
 
   router.get(

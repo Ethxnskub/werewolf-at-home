@@ -505,6 +505,7 @@
   place-items: center;
   width: 64px;
   height: 64px;
+  padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
   background: var(--surface-3);
@@ -532,11 +533,6 @@
   color: var(--accent-ink);
 }
 
-.avatar-picker:has(.avatar-input:focus-visible) .avatar-face {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 .avatar-copy {
   display: flex;
   flex: 1;
@@ -546,10 +542,54 @@
   min-width: 0;
 }
 
-.avatar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.avatar-copy > .btn {
+  margin-top: 6px;
+}
+
+.picture-sources {
+  display: grid;
+  gap: 10px;
+}
+
+.picture-sources .btn {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 56px;
+}
+
+.rename-form {
+  display: grid;
+  gap: 12px;
+}
+
+.rename-form .field-error {
+  margin: 0;
+}
+
+/* The circle is what the others will see of it. */
+.camera-view {
+  width: min(260px, 64vw);
+  aspect-ratio: 1;
+  margin: 4px auto;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg-deep);
+}
+
+.camera-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%;
+  opacity: 0;
+  transform: scaleX(-1);
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.camera-view[data-live] video {
+  opacity: 1;
 }
 
 @keyframes dot-ring {

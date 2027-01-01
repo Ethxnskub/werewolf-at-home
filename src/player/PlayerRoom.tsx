@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
-import { GhostChat } from '../components/GhostChat';
+import { GhostChat, LobbyChat } from '../components/Chat';
+import { HunterAim } from '../components/HunterAim';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { toast, ToastViewport } from '../components/Toast';
@@ -10,7 +11,7 @@ import { useLatest } from '../hooks';
 import { phaseBannerText, phaseWord, pick } from '../i18n';
 import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GoneScreen } from '../room/RoomStatus';
-import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop } from '../room/useRoom';
+import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
@@ -76,7 +77,8 @@ export function PlayerRoom({
   onLeave: () => void;
 }) {
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
-  const { view, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
+  const { view, late, changing, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
+  const yourName = view?.you.name;
   const death = useAnnouncements(view);
   const { beat, dismiss: dismissBeat } = useEliminationBeat(view);
   const busy = Boolean(death.current || beat);
@@ -89,11 +91,14 @@ export function PlayerRoom({
     toast.add({ key: 'player', variant: 'error', title, description, duration: 6000 })
   );
   useBackGuard(`/join/${code}`);
-  useScrollToTop(view?.phase, view?.round);
+  useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
+  useEffect(() => {
+    if (yourName) storage.rememberName(yourName, code);
+  }, [yourName, code]);
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    busy
+    { hold: busy, late }
   );
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
@@ -137,8 +142,8 @@ export function PlayerRoom({
   }
 
   return (
-    <div className="pl-shell">
-      {view && <PhaseCurtain phase={view.phase} lang={lang} hold={busy} />}
+    <div className="pl-shell" {...whileChanging(changing)}>
+      {view && <PhaseCurtain phase={view.phase} lang={lang} changing={changing} covered={busy} late={late} />}
       {beat && view && <EliminationBeat you={view.you} lang={lang} night={beat.night} onDismiss={dismissBeat} />}
       <DeathReveal death={death.current} lang={lang} youId={view?.you.id} onClose={death.dismiss} />
       <header className="pl-header pl-header-room">
@@ -182,10 +187,12 @@ export function PlayerRoom({
         </div>
       ) : view.game ? (
         <Results view={view} lang={lang} hold={Boolean(death.current)} auth={auth}>
-          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} send={send} />
+          <LobbyChat chat={view.lobbyChat} lang={lang} youId={view.you.id} send={send} />
+          {/* Now that everyone can talk, this one is only there to read back. */}
+          <GhostChat chat={view.ghostChat} lang={lang} youId={view.you.id} />
         </Results>
       ) : view.phase === 'LOBBY' ? (
-        <Lobby view={view} lang={lang} auth={auth} />
+        <Lobby view={view} lang={lang} auth={auth} send={send} />
       ) : (
         <>
           <StatusBar view={view} lang={lang} onOpenRole={roleSheet.show} />
@@ -250,6 +257,7 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
       {pendingHunterShot?.canShoot && (
         <HunterPanel players={players} targets={pendingHunterShot.legalTargets} lang={lang} send={send} />
       )}
+      {pendingHunterShot && !pendingHunterShot.canShoot && <HunterAim shot={pendingHunterShot} lang={lang} />}
       {!you.alive && !view.nightPrompt && (
         <>
           <OutPanel view={view} lang={lang} />
@@ -260,7 +268,7 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
       {phase === 'DEALING' && <DealingPanel ready={you.ready} lang={lang} onOpenRole={onOpenRole} />}
       {phase === 'NIGHT' && <NightPanel key={`night-${round}`} view={view} lang={lang} send={send} />}
       {phase === 'DAWN_REVIEW' && <DawnPanel key={`dawn-${round}`} view={view} lang={lang} />}
-      {(phase === 'DAY' || phase === 'VOTING') && (
+      {(phase === 'DAY' || phase === 'VOTING') && !pendingHunterShot && (
         <DayPanel key={`day-${phase}-${round}`} view={view} lang={lang} send={send} />
       )}
       {you.alive && ['DAWN_REVIEW', 'DAY', 'VOTING'].includes(phase) && roster}

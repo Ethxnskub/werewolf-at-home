@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { MIC_WISHES, micProblemOf, openMicrophone, type MicProblem } from './microphone';
 import { clearSpeakers, reportSpeakers } from './speaking';
 import { openVoice, requestVoiceTicket, type SocketAuth, type VoiceView } from '../api';
 
@@ -15,7 +16,9 @@ export interface VoiceControls {
   status: VoiceStatus;
   /** What the person chose; the game may still keep them silent. */
   micOn: boolean;
-  micBlocked: boolean;
+  /** The browser is asking, and waits for an answer. */
+  micAsking: boolean;
+  micProblem: MicProblem | null;
   /** Whether this device plays the others' voices. */
   soundOn: boolean;
   /** The microphone is live and others can hear it. */
@@ -24,6 +27,8 @@ export interface VoiceControls {
   join: () => Promise<void>;
   leave: () => void;
   toggleMic: () => void;
+  /** Asks for the microphone again. Resolves to whether it works now. */
+  openMic: () => Promise<boolean>;
   toggleSound: () => void;
 }
 
@@ -36,26 +41,36 @@ const HEAL_MS = 3000;
 export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined): VoiceControls {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [micOn, setMicOn] = useState(true);
-  const [micBlocked, setMicBlocked] = useState(false);
+  const [micAsking, setMicAsking] = useState(false);
+  const [micProblem, setMicProblem] = useState<MicProblem | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [heard, setHeard] = useState(false);
   const [people, setPeople] = useState<VoicePerson[]>([]);
 
   const roomRef = useRef<Room | null>(null);
   const micRef = useRef<LocalAudioTrack | null>(null);
+  const askingRef = useRef<Promise<boolean> | null>(null);
+  /** Counts visits, so a microphone that arrives after leaving is switched off again. */
+  const visitRef = useRef(0);
   const audioRef = useRef<HTMLElement | null>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   // The latest choices, read by callbacks that outlive a render.
   const wantRef = useRef({ mayTalk: false, micOn: true });
+  const problemRef = useRef<MicProblem | null>(null);
   const soundRef = useRef(true);
   const authRef = useRef(auth);
 
   const on = Boolean(voice?.on);
   const mayTalk = on && voice?.silence === null;
+  // Neither of them gets to talk before the game is over.
+  const onlyListens = voice?.silence === 'spectator' || voice?.silence === 'dead';
 
   const leave = useCallback(() => {
     const room = roomRef.current;
     roomRef.current = null;
+    visitRef.current += 1;
+    askingRef.current = null;
+    setMicAsking(false);
     void room?.disconnect();
     micRef.current?.stop();
     micRef.current = null;
@@ -65,6 +80,32 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     setPeople([]);
     clearSpeakers();
     setStatus('idle');
+  }, []);
+
+  /** Asks for the microphone, once at a time. Resolves to whether there is one. */
+  const getMic = useCallback((): Promise<boolean> => {
+    if (micRef.current) return Promise.resolve(true);
+    const visit = visitRef.current;
+    const ask = async () => {
+      let problem: MicProblem | null = null;
+      setMicAsking(true);
+      try {
+        const track = await openMicrophone();
+        const { LocalAudioTrack } = await import('livekit-client');
+        if (visit === visitRef.current) micRef.current = new LocalAudioTrack(track, MIC_WISHES, false);
+        else track.stop();
+      } catch (error) {
+        problem = micProblemOf(error);
+      }
+      if (visit !== visitRef.current) return false;
+      askingRef.current = null;
+      problemRef.current = problem;
+      setMicProblem(problem);
+      setMicAsking(false);
+      return micRef.current !== null;
+    };
+    askingRef.current ??= ask();
+    return askingRef.current;
   }, []);
 
   /** Publishes or withdraws the microphone, one change at a time. */
@@ -79,14 +120,9 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
         const live = local.audioTrackPublications.size > 0;
         if (publish && !live) {
           if (!micRef.current) {
-            const { createLocalAudioTrack } = await import('livekit-client');
-            try {
-              micRef.current = await createLocalAudioTrack({ echoCancellation: true, noiseSuppression: true, autoGainControl: true });
-              setMicBlocked(false);
-            } catch {
-              setMicBlocked(true);
-              return;
-            }
+            // Once it was refused, only a tap asks again.
+            if (!problemRef.current) void getMic().then((works) => works && followRules());
+            return;
           }
           await local.publishTrack(micRef.current);
         } else if (!publish && live && micRef.current) {
@@ -97,11 +133,22 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
       }
       if (roomRef.current === room) setHeard(local.audioTrackPublications.size > 0);
     });
-  }, []);
+  }, [getMic]);
+
+  const openMic = useCallback(async () => {
+    setMicOn(true);
+    const works = await getMic();
+    if (works) followRules();
+    return works;
+  }, [getMic, followRules]);
 
   const join = useCallback(async () => {
     if (roomRef.current) return;
     setStatus('connecting');
+    problemRef.current = null;
+    setMicProblem(null);
+    // Right away, while this is still the answer to a tap. Connecting does not wait for it.
+    if (!onlyListens) void getMic();
     const { Room, RoomEvent, Track } = await import('livekit-client');
     const room = new Room({ stopLocalTrackOnUnpublish: false });
     roomRef.current = room;
@@ -157,7 +204,7 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
       leave();
       setStatus('failed');
     }
-  }, [followRules, leave]);
+  }, [followRules, getMic, leave, onlyListens]);
 
   useEffect(() => {
     wantRef.current = { mayTalk, micOn };
@@ -180,6 +227,29 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
     }, HEAL_MS);
     return () => window.clearInterval(timer);
   }, [status, followRules]);
+
+  // Someone who allows the microphone in the settings, or ends a call, finds it working when they come back.
+  useEffect(() => {
+    if (status !== 'connected' || !micProblem) return;
+    let over = false;
+    let permission: PermissionStatus | undefined;
+    const retry = () => {
+      if (!over && permission?.state === 'granted' && document.visibilityState === 'visible') void openMic();
+    };
+    navigator.permissions?.query({ name: 'microphone' as PermissionName }).then(
+      (found) => {
+        permission = found;
+        if (!over) found.addEventListener('change', retry);
+      },
+      () => undefined
+    );
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      over = true;
+      permission?.removeEventListener('change', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [status, micProblem, openMic]);
 
   useEffect(() => {
     if (!on && roomRef.current) leave();
@@ -213,13 +283,15 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
   return {
     status,
     micOn,
-    micBlocked,
+    micAsking,
+    micProblem,
     soundOn,
     heard,
     people,
     join,
     leave,
     toggleMic: () => setMicOn((value) => !value),
+    openMic,
     toggleSound: () => setSoundOn((value) => !value)
   };
 }

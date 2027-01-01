@@ -74,7 +74,7 @@ export function applyDeaths(state: GameState, playerIds: string[], options: Deat
       for (const neighborId of neighbors) alsoKill(neighborId, 'bomber', id);
     }
     if (role === 'hunter' && !player.flags.hunterUsed && !state.pendingHunterShot) {
-      state.pendingHunterShot = { hunterId: id, source: byDay ? 'vote' : 'night' };
+      state.pendingHunterShot = { hunterId: id, source: byDay ? 'vote' : 'night', at: Date.now() };
     }
   }
   return { deaths, pendingHunter: Boolean(state.pendingHunterShot), changes };
@@ -112,4 +112,5 @@ export function announceDayDeath(
   if (!playerId) return;
   const announced: DayDeath = { id: crypto.randomUUID(), at: Date.now(), round: state.round, cause, playerId, byId, alsoDied };
   state.dayDeaths = [...(state.dayDeaths ?? []), announced].slice(-8);
+  state.sceneAt = announced.at;
 }

@@ -23,8 +23,8 @@ export function beginNightIfAllReady(state: GameState): void {
 export function beginNight(state: GameState, round: number): void {
   state.round = round;
   state.phase = 'NIGHT';
+  state.sceneAt = Date.now();
   state.day = null;
-  state.pendingHunterShot = null;
   state.night = buildNightState(state);
   addLog(state, 'night.begin', { round });
 }
@@ -48,6 +48,7 @@ export function makeDayState(state: GameState, doubleElimination: boolean): DayS
 
 export function startDay(state: GameState, doubleElimination = state.day?.doubleElimination ?? false): void {
   state.phase = 'DAY';
+  state.sceneAt = Date.now();
   state.pendingHunterShot = null;
   state.day = makeDayState(state, doubleElimination);
   addLog(state, 'day.begin', { round: state.round, doubleElimination });
@@ -55,11 +56,13 @@ export function startDay(state: GameState, doubleElimination = state.day?.double
 
 export function endGame(state: GameState, { winner, winners, reasonEn, reasonTh }: Win): void {
   state.phase = 'ENDED';
+  state.sceneAt = Date.now();
   state.winner = winner;
   state.winners = winners;
   state.endedReason = reasonEn;
   state.endedReasonTh = reasonTh;
   state.day = null;
+  state.pendingHunterShot = null;
   addLog(state, 'game.ended', { winner, winners, reason: reasonEn });
 }
 

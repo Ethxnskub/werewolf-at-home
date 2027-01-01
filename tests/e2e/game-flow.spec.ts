@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import { io as connectClient, type Socket } from 'socket.io-client';
 
 interface JoinedPlayer {
@@ -89,28 +89,32 @@ test('moderator kicks a player, runs a night and a day vote in the browser', asy
   }
   await expect(host.getByText(/Night 1/).first()).toBeVisible({ timeout: 15_000 });
 
+  // A new scene opens on every screen at once, and until then the buttons of the last one are off.
+  const tap = async (button: Locator) => {
+    await button.click();
+    // Some buttons only ask whether you are sure, so there is not always an answer to wait for.
+    await host.waitForTimeout(250);
+    await expect(host.locator('[data-changing]')).toHaveCount(0);
+  };
   for (let step = 0; step < 12; step += 1) {
     const confirm = host.getByRole('button', { name: 'Confirm and open day' });
     if (await confirm.isVisible()) {
-      await confirm.click();
+      await tap(confirm);
       break;
     }
     const next = host.getByRole('button', { name: /^(Next|Finish night and open Dawn)$/ });
     if (await next.isVisible()) {
-      await next.click();
-      await host.waitForTimeout(80);
+      await tap(next);
       continue;
     }
     const skip = host.getByRole('button', { name: 'Skip and continue' });
     if (await skip.isVisible()) {
-      await skip.click();
-      await host.waitForTimeout(80);
+      await tap(skip);
       continue;
     }
     const dawn = host.getByRole('button', { name: 'Open Dawn review' });
     if (await dawn.isVisible()) {
-      await dawn.click();
-      await host.waitForTimeout(80);
+      await tap(dawn);
       continue;
     }
     await host.waitForTimeout(80);

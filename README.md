@@ -12,6 +12,7 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **Moderator console built for the table.** Night phase timer, wake order, secret role handoff, live vote ledger, dawn review and one-tap undo.
 - **Phones stay in players' hands.** Cards stay face down until tapped, roles flip with a 3D reveal, and night prompts walk every player through their action.
 - **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve. Anyone who arrives mid-game watches, and the moderator can add them, with an extra role, to the next one.
+- **A table that talks.** Voice chat on every phone, a lobby chat for everyone before and after the game, and a chat of their own for the dead.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
@@ -25,7 +26,7 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | Phase | What happens |
 | --- | --- |
 | Lobby | Moderator creates a room, players join by code or QR link, roles are set from quick lineups with balance checks |
-| Dealing | Each player taps their face-down card to reveal their role in secret |
+| Dealing | Every phone first shows which roles are in the game and how many of each. Then each player taps their face-down card to reveal their role in secret |
 | Night | Roles wake one at a time in fixed order and submit actions from their phone |
 | Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
 | Day | 10 minutes of discussion, nominations (45 seconds) and a 60-second public vote with a live tally. More than half of the living players can vote to end the day early |
@@ -123,7 +124,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Lycan | Village | No night action | The Seer reads you as a Werewolf. |
 | Cupid | Village | Night 1 | Link two lovers. If one dies, both die. |
 | Mason | Village | Night 1 | Masons see each other on the first night. |
-| Priest | Village | Once | Block the next death of one player. You may choose yourself. |
+| Priest | Village | Once | Bless one player. The next attack on them at night fails. You may choose yourself. |
 | P.I. | Village | Once | Learn whether a player or either living neighbour is a Werewolf or Vampire. |
 | Tough Guy | Village | No night action | A pack attack kills you one night later. |
 | Diseased | Village | On death | If the pack kills you, they cannot kill the next night. |
@@ -144,7 +145,7 @@ All 44 roles (33 Village, 7 Werewolves, 1 Vampire, 3 Solo) are defined in `share
 | Minion | Werewolves | Night 1 | You see the pack. The pack does not see you. |
 | Sorcerer | Werewolves | Later nights | Learn whether a player is the Seer or Mystic Seer. |
 | Cursed | Village | Special | You stay with the village until attacked, then join the attackers instead of dying. |
-| Tanner | Solo | No night action | You win by dying. |
+| Tanner | Solo | No night action | You win by dying. If the village votes you out, the game ends at once. |
 | Hoodlum | Solo | Night 1 | Pick two players. You win if both are dead and you are alive at the end. |
 | Cult Leader | Solo | Later nights | Add one player to the cult each night. Win when every living player is in it. |
 | Vampire | Vampires | Later nights | With other Vampires, mark a victim. Pack attacks cannot kill Vampires. |
@@ -231,5 +232,6 @@ Headings use Alegreya with Trirong for Thai, body copy uses IBM Plex Sans with I
 ## Testing
 
 - **Unit and integration:** `npm test` runs Vitest across the engine core, dawn summary, store, room access, lineups, socket flow and acceptance suites.
+- **Whole games at random:** `tests/playthrough.test.ts` plays four games for every role and checks after each move that the game can go on, nobody reads a role they should not, and the right players win. After changing a rule, play more: `GAMES=50 npx vitest run tests/playthrough.test.ts`.
 - **Browser flows:** `npx playwright test` walks the moderator and player journey in a real browser.
 - **Playtest runner:** `node playtest/run.mjs` drives a scripted moderator and players against a running server, saving screenshots and a JSON timeline.

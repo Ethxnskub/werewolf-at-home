@@ -1,0 +1,329 @@
+import { describe, expect, it } from 'vitest';
+import {
+  advanceNightStep,
+  castVote,
+  confirmNight,
+  endDay,
+  hunterShoot,
+  nominate,
+  offerSacrifice,
+  overrideKickPlayer,
+  overrideKill,
+  overrideRevive,
+  resolveVote,
+  secondNomination,
+  startDay,
+  submitNightAction,
+  tickGame,
+} from '../server/game/engine';
+import type { GameState } from '../server/game/types';
+import { winningPlayerIds } from '../server/game/win';
+import { buildPlayerView } from '../server/views/player';
+import type { RoomRecord } from '../server/store';
+import { customGame, finishToDawn, rolePlayer, startRound } from './testUtils';
+
+const room = { id: 'room-test', code: '482913', status: 'PLAYING' } as RoomRecord;
+const V = 'villager';
+const ok = { ok: true };
+const WAIT = { ok: false, error: 'Wait for the Hunter’s shot first.' };
+
+/** Opens one role's turn and makes its choice. */
+function act(state: GameState, role: string, choice: object, kind = role): { ok: boolean; error?: string } {
+  const index = state.night!.steps.findIndex((step) => step.kind === kind);
+  if (index < 0) throw new Error(`${kind} is not called in round ${state.round}`);
+  state.night!.currentIndex = index;
+  return submitNightAction(state, rolePlayer(state, role).id, { kind, ...choice });
+}
+
+function dawn(state: GameState): string[] {
+  finishToDawn(state);
+  const deaths = [...state.night!.resolved!.deaths];
+  confirmNight(state);
+  return deaths;
+}
+
+function day(roles: string[], round = 2): GameState {
+  const state = customGame(roles, { start: 'night2' });
+  state.round = round;
+  startDay(state);
+  return state;
+}
+
+/** Puts someone to the vote, which everyone alive but them may then join. */
+function accuse(state: GameState, nomineeId: string): void {
+  const [first, second] = state.players.filter(({ alive, id }) => alive && id !== nomineeId);
+  expect(nominate(state, first!.id, nomineeId)).toEqual(ok);
+  expect(secondNomination(state, second!.id)).toEqual(ok);
+}
+
+const voteOut = (state: GameState) => {
+  for (const { id, role, alive } of [...state.players]) if (alive && state.phase === 'VOTING') castVote(state, id, role === 'pacifist' ? 'live' : 'die');
+};
+
+describe('what each role is promised', () => {
+  it('the P.I. looks once, on the night they choose', () => {
+    const state = customGame(['pi', 'werewolf', V, V, V, V], { start: 'night1' });
+    expect(act(state, 'pi', { choice: 'skip' })).toEqual(ok);
+    startRound(state, 2);
+    expect(act(state, 'pi', { targetId: rolePlayer(state, V).id })).toEqual(ok);
+    expect(state.night!.privateResults?.[rolePlayer(state, 'pi').id]?.resultEn).toBe('Werewolf or Vampire nearby');
+    startRound(state, 3);
+    expect(state.night!.steps.map(({ kind }) => kind)).not.toContain('pi');
+  });
+
+  it('the Priest’s blessing holds until it has stopped one night attack', () => {
+    const state = customGame(['priest', 'werewolf', V, V, V, V], { start: 'night1' });
+    const friend = rolePlayer(state, V);
+    expect(act(state, 'priest', { targetId: friend.id })).toEqual(ok);
+    expect(dawn(state)).toEqual([]);
+    startRound(state, 2);
+    act(state, 'werewolf', { targetId: friend.id }, 'pack');
+    expect(dawn(state)).toEqual([]);
+    startRound(state, 3);
+    act(state, 'werewolf', { targetId: friend.id }, 'pack');
+    expect(dawn(state)).toEqual([friend.id]);
+  });
+
+  it('the Bodyguard may guard someone again after a night without doing so', () => {
+    const state = customGame(['bodyguard', 'werewolf', V, V, V, V], { start: 'night2' });
+    const friend = rolePlayer(state, V);
+    expect(act(state, 'bodyguard', { targetId: friend.id })).toEqual(ok);
+    startRound(state, 3);
+    expect(act(state, 'bodyguard', { targetId: friend.id }).ok).toBe(false);
+    finishToDawn(state);
+    startRound(state, 4);
+    expect(act(state, 'bodyguard', { targetId: friend.id })).toEqual(ok);
+  });
+
+  it('the Old Man does not outlive his night because Werewolves died first', () => {
+    const state = customGame(['old_man', 'werewolf', 'werewolf', 'werewolf', V, V, V, V, V], { start: 'night2' });
+    expect(dawn(state)).toEqual([]);
+    for (const wolf of [0, 1]) rolePlayer(state, 'werewolf', wolf).alive = false;
+    startRound(state, 3);
+    expect(dawn(state)).toEqual([rolePlayer(state, 'old_man').id]);
+    startRound(state, 4);
+    expect(dawn(state)).toEqual([]);
+  });
+
+  it('the Martyr can die in the place of whoever is voted out', () => {
+    const state = day(['martyr', 'werewolf', V, V, V, V, V]);
+    const martyr = rolePlayer(state, 'martyr');
+    const accused = rolePlayer(state, V, 2);
+    accuse(state, accused.id);
+    const sees = (id: string) => buildPlayerView(room, state, id, [])!.day!.sacrifice;
+    expect(sees(martyr.id)).toEqual({ offered: false });
+    expect(state.players.filter(({ id }) => sees(id)).map(({ id }) => id)).toEqual([martyr.id]);
+    expect(offerSacrifice(state, rolePlayer(state, V).id, true).ok).toBe(false);
+    expect(offerSacrifice(state, martyr.id, true)).toEqual(ok);
+    voteOut(state);
+    expect([martyr.alive, accused.alive]).toEqual([false, true]);
+    expect(state.lastVoteOut).toMatchObject({ playerId: martyr.id, savedId: accused.id });
+  });
+
+  it('the Martyr lives when they change their mind, or when the vote fails', () => {
+    for (const end of ['taken back', 'vote failed']) {
+      const state = day(['martyr', 'werewolf', V, V, V, V, V]);
+      const martyr = rolePlayer(state, 'martyr');
+      const accused = rolePlayer(state, V, 2);
+      accuse(state, accused.id);
+      offerSacrifice(state, martyr.id, true);
+      if (end === 'taken back') offerSacrifice(state, martyr.id, false);
+      if (end === 'vote failed') resolveVote(state);
+      else voteOut(state);
+      expect([martyr.alive, accused.alive]).toEqual([true, end === 'vote failed']);
+    }
+  });
+
+  it('the Minion and the Sorcerer win with the Werewolves', () => {
+    const state = day(['minion', 'sorcerer', 'werewolf', V, V, V]);
+    overrideKill(state, rolePlayer(state, V, 0).id);
+    overrideKill(state, rolePlayer(state, V, 1).id);
+    overrideKill(state, rolePlayer(state, 'minion').id);
+    overrideKill(state, rolePlayer(state, V, 2).id);
+    expect(state.winner).toBe('wolf');
+    expect(winningPlayerIds(state)).toEqual(['minion', 'sorcerer', 'werewolf'].map((role) => rolePlayer(state, role).id));
+  });
+
+  it('the Hoodlum wins only if they are there at the end', () => {
+    for (const survives of [true, false]) {
+      const state = day(['hoodlum', 'werewolf', V, V, V, V]);
+      const hoodlum = rolePlayer(state, 'hoodlum');
+      hoodlum.flags.hoodlumChoices = [rolePlayer(state, V, 0).id, rolePlayer(state, V, 1).id];
+      overrideKill(state, rolePlayer(state, V, 0).id);
+      overrideKill(state, rolePlayer(state, V, 1).id);
+      if (!survives) overrideKill(state, hoodlum.id);
+      overrideKill(state, rolePlayer(state, 'werewolf').id);
+      expect(state.phase).toBe('ENDED');
+      expect(winningPlayerIds(state).includes(hoodlum.id)).toBe(survives);
+    }
+  });
+
+  it('a Tanner who is voted out ends the game, without waiting for anything else', () => {
+    const state = day(['tanner', 'hunter', 'werewolf', V, V, V]);
+    const tanner = rolePlayer(state, 'tanner');
+    state.lovers = [tanner.id, rolePlayer(state, 'hunter').id];
+    state.day!.doubleElimination = true;
+    accuse(state, tanner.id);
+    voteOut(state);
+    expect(state).toMatchObject({ phase: 'ENDED', winner: 'tanner', pendingHunterShot: null });
+    expect(winningPlayerIds(state)).toEqual([tanner.id]);
+  });
+
+  it('a Tanner who dies in another way wins too, when the game is over', () => {
+    const state = day(['tanner', 'werewolf', V, V, V]);
+    const tanner = rolePlayer(state, 'tanner');
+    overrideKill(state, tanner.id);
+    expect(state.phase).toBe('DAY');
+    accuse(state, rolePlayer(state, 'werewolf').id);
+    voteOut(state);
+    expect(state).toMatchObject({ phase: 'ENDED', winner: 'village' });
+    expect(winningPlayerIds(state)).toContain(tanner.id);
+  });
+
+  it('a Tanner whose place the Martyr takes has to go on', () => {
+    const state = day(['tanner', 'martyr', 'werewolf', V, V, V, V]);
+    const tanner = rolePlayer(state, 'tanner');
+    accuse(state, tanner.id);
+    offerSacrifice(state, rolePlayer(state, 'martyr').id, true);
+    voteOut(state);
+    expect(tanner.alive).toBe(true);
+    expect(state).toMatchObject({ phase: 'NIGHT', winner: null });
+  });
+
+  it('a Tanner who is brought back to life has not won', () => {
+    const state = day(['tanner', 'werewolf', V, V, V]);
+    const tanner = rolePlayer(state, 'tanner');
+    overrideKill(state, tanner.id);
+    overrideRevive(state, tanner.id);
+    overrideKill(state, rolePlayer(state, 'werewolf').id);
+    expect(winningPlayerIds(state)).not.toContain(tanner.id);
+  });
+
+  it('the Ghost still writes when a Doppelganger has become one too', () => {
+    const state = customGame(['doppelganger', 'ghost', 'werewolf', V, V, V], { start: 'night1' });
+    act(state, 'doppelganger', { targetId: rolePlayer(state, 'ghost').id });
+    dawn(state);
+    startRound(state, 2);
+    const step = state.night!.steps.find(({ kind }) => kind === 'ghost');
+    expect(step?.actorIds).toEqual([state.players[1]!.id]);
+  });
+});
+
+describe('a Hunter who dies', () => {
+  const ROLES = ['hunter', 'vampire', V, V, V, V, V, V];
+  const marked = (state: GameState) => {
+    state.pendingVampireKill = { targetId: rolePlayer(state, 'hunter').id, round: state.round };
+  };
+
+  it('in the middle of a nomination does not take the vote away', () => {
+    const state = day(ROLES);
+    marked(state);
+    const accused = rolePlayer(state, V, 4);
+    accuse(state, accused.id);
+    expect(state.phase).toBe('VOTING');
+    // Nothing moves before the shot, not even the clock.
+    expect(castVote(state, accused.id, 'live')).toEqual(WAIT);
+    expect(tickGame(state, Date.now() + 3_600_000)).toBe(false);
+    expect(hunterShoot(state, rolePlayer(state, 'hunter').id, rolePlayer(state, V, 5).id)).toEqual(ok);
+    expect(state.phase).toBe('VOTING');
+    voteOut(state);
+    expect(accused.alive).toBe(false);
+    expect(state).toMatchObject({ phase: 'NIGHT', round: 3 });
+  });
+
+  it('by shooting the nominee ends that nomination, not the day', () => {
+    const state = day(ROLES);
+    marked(state);
+    const accused = rolePlayer(state, V, 4);
+    accuse(state, accused.id);
+    hunterShoot(state, rolePlayer(state, 'hunter').id, accused.id);
+    expect(state).toMatchObject({ phase: 'DAY', round: 2 });
+    expect(state.day!.nomination).toBeNull();
+  });
+
+  it('when the day ends is followed by the night, not by the same day again', () => {
+    const state = day(ROLES);
+    marked(state);
+    endDay(state);
+    expect(state.pendingHunterShot).not.toBeNull();
+    expect(nominate(state, rolePlayer(state, V).id, rolePlayer(state, V, 1).id)).toEqual(WAIT);
+    hunterShoot(state, rolePlayer(state, 'hunter').id, null);
+    expect(state).toMatchObject({ phase: 'NIGHT', round: 3 });
+  });
+
+  it('keeps the shot, and can try again, after choosing someone who is out', () => {
+    const state = day(ROLES);
+    const [hunter, gone] = [rolePlayer(state, 'hunter'), rolePlayer(state, V)];
+    gone.alive = false;
+    overrideKill(state, hunter.id);
+    expect(hunterShoot(state, hunter.id, gone.id).ok).toBe(false);
+    expect(hunterShoot(state, hunter.id, rolePlayer(state, V, 1).id)).toEqual(ok);
+  });
+
+  for (const how of ['kicked', 'revived'] as const) {
+    it(`does not hold up the game once ${how}`, () => {
+      const state = customGame(ROLES, { start: 'night2' });
+      const hunter = rolePlayer(state, 'hunter');
+      finishToDawn(state);
+      state.night!.resolved!.deaths = [hunter.id];
+      confirmNight(state);
+      expect(state.phase).toBe('DAWN_REVIEW');
+      expect(confirmNight(state)).toEqual(WAIT);
+      if (how === 'kicked') overrideKickPlayer(state, hunter.id);
+      else overrideRevive(state, hunter.id);
+      expect(state).toMatchObject({ phase: 'DAY', round: 2, pendingHunterShot: null });
+    });
+  }
+});
+
+describe('someone who leaves in the middle', () => {
+  const ROLES = ['seer', 'werewolf', 'werewolf', V, V, V, V, V, V];
+
+  for (const how of ['kicked', 'killed'] as const) {
+    const remove = (state: GameState, id: string) => (how === 'kicked' ? overrideKickPlayer(state, id) : overrideKill(state, id));
+
+    it(`of a vote about them (${how}) gives the day back`, () => {
+      const state = day(ROLES);
+      accuse(state, rolePlayer(state, V, 5).id);
+      remove(state, rolePlayer(state, V, 5).id);
+      expect(state.phase).toBe('DAY');
+      expect(state.day!.nomination).toBeNull();
+    });
+
+    it(`of a vote as the last one to vote (${how}) lets it be counted`, () => {
+      const state = day(ROLES);
+      accuse(state, rolePlayer(state, V, 5).id);
+      const last = rolePlayer(state, V, 4);
+      for (const { id } of state.players) if (id !== last.id) castVote(state, id, 'live');
+      expect(state.phase).toBe('VOTING');
+      remove(state, last.id);
+      expect(state.phase).toBe('DAY');
+    });
+
+    it(`of the night (${how}) is not waited for, and cannot be chosen`, () => {
+      const state = customGame(ROLES, { start: 'night2' });
+      const [wolf, other] = [rolePlayer(state, 'werewolf', 0), rolePlayer(state, 'werewolf', 1)];
+      const victim = rolePlayer(state, V);
+      remove(state, victim.id);
+      expect(buildPlayerView(room, state, wolf.id, [])!.nightPrompt!.legalTargets.map(({ id }) => id)).not.toContain(victim.id);
+      expect(submitNightAction(state, wolf.id, { kind: 'pack', targetId: victim.id }).ok).toBe(false);
+      expect(submitNightAction(state, wolf.id, { kind: 'pack', targetId: rolePlayer(state, V, 1).id })).toEqual(ok);
+      remove(state, other.id);
+      expect(state.night!.steps.find(({ kind }) => kind === 'pack')!.status).toBe('done');
+      // The Seer's turn is next, but the Seer is gone.
+      remove(state, rolePlayer(state, 'seer').id);
+      advanceNightStep(state);
+      advanceNightStep(state);
+      expect(state.phase).toBe('DAWN_REVIEW');
+    });
+  }
+
+  it('cannot act any more after dying', () => {
+    const state = customGame(ROLES, { start: 'night2' });
+    const seer = rolePlayer(state, 'seer');
+    state.night!.currentIndex = state.night!.steps.findIndex(({ kind }) => kind === 'seer');
+    overrideKill(state, seer.id);
+    expect(buildPlayerView(room, state, seer.id, [])!.nightPrompt).toBeNull();
+    expect(submitNightAction(state, seer.id, { kind: 'seer', targetId: 'p2' })).toEqual({ ok: false, error: 'You are not awake for this step.' });
+  });
+});

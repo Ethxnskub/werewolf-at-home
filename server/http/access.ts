@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { ROOM_CODE_LENGTH } from '../../shared/constants.js';
 import { verifyModeratorSession, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
+import { readName } from '../names.js';
 import type { SocketAuth } from '../realtime.js';
 import { getRoomByCode, loadRoomSnapshot, type RoomRecord, type RoomSnapshot } from '../store.js';
 import { fail, route } from './errors.js';
@@ -22,7 +23,7 @@ export function readBody(req: Request): Record<string, unknown> {
 /** The name and language someone joins, watches or returns with. */
 export function readVisitor(req: Request): { name: string; language: Language } {
   const { name, language } = readBody(req);
-  return { name: typeof name === 'string' ? name.trim() : '', language: language === 'th' ? 'th' : 'en' };
+  return { name: readName(name), language: language === 'th' ? 'th' : 'en' };
 }
 
 export function moderatorToken(req: Request): string | undefined {

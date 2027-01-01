@@ -6,6 +6,7 @@ import {
   judgeTeenageWerewolf,
   markPlayerReady,
   overrideEndGame,
+  overrideKickPlayer,
   overrideKill,
   overrideRevive,
   overrideSetRole,
@@ -63,6 +64,9 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
   async function restore(state: GameState, point: { id: number; seq: number } | undefined, missing: string): Promise<Reply> {
     const previous = (point && (await loadSnapshot(state.id, point.id))) || reject(missing);
     previous.updatedAt = Date.now();
+    // Whoever was removed since then has no seat to come back to.
+    const seated = new Set((await listPlayers(previous.roomId)).map(({ id }) => id));
+    for (const { id } of [...previous.players]) if (!seated.has(id)) overrideKickPlayer(previous, id);
     replaceLoadedGame(state, previous);
     await saveGameState(previous);
     await deleteSnapshotsFrom(state.id, point!.seq);

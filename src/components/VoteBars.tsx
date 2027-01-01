@@ -92,15 +92,17 @@ function VoteRow({
 export function VoteBars({
   live,
   die,
-  eligible,
+  total,
   lang,
   voted
 }: {
   live: number;
   die: number;
-  eligible: number;
+  /** Every vote there is, also those not cast yet. */
+  total: number;
   lang: Language;
-  voted?: number;
+  /** How many people have voted. Left out once the vote is closed. */
+  voted?: { count: number; of: number };
 }) {
   const reduced = usePrefersReducedMotion();
   const [ready, setReady] = useState(false);
@@ -113,8 +115,9 @@ export function VoteBars({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const total = Math.max(1, eligible);
-  const pct = (n: number) => Math.round((n / total) * 100);
+  const pct = (n: number) => Math.round((n / Math.max(1, total)) * 100);
+  // Once everyone has voted both parts make a whole, which rounding each of them can miss by one.
+  const diePct = total > 0 && live + die === total ? 100 - pct(live) : pct(die);
   const width = (n: number) => (ready ? pct(n) : 0);
 
   return (
@@ -133,15 +136,15 @@ export function VoteBars({
           tone="die"
           label={pick(lang, 'Die', 'ประหาร')}
           count={die}
-          pct={pct(die)}
+          pct={diePct}
           width={width(die)}
           leading={die > live}
           reduced={reduced}
         />
       </ul>
-      {typeof voted === 'number' && (
+      {voted && (
         <p className="vote-bars-meta" role="status" aria-live="polite">
-          {pick(lang, `${voted} of ${eligible} voted`, `โหวตแล้ว ${voted} จาก ${eligible}`)}
+          {pick(lang, `${voted.count} of ${voted.of} voted`, `โหวตแล้ว ${voted.count} จาก ${voted.of}`)}
         </p>
       )}
     </div>

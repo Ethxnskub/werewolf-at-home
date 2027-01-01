@@ -5,6 +5,7 @@ import type {
   DawnSummaryView,
   DayDeathView,
   EndDayVoteView,
+  HunterShotView,
   LogEntry,
   PlayerGameOverView,
   PlayerListEntryView,
@@ -14,7 +15,7 @@ import type {
 } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { playerById, seatOrder } from '../game/helpers.js';
+import { choicesOf, playerById, seatOrder } from '../game/helpers.js';
 import type { DayState, GamePlayer, GameState } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord } from '../store.js';
@@ -89,10 +90,14 @@ export interface DayBasics {
 }
 
 export function buildDayBasics(state: GameState, day: DayState, now: number): DayBasics {
-  const { timerEndsAt, remainingMs, paused, voteDeadline, doubleElimination, lastVoteResult } = day;
+  const { remainingMs, doubleElimination, lastVoteResult } = day;
+  const shot = state.pendingHunterShot;
+  // Every clock stands still until the Hunter has fired, and then gets this time back.
+  const paused = day.paused || Boolean(shot);
+  const voteDeadline = shot ? null : day.voteDeadline;
   return {
-    timerEndsAt,
-    remainingMs: paused || timerEndsAt === null ? remainingMs : Math.max(0, timerEndsAt - now),
+    timerEndsAt: shot ? null : day.timerEndsAt,
+    remainingMs: day.paused || day.timerEndsAt === null ? remainingMs : Math.max(0, day.timerEndsAt - (shot?.at ?? now)),
     timerTotalMs: timerMs(state.settings, state.phase === 'VOTING' && voteDeadline !== null ? 'vote' : 'day'),
     paused,
     voteDeadline,
@@ -140,6 +145,13 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
   };
 }
 
+/** The Hunter's name gives their role away, so it follows the same rule as the roles of the dead. */
+export function buildHunterShot(state: GameState, seesAllRoles: boolean): HunterShotView | null {
+  const shot = state.pendingHunterShot;
+  const named = seesAllRoles || state.settings.revealOnDeath;
+  return shot && { hunterName: (named && playerById(state, shot.hunterId)?.name) || null };
+}
+
 /** Everyone killed in daylight, by the Hunter for example. Votes are announced by `buildVoteOut`. */
 export function buildDayDeaths(state: GameState, seesAllRoles: boolean): DayDeathView[] {
   const reveal = revealer(state, seesAllRoles);
@@ -155,7 +167,7 @@ export function buildDayDeaths(state: GameState, seesAllRoles: boolean): DayDeat
 export function buildDawnSummary(state: GameState): DawnSummaryView | null {
   const resolved = state.night?.resolved;
   if (state.phase !== 'DAWN_REVIEW' || !state.night || !resolved) return null;
-  const { steps, actions } = state.night;
+  const { night } = state;
   const seats = seatOrder(state);
   const dies = ({ id }: GamePlayer) => resolved.deaths.includes(id);
   const affected = (flag: 'silencedRound' | 'banishedRound') =>
@@ -166,7 +178,7 @@ export function buildDawnSummary(state: GameState): DawnSummaryView | null {
     deaths: seats.filter(dies).map((player) => publicPlayer(player, state.settings.revealOnDeath)),
     silenced: affected('silencedRound'),
     sentAway: affected('banishedRound'),
-    doubleElimination: steps.some(({ kind, actorIds }) => kind === 'troublemaker' && actorIds.some((id) => actions[id]?.choice === 'use')),
+    doubleElimination: night.steps.some((step) => step.kind === 'troublemaker' && choicesOf(night, step).some(({ choice }) => choice === 'use')),
   };
 }
 

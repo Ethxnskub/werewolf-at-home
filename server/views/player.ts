@@ -11,8 +11,10 @@ import type {
   PlayerView,
 } from '../../shared/views.js';
 import {
+  awakeIn,
   canSpeakToday,
   canVoteToday,
+  choiceOf,
   currentStep,
   isBanished,
   isSilenced,
@@ -20,12 +22,14 @@ import {
   isWolf,
   playerById,
   seatOrder,
-  voterCount,
+  targetsIn,
+  tallyOf,
   voteWeight,
 } from '../game/helpers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
-import { ghostChatAccess } from '../ghostChat.js';
+import { ghostChatAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
+import { canSacrifice } from '../game/day.js';
 import { endDayTally } from '../game/engine.js';
 import {
   apparentRole,
@@ -34,6 +38,7 @@ import {
   buildDayDeaths,
   buildEndVote,
   buildGameOver,
+  buildHunterShot,
   buildGameRoles,
   buildPlayerList,
   buildVoteOut,
@@ -70,12 +75,12 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
   if (!night || !step) return { nightPrompt: null, nightWait: null };
   const { kind, labelEn, labelTh, scriptEn, scriptTh } = step;
   const text = { labelEn, labelTh, scriptEn, scriptTh };
-  const called = step.actorIds.includes(self.id) || (self.role === 'ghost' && kind === 'ghost');
+  const called = awakeIn(state, step).includes(self.id);
   if (!called) return { nightPrompt: null, nightWait: text };
 
   const { flags } = self;
   const players = (ids: string[]) => ids.flatMap((id) => playerById(state, id) ?? []);
-  const action = night.actions[self.id];
+  const action = choiceOf(night, step, self.id);
   const [healUsed, killUsed] =
     kind === 'witch'
       ? [flags.witchHealUsed, flags.witchKillUsed]
@@ -88,7 +93,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       ...text,
       stepId: step.id,
       kind,
-      legalTargets: players(step.legalTargets).map(asTarget),
+      legalTargets: players(targetsIn(state, step)).map(asTarget),
       pickCount: step.meta?.pickCount ?? 1,
       identify: Boolean(step.meta?.identify),
       packDouble: Boolean(step.meta?.packDouble),
@@ -133,19 +138,23 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
   const person = (id: string) => ({ id, name: nameOf(id) });
   const canSpeak = canSpeakToday(state, self);
   const canVote = canVoteToday(state, self);
-  const voting = phase === 'VOTING' && nomination?.status === 'voting' && canVote;
+  const waiting = Boolean(state.pendingHunterShot);
+  const tally = nomination && tallyOf(state, nomination);
+  const voting = phase === 'VOTING' && nomination?.status === 'voting' && canVote && !waiting;
   return {
     ...buildDayBasics(state, day, now),
     endVote: {
       ...buildEndVote(state),
       mine: endDayTally(state).voterIds.includes(self.id),
-      open: phase === 'DAY' && !nomination && canVote,
+      open: phase === 'DAY' && !nomination && canVote && !waiting,
     },
+    sacrifice: canSacrifice(state, self) && voting ? { offered: nomination.martyrId === self.id } : null,
     canSpeak,
     canVote,
-    canNominate: phase === 'DAY' && canSpeak && !nomination,
+    canNominate: phase === 'DAY' && canSpeak && !nomination && !waiting,
     canSecond:
       phase === 'DAY' &&
+      !waiting &&
       canSpeak &&
       nomination?.status === 'nominated' &&
       self.id !== nomination.nominatorId &&
@@ -161,18 +170,21 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
       seconder: nomination.seconderId ? person(nomination.seconderId) : null,
       status: nomination.status,
       myVote: nomination.votes[self.id] ?? null,
-      votesCast: Object.keys(nomination.votes).length,
-      eligibleCount: voterCount(state),
+      votesCast: tally!.live + tally!.die,
+      eligibleCount: tally!.total,
       myWeight: voteWeight(self),
     },
     nominationDeadline: day.nominationDeadline ?? null,
   };
 }
 
-function buildHunterShot(state: GameState, self: GamePlayer): PlayerPendingHunterView | null {
+function buildOwnShot(state: GameState, self: GamePlayer): PlayerPendingHunterView | null {
   const pending = state.pendingHunterShot;
+  const shot = buildHunterShot(state, false);
   return (
-    pending && {
+    pending &&
+    shot && {
+      ...shot,
       canShoot: pending.hunterId === self.id,
       legalTargets: seatOrder(state)
         .filter((player) => player.alive && player.id !== pending.hunterId)
@@ -273,7 +285,7 @@ export function buildPlayerView(
     ...buildNight(state, self),
     nightResult: buildNightResult(state, self),
     day: buildDay(state, self, now),
-    pendingHunterShot: buildHunterShot(state, self),
+    pendingHunterShot: buildOwnShot(state, self),
     voteOut: buildVoteOut(state, seesAllRoles),
     dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),

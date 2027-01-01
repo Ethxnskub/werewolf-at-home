@@ -122,11 +122,33 @@ button.nw-join-qr {
   margin-top: 4px;
 }
 
+@media (min-width: 961px) {
+  /* The chat goes under the roles, where a long list of players leaves room. */
+  .host-grid-lobby {
+    grid-template-rows: auto 1fr;
+  }
+
+  .host-grid-lobby > .col {
+    grid-row: 1 / span 2;
+  }
+}
+
+/* Two columns on a tablet leave the invitation no room for three. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .nw-join-strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'copy qr'
+      'actions actions';
+  }
+}
+
 @media (max-width: 960px) {
   .host-grid-lobby {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .host-grid-lobby:not([data-tab='players']) > .chat-box,
   .host-grid-lobby[data-tab='roles'] > .col,
   .host-grid-lobby[data-tab='settings'] > .col > :not(.room-settings) {
     display: none !important;
@@ -1249,6 +1271,16 @@ button.nw-join-qr {
 
 .lobby-you .pl-title {
   overflow-wrap: anywhere;
+}
+
+/* The pen follows the name on whichever line that is. */
+.lobby-name .pl-title {
+  display: inline;
+}
+
+.lobby-name .btn {
+  margin-block: -12px;
+  vertical-align: middle;
 }
 
 .lobby-round {

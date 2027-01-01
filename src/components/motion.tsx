@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Language } from '../api';
+import { useLatest } from '../hooks';
 import { pick } from '../i18n';
 import { Icon, MoonMark } from './ui';
 
@@ -27,12 +28,27 @@ export function prefersReducedMotion() {
 }
 
 /**
- * Full-screen wipe when the phase moves between night, dawn and day. With `hold`
- * it waits, so it never plays underneath an announcement.
+ * Full-screen wipe when the phase moves between night, dawn and day. It opens with
+ * the sound of the scene or not at all: not behind an announcement (`covered`), and
+ * not for someone who picks up their phone in the middle of it (`late`).
  */
-export function PhaseCurtain({ phase, lang, hold = false }: { phase: string; lang: Language; hold?: boolean }) {
+export function PhaseCurtain({
+  phase,
+  lang,
+  changing = false,
+  covered = false,
+  late = false
+}: {
+  phase: string;
+  lang: Language;
+  /** Something is about to happen on every screen. */
+  changing?: boolean;
+  covered?: boolean;
+  late?: boolean;
+}) {
   const previous = useRef<string | null>(null);
   const [shown, setShown] = useState<{ kind: CurtainKind; key: number } | null>(null);
+  const skip = useLatest(covered || late);
 
   useEffect(() => {
     const before = previous.current;
@@ -42,16 +58,23 @@ export function PhaseCurtain({ phase, lang, hold = false }: { phase: string; lan
     const to = bucketOf(phase);
     if (from === to) return;
     const scene = to === 'night' || to === 'dawn' || to === 'day';
-    setShown(scene && !prefersReducedMotion() ? { kind: to, key: Date.now() } : null);
-  }, [phase]);
+    setShown(scene && !skip.current && !prefersReducedMotion() ? { kind: to, key: Date.now() } : null);
+  }, [phase, skip]);
 
   useEffect(() => {
-    if (!shown || hold) return;
+    if (!shown) return;
     const timer = window.setTimeout(() => setShown(null), CURTAIN_MS);
     return () => window.clearTimeout(timer);
-  }, [shown, hold]);
+  }, [shown]);
 
-  if (!shown || hold) return null;
+  if (changing) {
+    return (
+      <div className="scene-soon" aria-hidden="true">
+        <MoonMark size={44} />
+      </div>
+    );
+  }
+  if (!shown) return null;
   const label =
     shown.kind === 'night'
       ? pick(lang, 'Night falls', 'ค่ำคืนมาเยือน')

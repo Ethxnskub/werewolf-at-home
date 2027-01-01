@@ -1,5 +1,6 @@
 import type { Language } from '../api';
 import { pick } from '../i18n';
+import { outsideLine } from '../voice/microphone';
 
 export function kickNotice(lang: Language, confirm: boolean, name: string): string {
   return confirm
@@ -19,4 +20,9 @@ export function lastSeenText(now: number, lastSeenAt: number | undefined, lang: 
 /** Opens the join screen with the room code filled in. */
 export function joinUrlFor(code: string): string {
   return `${window.location.origin}/?code=${code}`;
+}
+
+/** The same for sending around. Opened in LINE, it starts the phone's own browser, where the microphone and the camera work. */
+export function shareUrlFor(code: string): string {
+  return outsideLine(joinUrlFor(code));
 }

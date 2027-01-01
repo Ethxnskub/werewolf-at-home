@@ -53,7 +53,7 @@ export interface StatsView {
   games: PastGame[];
 }
 
-export interface GhostMessageView {
+export interface ChatMessageView {
   id: string;
   senderId: string;
   name: string;
@@ -61,10 +61,15 @@ export interface GhostMessageView {
   at: number;
 }
 
+/** For everyone in the room, before and after a game. */
+export interface LobbyChatView {
+  messages: ChatMessageView[];
+}
+
 /** Chat between eliminated players. The moderator only reads along. */
 export interface GhostChatView {
   access: 'open' | 'read' | 'letters' | 'shot';
-  messages: GhostMessageView[];
+  messages: ChatMessageView[];
 }
 
 export interface PlayerTargetView {
@@ -182,6 +187,8 @@ export interface ModeratorNominationView {
   seconderId: string | null;
   seconderName: string | null;
   status: string;
+  /** How the vote stands, or ended. A Mayor counts twice. */
+  tally: { live: number; die: number; total: number };
   votes: Record<string, 'live' | 'die'>;
   voteWeights: Record<string, number>;
   result: VoteResultView | null;
@@ -217,6 +224,7 @@ export interface ModeratorView {
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
   ghostChat?: GhostChatView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   status: string;
@@ -387,6 +395,8 @@ export interface PlayerDayView {
   remainingMs: number;
   timerTotalMs: number;
   paused: boolean;
+  /** Only for a Martyr who could die in the nominee's place. */
+  sacrifice: { offered: boolean } | null;
   canSpeak: boolean;
   canVote: boolean;
   canNominate: boolean;
@@ -402,7 +412,13 @@ export interface PlayerDayView {
   lastVoteResult: VoteResultView | null;
 }
 
-export interface PlayerPendingHunterView {
+/** Nothing can happen until a Hunter has fired. */
+export interface HunterShotView {
+  /** Null while the roles of the dead are kept secret. */
+  hunterName: string | null;
+}
+
+export interface PlayerPendingHunterView extends HunterShotView {
   canShoot: boolean;
   legalTargets: PlayerTargetView[];
 }
@@ -448,6 +464,7 @@ export interface PlayerView {
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
   ghostChat?: GhostChatView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;
@@ -473,6 +490,7 @@ export interface SpectatorView {
   roomCode: string;
   /** Missing or null when the server has no voice service. */
   voice?: VoiceView | null;
+  lobbyChat?: LobbyChatView | null;
   phase: Phase;
   round: number;
   settings: GameSettings;
@@ -501,6 +519,7 @@ export interface SpectatorView {
     lastVoteResult: VoteResultView | null;
     doubleElimination: boolean;
   } | null;
+  pendingHunterShot: HunterShotView | null;
   voteOut: VoteOutView | null;
   dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;

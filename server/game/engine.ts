@@ -8,6 +8,7 @@ export {
   endDayTally,
   extendDay,
   nominate,
+  offerSacrifice,
   pauseDay,
   resolveVote,
   secondNomination,

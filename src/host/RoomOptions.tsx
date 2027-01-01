@@ -1,7 +1,7 @@
 import type { GameSettings, Language } from '../api';
 import { pick } from '../i18n';
 
-/** The two choices a room is created with. They can be changed until the game starts. */
+/** The two choices for a room. They can be changed until the game starts. */
 export function RoomOptions({
   options: { revealOnDeath, amuletOn },
   idPrefix,

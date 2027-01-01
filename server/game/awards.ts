@@ -62,7 +62,8 @@ export function gameAwards(state: GameState): AwardView[] {
     if (type === 'role.change' || type === 'moderator.role') {
       roles.set(String(detail.playerId), String(detail.to));
     } else if (type === 'night.begin') {
-      protectors = new Map();
+      // A Priest's blessing can save someone many nights later.
+      protectors = new Map([...protectors].filter(([kind]) => kind === 'priest'));
     } else if (type === 'night.action') {
       const kind = String(detail.kind);
       const targetIds = [...strings(detail.targetIds), ...strings([detail.healTargetId])];
