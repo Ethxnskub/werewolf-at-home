@@ -113,8 +113,8 @@ export default function TownDecor() {
           <rect x="392" y="318" width="96" height="102" />
           <rect x="414" y="180" width="50" height="240" />
           <path d="M407 182 L439 74 L471 182 Z" />
-          <path d="M439 74 V52" stroke="#b8924a" strokeWidth="2" />
-          <circle cx="439" cy="48" r="3" fill="#d7a84b" stroke="none" />
+          <path d="M439 74 V52" stroke="#131b24" strokeWidth="2" />
+          <circle cx="439" cy="48" r="3" fill="#131b24" stroke="none" />
         </g>
         <g fill="#0a0f14">
           <path d="M432 246 v-16 a7 7 0 0 1 14 0 v16 Z" />

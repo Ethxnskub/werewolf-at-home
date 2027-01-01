@@ -76,11 +76,7 @@ export function NotFoundPage({
     >
       <div className="status-actions">
         <button type="button" className="btn btn-primary btn-lg" onClick={goHome}>
-          {pick(lang, 'Join another room', 'เข้าห้องอื่น')}
-        </button>
-        <button type="button" className="btn btn-ghost btn-lg status-back" onClick={goHome}>
-          <Icon name="arrow-left" size={14} />
-          {pick(lang, 'Back to join page', 'กลับไปหน้าเข้าร่วม')}
+          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
         </button>
       </div>
     </StatusShell>
@@ -132,9 +128,8 @@ export function ForbiddenPage({
     >
       <div className="status-actions">
         {action}
-        <button type="button" className="btn btn-ghost btn-lg status-back" onClick={onHome}>
-          <Icon name="arrow-left" size={14} />
-          {pick(lang, 'Back to join page', 'กลับไปหน้าเข้าร่วม')}
+        <button type="button" className={`btn btn-lg ${action ? 'btn-ghost' : 'btn-primary'}`} onClick={onHome}>
+          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
         </button>
       </div>
     </StatusShell>

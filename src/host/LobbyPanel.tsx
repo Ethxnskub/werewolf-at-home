@@ -188,7 +188,7 @@ export function LobbyPanel({
 
           <section className="panel room-settings">
             <div className="panel-head">
-              <h3>{pick(lang, 'Room settings', 'ตั้งค่าห้อง')}</h3>
+              <h2>{pick(lang, 'Room settings', 'ตั้งค่าห้อง')}</h2>
             </div>
             <div className="settings-group">
               <label className="switch-row">

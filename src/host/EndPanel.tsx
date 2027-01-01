@@ -48,50 +48,56 @@ export function EndPanel({
             {pick(lang, 'No players are left alive. Every seat is out.', 'ไม่มีผู้เล่นเหลืออยู่ ทุกที่นั่งออกจากเกมแล้ว')}
           </p>
         )}
-        {!needsSetup && (
-          <button type="button" className="btn btn-primary btn-lg" onClick={() => send('game.playAgain')}>
-            {pick(lang, 'Play again', 'เล่นอีกครั้ง')}
-            <Icon name="arrow-right" size={18} className="arrow" />
-          </button>
-        )}
-        <StatsButton auth={auth} lang={lang} canDelete />
-      </section>
-      <Awards
-        awards={view.awards}
-        lang={lang}
-        nameOf={(id) => view.players.find((p) => p.id === id)?.name ?? id}
-        className="panel"
-      />
-      <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
-      {needsSetup && <NextGamePanel view={view} lang={lang} send={send} />}
-      <section className="panel">
-        <div className="panel-head">
-          <h2>{pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}</h2>
+        <div className="winner-actions">
+          {!needsSetup && (
+            <button type="button" className="btn btn-primary btn-lg" onClick={() => send('game.playAgain')}>
+              {pick(lang, 'Play again', 'เล่นอีกครั้ง')}
+              <Icon name="arrow-right" size={18} className="arrow" />
+            </button>
+          )}
+          <StatsButton auth={auth} lang={lang} canDelete className="btn btn-lg" />
         </div>
-        <TimerSettings settings={view.settings} lang={lang} send={send} />
       </section>
-      <section className="panel">
-        <div className="panel-head">
-          <h2>{pick(lang, 'Roles', 'บทบาททั้งหมด')}</h2>
-          <span className="pill">
-            {winners.size} {pick(lang, 'won', 'คนชนะ')}
-          </span>
-        </div>
-        <ul className="list player-list">
-          {players.map((p) => (
-            <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
-              <Seat player={p} />
-              <span className="grow name" title={p.name}>{p.name}</span>
-              <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
-              {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
-              <span className="player-won">
-                {winners.has(p.id) && <Icon name="check" size={16} />}
-                {winners.has(p.id) && <span className="sr-only">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="col">
+        <Awards
+          awards={view.awards}
+          lang={lang}
+          nameOf={(id) => view.players.find((p) => p.id === id)?.name ?? id}
+          className="panel"
+        />
+        <ReconnectRequests requests={view.reconnectRequests} lang={lang} send={send} />
+        {needsSetup && <NextGamePanel view={view} lang={lang} send={send} />}
+        <section className="panel">
+          <div className="panel-head">
+            <h2>{pick(lang, 'Roles', 'บทบาททั้งหมด')}</h2>
+            <span className="pill">
+              {winners.size} {pick(lang, 'won', 'คนชนะ')}
+            </span>
+          </div>
+          <ul className="list player-list">
+            {players.map((p) => (
+              <li key={p.id} className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
+                <Seat player={p} />
+                <span className="grow name" title={p.name}>{p.name}</span>
+                <span className={`pill one-line-role role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>{lang === 'th' ? p.roleNameTh ?? p.roleNameEn ?? p.role ?? '?' : p.roleNameEn ?? p.roleNameTh ?? p.role ?? '?'}</span>
+                {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
+                <span className="player-won">
+                  {winners.has(p.id) && <Icon name="check" size={16} />}
+                  {winners.has(p.id) && <span className="sr-only">{pick(lang, 'Winner', 'ผู้ชนะ')}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <div className="col">
+        <section className="panel">
+          <div className="panel-head">
+            <h2>{pick(lang, 'Timers for the next game', 'เวลาสำหรับเกมถัดไป')}</h2>
+          </div>
+          <TimerSettings settings={view.settings} lang={lang} send={send} />
+        </section>
+      </div>
     </div>
   );
 }

@@ -1098,14 +1098,3 @@ h2 {
   min-height: 48px;
   justify-content: center;
 }
-
-.status-actions .status-back {
-  min-height: 40px;
-  justify-content: flex-start;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.status-actions .status-back:hover {
-  color: var(--heading);
-}

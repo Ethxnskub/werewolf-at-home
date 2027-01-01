@@ -46,7 +46,6 @@ export function DayPanel({
     <section className="panel panel-day">
       <div className="day-top">
         <div>
-          <p className="section-label">{pick(lang, 'Day phase', 'ช่วงกลางวัน')}</p>
           <h2>
             {pick(lang, 'Day', 'กลางวัน')} {view.round}
           </h2>

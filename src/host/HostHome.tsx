@@ -132,7 +132,7 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
     <main className="home-grid nightwatch-home">
       <section className="nw-hero" aria-labelledby="nw-hero-title">
         <div className="nw-hero-copy">
-          <p className="eyebrow nw-eyebrow">{pick(lang, 'GAME MASTER CONSOLE', 'คอนโซลผู้ดำเนินเกม')}</p>
+          <p className="eyebrow nw-eyebrow">{pick(lang, 'Game master console', 'คอนโซลผู้ดำเนินเกม')}</p>
           <h1 id="nw-hero-title" className="hero-title">
             {lang === 'th' ? (
               'คุมจังหวะหมู่บ้านให้ต่อเนื่อง'
@@ -163,46 +163,48 @@ export function HostHome({ lang, onForbidden }: { lang: Language; onForbidden?: 
               </p>
             </div>
           </div>
-          <label className="switch-row">
-            <span className="switch-copy">
-              <span id="home-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
-              <small>
-                {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
-              </small>
-            </span>
-            <span className="switch-control">
-              <input
-                type="checkbox"
-                role="switch"
-                aria-labelledby="home-switch-reveal"
-                checked={revealOnDeath}
-                onChange={(e) => setReveal(e.target.checked)}
-              />
-              <span className="switch-ui" aria-hidden="true" />
-            </span>
-          </label>
-          <label className="switch-row">
-            <span className="switch-copy">
-              <span id="home-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
-              <small>
-                {pick(
-                  lang,
-                  'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
-                  'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
-                )}
-              </small>
-            </span>
-            <span className="switch-control">
-              <input
-                type="checkbox"
-                role="switch"
-                aria-labelledby="home-switch-amulet"
-                checked={amuletOn}
-                onChange={(e) => setAmulet(e.target.checked)}
-              />
-              <span className="switch-ui" aria-hidden="true" />
-            </span>
-          </label>
+          <div className="settings-group">
+            <label className="switch-row">
+              <span className="switch-copy">
+                <span id="home-switch-reveal">{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>
+                <small>
+                  {pick(lang, "Show a dead player's role to everyone.", 'แสดงบทบาทของผู้เล่นที่เสียชีวิตให้ทุกคนเห็น')}
+                </small>
+              </span>
+              <span className="switch-control">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-labelledby="home-switch-reveal"
+                  checked={revealOnDeath}
+                  onChange={(e) => setReveal(e.target.checked)}
+                />
+                <span className="switch-ui" aria-hidden="true" />
+              </span>
+            </label>
+            <label className="switch-row">
+              <span className="switch-copy">
+                <span id="home-switch-amulet">{pick(lang, 'Amulet of Protection', 'เครื่องรางคุ้มครอง')}</span>
+                <small>
+                  {pick(
+                    lang,
+                    'One villager gets a charm that blocks a night kill once, and can pass it on at night.',
+                    'ชาวบ้าน 1 คนได้เครื่องรางกันการโจมตีกลางคืนได้ 1 ครั้ง และส่งต่อกลางคืนได้'
+                  )}
+                </small>
+              </span>
+              <span className="switch-control">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-labelledby="home-switch-amulet"
+                  checked={amuletOn}
+                  onChange={(e) => setAmulet(e.target.checked)}
+                />
+                <span className="switch-ui" aria-hidden="true" />
+              </span>
+            </label>
+          </div>
           <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={create}>
             {busy ? pick(lang, 'Starting…', 'กำลังเริ่ม…') : pick(lang, 'Create room', 'สร้างห้อง')}
             {!busy && <Icon name="arrow-right" size={18} className="arrow" />}

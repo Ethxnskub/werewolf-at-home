@@ -60,7 +60,9 @@ export function Awards({
   const heading = pick(lang, 'Awards', 'รางวัลประจำเกม');
   return (
     <section className={className} aria-label={heading}>
-      <h2 className="section-label awards-title">{heading}</h2>
+      <div className="panel-head">
+        <h2>{heading}</h2>
+      </div>
       <ul className="awards">
         {awards.map((award) => (
           <li key={award.key} className="award">
