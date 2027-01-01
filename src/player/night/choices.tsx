@@ -239,7 +239,7 @@ export function PickTargets(props: ChoiceProps) {
             type="button"
             className="btn"
             disabled={sending}
-            onClick={() => submit({ targetId: null })}
+            onClick={() => submit({ choice: 'skip' })}
           >
             {pick(lang, 'Skip', 'ข้าม')}
           </button>
