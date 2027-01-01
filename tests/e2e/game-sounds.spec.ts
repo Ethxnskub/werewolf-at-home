@@ -25,6 +25,41 @@ async function listen(page: Page): Promise<void> {
   });
 }
 
+type Log = { sounds: Heard[]; curtains: number[] };
+const logOf = (page: Page) => page.evaluate(() => (window as unknown as { log: Log }).log);
+const clear = (page: Page) => page.evaluate(() => Object.assign((window as unknown as { log: Log }).log, { sounds: [], curtains: [] }));
+
+test('the day breaks on every screen at once, with a sound', async ({ browser, request }) => {
+  const { moderate, openHost, openSeat } = await table(request, ['Ada', 'Ben', 'Cora', 'Dex', 'Eli', 'Fay']);
+  await moderate('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+  let { phase } = await moderate('game.beginNight');
+  while (phase === 'NIGHT') ({ phase } = await moderate('night.next'));
+
+  const host = await openHost(browser);
+  const screens = [host, await openSeat(browser, 1), await openSeat(browser, 2)];
+  for (const page of screens) {
+    // Browsers stay silent until the first tap, and the sounds need a moment to load.
+    const loaded = page.waitForResponse(/wolves\.mp3/);
+    await page.mouse.click(2, 300);
+    await loaded;
+    await page.waitForTimeout(300);
+    await listen(page);
+    await clear(page);
+  }
+  await moderate('night.confirm');
+  // Every screen is in this one browser, so their clocks agree once their start is added.
+  const moments: number[] = [];
+  for (const page of screens) {
+    await expect(page.locator('.curtain')).toBeVisible();
+    const { sounds, curtains } = await logOf(page);
+    expect(sounds).toHaveLength(1);
+    expect(Math.abs(sounds[0]!.at - curtains[0]!)).toBeLessThan(150);
+    moments.push(curtains[0]! + (await page.evaluate(() => performance.timeOrigin)));
+  }
+  expect(Math.max(...moments) - Math.min(...moments)).toBeLessThan(300);
+  for (const page of screens) await page.context().close();
+});
+
 test('the moderator hears the night fall together with its curtain', async ({ browser, request }) => {
   const { seats, as, playToDay, openHost } = await table(request, ['Ada', 'Ben', 'Cora', 'Dex', 'Eli', 'Fay']);
   await playToDay(['werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);

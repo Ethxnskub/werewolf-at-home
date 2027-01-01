@@ -8,7 +8,7 @@ import { MoonMark } from '../components/ui';
 import { useSecondTap } from '../hooks';
 import { phaseBannerText, pick } from '../i18n';
 import { ConnectingCard } from '../room/RoomStatus';
-import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop } from '../room/useRoom';
+import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
@@ -27,7 +27,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   const navigate = useNavigate();
   const moderatorSession = storage.getModeratorToken() ?? '';
   const auth = useMemo(() => ({ code, moderatorSession }), [code, moderatorSession]);
-  const { view, online, departure, act } = useRoom<ModeratorView>(moderatorSession ? auth : null);
+  const { view, late, changing, online, departure, act } = useRoom<ModeratorView>(moderatorSession ? auth : null);
   const [rewind, setRewind] = useState(0);
   const [inviting, setInviting] = useState(false);
   const leaving = useSecondTap();
@@ -40,7 +40,10 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   };
   useBackGuard(`/host/${code}`);
   useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
-  useGameSounds(useMemo(() => momentOf(view), [view]));
+  useGameSounds(
+    useMemo(() => momentOf(view), [view]),
+    { late }
+  );
 
   useEffect(() => {
     if (online) toast.dismissKey('host');
@@ -75,8 +78,8 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
 
   const { phase } = view;
   return (
-    <main className="host-main">
-      <PhaseCurtain phase={phase} lang={lang} />
+    <main className="host-main" {...whileChanging(changing)}>
+      <PhaseCurtain phase={phase} lang={lang} late={late} />
       {rewind > 0 && <span className="rewind-wash" key={rewind} aria-hidden="true" />}
       <RoomBar
         view={view}

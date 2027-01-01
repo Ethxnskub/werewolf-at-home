@@ -778,6 +778,22 @@
   }
 }
 
+/* ---------- The moment before a new scene, which opens on every screen at once ---------- */
+
+:is(.host-main, .pl-shell) {
+  transition: opacity 500ms var(--ease);
+}
+
+[data-changing] {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.host-main, .pl-shell) {
+    transition: none;
+  }
+}
+
 /* ---------- Waiting for the Hunter's shot ---------- */
 
 .hunter-aim {

@@ -42,7 +42,7 @@ export function SpectatorRoom({
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, spectatorToken: token }), [code, token]);
-  const { view, online, hostAway, departure, act } = useRoom<SpectatorView>(auth);
+  const { view, late, online, hostAway, departure, act } = useRoom<SpectatorView>(auth);
   const send = useSend(act, lang, (title, description) =>
     toast.add({ key: 'watching', variant: 'error', title, description, duration: 6000 })
   );
@@ -54,7 +54,7 @@ export function SpectatorRoom({
   useBackGuard(`/watch/${code}`);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    Boolean(death.current)
+    { hold: Boolean(death.current), late }
   );
 
   useEffect(() => {
@@ -99,7 +99,7 @@ export function SpectatorRoom({
 
   return (
     <div className="pl-shell">
-      <PhaseCurtain phase={phase} lang={lang} hold={Boolean(death.current)} />
+      <PhaseCurtain phase={phase} lang={lang} covered={Boolean(death.current)} late={late} />
       <DeathReveal death={death.current} lang={lang} onClose={death.dismiss} />
       <header className="pl-header">
         <BrandMark />

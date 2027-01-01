@@ -206,6 +206,8 @@ export interface GameState {
   roomId: string;
   roomCode: string;
   phase: Phase;
+  /** When the last scene began or someone was announced dead, which all screens show together. */
+  sceneAt?: number;
   round: number;
   players: GamePlayer[];
   roleCounts: Record<string, number>;

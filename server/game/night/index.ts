@@ -46,6 +46,7 @@ function reviewNight(state: GameState, night: NightState): void {
   // Tried out on a copy, so the review also lists lovers and the Mad Bomber's neighbours.
   result.deaths = applyDeaths(structuredClone(state), result.deaths, { source: 'night' }).deaths;
   state.phase = 'DAWN_REVIEW';
+  state.sceneAt = Date.now();
   night.resolved = result;
   night.confirmed = false;
   addLog(state, 'night.review', { deaths: result.deaths, attacks: result.attacks });

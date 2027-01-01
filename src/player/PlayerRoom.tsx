@@ -11,7 +11,7 @@ import { useLatest } from '../hooks';
 import { phaseBannerText, phaseWord, pick } from '../i18n';
 import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GoneScreen } from '../room/RoomStatus';
-import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop } from '../room/useRoom';
+import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds } from '../sound';
 import { storage } from '../storage';
@@ -77,7 +77,7 @@ export function PlayerRoom({
   onLeave: () => void;
 }) {
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
-  const { view, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
+  const { view, late, changing, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
   const yourName = view?.you.name;
   const death = useAnnouncements(view);
   const { beat, dismiss: dismissBeat } = useEliminationBeat(view);
@@ -98,7 +98,7 @@ export function PlayerRoom({
   useRoleArt([...(view?.you.roleKey ? [view.you.roleKey] : []), ...roleKeysByName(view?.gameRoles)]);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
-    busy
+    { hold: busy, late }
   );
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
@@ -142,8 +142,8 @@ export function PlayerRoom({
   }
 
   return (
-    <div className="pl-shell">
-      {view && <PhaseCurtain phase={view.phase} lang={lang} hold={busy} />}
+    <div className="pl-shell" {...whileChanging(changing)}>
+      {view && <PhaseCurtain phase={view.phase} lang={lang} covered={busy} late={late} />}
       {beat && view && <EliminationBeat you={view.you} lang={lang} night={beat.night} onDismiss={dismissBeat} />}
       <DeathReveal death={death.current} lang={lang} youId={view?.you.id} onClose={death.dismiss} />
       <header className="pl-header pl-header-room">

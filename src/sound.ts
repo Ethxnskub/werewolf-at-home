@@ -3,7 +3,7 @@ import type { Phase } from '../shared/views';
 import { storage } from './storage';
 
 /** In the order a game needs them. */
-const SOUNDS = ['night', 'dawn', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
+const SOUNDS = ['night', 'dawn', 'day', 'death', 'nomination', 'vote', 'win', 'wolves'] as const;
 export type SoundName = (typeof SOUNDS)[number];
 
 /** A sound that could not start by now is about something that already happened. */
@@ -127,14 +127,12 @@ export function momentOf(
   };
 }
 
-/**
- * `now` belongs to something that just happened; `scene` opens the next part of
- * the game and waits until any announcement on screen has been closed.
- */
+/** `now` belongs to something that just happened, and `scene` opens the next part of the game. */
 export function soundCues(before: Moment, after: Moment): { now: SoundName | null; scene: SoundName | null } {
   const changed = after.phase !== before.phase;
   // When several things happened at once, the most important one is heard.
-  const now = after.dead.some((id) => !before.dead.includes(id))
+  const died = after.dead.some((id) => !before.dead.includes(id));
+  const now = died
     ? 'death'
     : changed && after.phase === 'VOTING'
       ? 'vote'
@@ -143,7 +141,10 @@ export function soundCues(before: Moment, after: Moment): { now: SoundName | nul
         : null;
   if (!changed) return { now, scene: null };
   if (after.phase === 'NIGHT') return { now, scene: 'night' };
-  if (after.phase === 'DAWN_REVIEW' && before.phase === 'NIGHT') return { now, scene: 'dawn' };
+  const wasNight = before.phase === 'NIGHT' || before.phase === 'DAWN_REVIEW';
+  if (after.phase === 'DAWN_REVIEW' && wasNight) return { now, scene: 'dawn' };
+  // A morning that finds someone dead has the sound of that.
+  if (after.phase === 'DAY' && wasNight) return { now, scene: died ? null : 'day' };
   if (after.phase === 'ENDED') {
     const dark = ['wolf', 'lone_wolf', 'vampire', 'cult', 'draw'].includes(after.winner ?? 'draw');
     return { now, scene: dark ? 'wolves' : 'win' };
@@ -151,8 +152,12 @@ export function soundCues(before: Moment, after: Moment): { now: SoundName | nul
   return { now, scene: null };
 }
 
-/** Plays the sounds of a game. Opening or reloading the page stays quiet. */
-export function useGameSounds(moment: Moment | undefined, hold = false): void {
+/**
+ * Plays the sounds of a game. Opening or reloading the page stays quiet, and so does a
+ * scene that the others heard a while ago (`late`). The end of a game is heard when it
+ * is seen: after the last announcement (`hold`).
+ */
+export function useGameSounds(moment: Moment | undefined, { hold = false, late = false } = {}): void {
   const last = useRef<Moment | undefined>(undefined);
   const waiting = useRef<SoundName | null>(null);
   const wanted = useSoundOn() && moment !== undefined;
@@ -180,7 +185,11 @@ export function useGameSounds(moment: Moment | undefined, hold = false): void {
     };
     const events = ['click', 'touchend', 'keydown'] as const;
     events.forEach((name) => window.addEventListener(name, unlock, { capture: true, passive: true }));
-    return () => events.forEach((name) => window.removeEventListener(name, unlock, { capture: true }));
+    document.addEventListener('visibilitychange', unlock);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, unlock, { capture: true }));
+      document.removeEventListener('visibilitychange', unlock);
+    };
   }, []);
 
   useEffect(() => {
@@ -190,7 +199,7 @@ export function useGameSounds(moment: Moment | undefined, hold = false): void {
       last.current = { ...moment, nominationId: moment.nominationId ?? before?.nominationId ?? null };
     }
     let delay = 0;
-    if (before && moment) {
+    if (before && moment && !late) {
       const { now, scene } = soundCues(before, moment);
       if (now) {
         void playSound(now);
@@ -198,9 +207,9 @@ export function useGameSounds(moment: Moment | undefined, hold = false): void {
       }
       if (moment.phase !== before.phase) waiting.current = scene;
     }
-    if (waiting.current && !hold) {
+    if (waiting.current && !(hold && moment?.phase === 'ENDED')) {
       void playSound(waiting.current, delay);
       waiting.current = null;
     }
-  }, [moment, hold]);
+  }, [moment, hold, late]);
 }

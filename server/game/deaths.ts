@@ -112,4 +112,5 @@ export function announceDayDeath(
   if (!playerId) return;
   const announced: DayDeath = { id: crypto.randomUUID(), at: Date.now(), round: state.round, cause, playerId, byId, alsoDied };
   state.dayDeaths = [...(state.dayDeaths ?? []), announced].slice(-8);
+  state.sceneAt = announced.at;
 }

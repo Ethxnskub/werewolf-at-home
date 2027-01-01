@@ -25,6 +25,14 @@ describe('game sounds', () => {
     expect(soundCues(at('NIGHT'), at('NIGHT'))).toEqual({ now: null, scene: null });
   });
 
+  it('breaks the day with its own sound, or with that of a death', () => {
+    expect(soundCues(at('DAWN_REVIEW'), at('DAY'))).toEqual({ now: null, scene: 'day' });
+    expect(soundCues(at('NIGHT'), at('DAY'))).toEqual({ now: null, scene: 'day' });
+    expect(soundCues(at('DAWN_REVIEW'), at('DAY', { dead: ['x'] }))).toEqual({ now: 'death', scene: null });
+    // A vote that failed goes back to the same day.
+    expect(soundCues(at('VOTING'), at('DAY'))).toEqual({ now: null, scene: null });
+  });
+
   it('marks a death before the next scene, and celebrates by winner', () => {
     expect(soundCues(at('VOTING'), at('NIGHT', { dead: ['x'] }))).toEqual({ now: 'death', scene: 'night' });
     expect(soundCues(at('VOTING'), at('ENDED', { dead: ['x'], winner: 'village' })).scene).toBe('win');
@@ -46,7 +54,7 @@ describe('game sounds', () => {
   });
 
   it('ships every sound file', () => {
-    for (const name of ['nomination', 'night', 'dawn', 'death', 'vote', 'win', 'wolves']) {
+    for (const name of ['nomination', 'night', 'dawn', 'day', 'death', 'vote', 'win', 'wolves']) {
       expect(fs.statSync(path.join(__dirname, `../public/sounds/${name}.mp3`)).size).toBeGreaterThan(5000);
     }
   });

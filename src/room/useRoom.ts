@@ -4,6 +4,10 @@ import { RoomConnection, type ActionResult, type Departure, type Phase, type Roo
 export interface Room<V extends RoomView> {
   /** What this person may see. Null until the first answer. */
   view: V | null;
+  /** The view opened a scene that the others saw a while ago, so it makes no show of it. */
+  late: boolean;
+  /** The next scene is about to open on every screen. Nothing can be done until then. */
+  changing: boolean;
   online: boolean;
   hostAway: boolean;
   /** Set once this person is no longer in the room. */
@@ -14,7 +18,8 @@ export interface Room<V extends RoomView> {
 
 /** Keeps a screen connected to its room. Pass null while nobody is signed in. */
 export function useRoom<V extends RoomView>(auth: SocketAuth | null): Room<V> {
-  const [view, setView] = useState<V | null>(null);
+  const [{ view, late }, setShown] = useState<{ view: V | null; late: boolean }>({ view: null, late: false });
+  const [changing, setChanging] = useState(false);
   const [online, setOnline] = useState(false);
   const [hostAway, setHostAway] = useState(false);
   const [departure, setDeparture] = useState<Departure | null>(null);
@@ -23,13 +28,15 @@ export function useRoom<V extends RoomView>(auth: SocketAuth | null): Room<V> {
   useEffect(() => {
     if (!auth) return;
     const current = new RoomConnection(auth, {
-      onView: (next) => setView(next as V),
+      onView: (next, isLate) => setShown({ view: next as V, late: isLate }),
+      onChanging: setChanging,
       onOnline: setOnline,
       onHostAway: setHostAway,
       onDeparture: setDeparture
     });
     connection.current = current;
     setDeparture(null);
+    setChanging(false);
     return () => {
       current.stop();
       connection.current = null;
@@ -40,7 +47,12 @@ export function useRoom<V extends RoomView>(auth: SocketAuth | null): Room<V> {
     (event: string, payload?: unknown) => connection.current?.act(event, payload) ?? Promise.reject(new Error('offline')),
     []
   );
-  return { view, online, hostAway, departure, act };
+  return { view, late, changing, online, hostAway, departure, act };
+}
+
+/** For a screen whose buttons belong to a scene that is just ending. React 18 knows `inert` only as an attribute. */
+export function whileChanging(changing: boolean): object {
+  return changing ? { inert: '', 'data-changing': '' } : {};
 }
 
 /** Names the phase for a moment after it changed. Not for `quiet` ones, which are announced in another way. */

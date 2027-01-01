@@ -176,6 +176,7 @@ function recordVoteOut(
   result: VoteResult,
   savedId: string | null = null,
 ): void {
+  state.sceneAt = Date.now();
   state.lastVoteOut = {
     id: randomUUID(),
     at: Date.now(),
