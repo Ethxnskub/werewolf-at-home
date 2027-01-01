@@ -64,9 +64,14 @@ export function DayPanel({
           +5 {pick(lang, 'min', 'นาที')}
         </button>
         <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} disabled={frozen} onClick={endDay}>
-          {askingToEnd ? pick(lang, 'End day during a nomination?', 'จบกลางวันทั้งที่มีการเสนอชื่อ?') : pick(lang, 'End day', 'จบกลางวัน')}
+          {askingToEnd ? pick(lang, 'Confirm?', 'ยืนยัน?') : pick(lang, 'End day', 'จบกลางวัน')}
         </button>
       </div>
+      {askingToEnd && (
+        <p className="small day-end-note" role="alert">
+          {pick(lang, 'A nomination is open. Ending the day closes it.', 'มีการเสนอชื่ออยู่ ถ้าจบกลางวัน การเสนอชื่อจะถูกยกเลิก')}
+        </p>
+      )}
       {day.endVote.votes > 0 && (
         <p className="small end-day-tally" role="status">
           {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed} ({day.endVote.names.join(', ')})

@@ -85,3 +85,36 @@ test('the end of a game can be read in any order', async ({ browser, request }) 
   await expect(watcher.getByRole('navigation', { name: 'Parts of this page' }).getByRole('button').first()).toHaveText('Who was who', { timeout: 10_000 });
   for (const page of [host, player, watcher]) await page.context().close();
 });
+
+test('the controls of a day stay in one row on every phone', async ({ browser, request }) => {
+  const { as, seats, playToDay, openHost } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager']);
+  for (const width of [320, 360, 390, 430]) {
+    const host = await openHost(browser, { ...phone, viewport: { width, height: 760 }, reducedMotion: 'reduce' });
+    for (const language of ['EN', 'ไทย']) {
+      await host.getByRole('button', { name: language, exact: true }).click();
+      const buttons = host.locator('.day-controls .btn');
+      await expect(buttons).toHaveCount(4);
+      await expect(buttons.last()).toHaveText(language === 'EN' ? 'End day' : 'จบกลางวัน');
+      const row = await host.locator('.day-controls').evaluate((controls) => {
+        const inside = controls.getBoundingClientRect();
+        const boxes = [...controls.querySelectorAll('.btn')].map((button) => ({ box: button.getBoundingClientRect(), cut: button.scrollWidth > button.clientWidth + 1 }));
+        return { rows: new Set(boxes.map(({ box }) => Math.round(box.top))).size, out: boxes.some(({ box }) => box.right > inside.right + 1), cut: boxes.some(({ cut }) => cut) };
+      });
+      expect(row, `${language} at ${width}`).toEqual({ rows: 1, out: false, cut: false });
+    }
+    await host.context().close();
+  }
+  // With a nomination open it asks first, in the same place.
+  await as(1, 'nomination.make', { nomineeId: seats[0]!.playerId });
+  const host = await openHost(browser, phone);
+  const end = host.locator('.day-end');
+  const before = (await end.boundingBox())!;
+  await end.click();
+  await expect(end).toHaveText('Confirm?');
+  await expect(host.getByText('A nomination is open. Ending the day closes it.')).toBeVisible();
+  expect(Math.abs((await end.boundingBox())!.y - before.y)).toBeLessThan(2);
+  await end.click();
+  await expect(host.getByRole('heading', { name: 'Night 2' })).toBeVisible({ timeout: 10_000 });
+  await host.context().close();
+});
