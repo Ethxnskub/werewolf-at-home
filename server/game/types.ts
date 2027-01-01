@@ -119,6 +119,7 @@ export type NightResult = NightResolvedView;
 export interface NightState {
   steps: NightStep[];
   currentIndex: number;
+  /** What was chosen so far. Look them up with `choiceOf`: older saved nights use other keys. */
   actions: Record<string, NightAction>;
   packTargets: string[];
   alphaConvert?: boolean;

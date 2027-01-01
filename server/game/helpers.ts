@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { GamePlayer, GameState, NightState, NightStep } from './types.js';
+import type { GamePlayer, GameState, NightAction, NightState, NightStep } from './types.js';
 
 const WOLVES = new Set(['werewolf', 'wolf_cub', 'lone_wolf', 'teenage_werewolf', 'alpha_wolf']);
 
@@ -70,6 +70,23 @@ export function nearestLivingNeighbors(state: GameState, playerId: string): stri
 
 export function currentStep(night: NightState | null): NightStep | null {
   return night?.steps[night.currentIndex] ?? null;
+}
+
+/** What a player chose in one turn. Whoever holds the Amulet has two: that one, and their role's own. */
+export function choiceOf(night: NightState, { kind }: { kind: string }, actorId: string): NightAction | undefined {
+  return Object.values(night.actions).find((action) => action.kind === kind && action.actorId === actorId);
+}
+
+/** Everything chosen in one turn so far, in the order its players were called. */
+export function choicesOf(night: NightState, step: NightStep): NightAction[] {
+  return step.actorIds.flatMap((id) => choiceOf(night, step, id) ?? []);
+}
+
+/** Keeps a choice. The Alpha Wolf may choose again, which replaces the first. */
+export function keepChoice(night: NightState, action: NightAction): void {
+  const earlier = choiceOf(night, action, action.actorId);
+  const key = Object.keys(night.actions).find((id) => night.actions[id] === earlier) ?? `${action.kind}:${action.actorId}`;
+  night.actions[key] = action;
 }
 
 export function addLog(state: GameState, type: string, detail: Record<string, unknown>): void {

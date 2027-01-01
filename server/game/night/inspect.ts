@@ -1,4 +1,4 @@
-import { isVampire, isWolf, nearestLivingNeighbors, playerById, roleName, sideOf } from '../helpers.js';
+import { choiceOf, isVampire, isWolf, nearestLivingNeighbors, playerById, roleName, sideOf } from '../helpers.js';
 import type { GamePlayer, GameState, NightResult, NightState, StepKind } from '../types.js';
 
 type Inspection = NightResult['inspected'][number];
@@ -60,7 +60,7 @@ const LOOKS: Partial<Record<StepKind, (state: GameState, target: GamePlayer) => 
 export function inspectNight(state: GameState, night: NightState): Inspection[] {
   return night.steps.flatMap((step): Inspection[] => {
     const actorId = step.actorIds[0];
-    const action = actorId ? night.actions[actorId] : undefined;
+    const action = actorId ? choiceOf(night, step, actorId) : undefined;
     if (!actorId || !playerById(state, actorId)) return [];
     if (!action || action.choice === 'skip' || action.choice === 'identify') return [];
     if (step.kind === 'mentalist') {

@@ -14,7 +14,7 @@ import type {
 } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { playerById, seatOrder } from '../game/helpers.js';
+import { choicesOf, playerById, seatOrder } from '../game/helpers.js';
 import type { DayState, GamePlayer, GameState } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord } from '../store.js';
@@ -155,7 +155,7 @@ export function buildDayDeaths(state: GameState, seesAllRoles: boolean): DayDeat
 export function buildDawnSummary(state: GameState): DawnSummaryView | null {
   const resolved = state.night?.resolved;
   if (state.phase !== 'DAWN_REVIEW' || !state.night || !resolved) return null;
-  const { steps, actions } = state.night;
+  const { night } = state;
   const seats = seatOrder(state);
   const dies = ({ id }: GamePlayer) => resolved.deaths.includes(id);
   const affected = (flag: 'silencedRound' | 'banishedRound') =>
@@ -166,7 +166,7 @@ export function buildDawnSummary(state: GameState): DawnSummaryView | null {
     deaths: seats.filter(dies).map((player) => publicPlayer(player, state.settings.revealOnDeath)),
     silenced: affected('silencedRound'),
     sentAway: affected('banishedRound'),
-    doubleElimination: steps.some(({ kind, actorIds }) => kind === 'troublemaker' && actorIds.some((id) => actions[id]?.choice === 'use')),
+    doubleElimination: night.steps.some((step) => step.kind === 'troublemaker' && choicesOf(night, step).some(({ choice }) => choice === 'use')),
   };
 }
 

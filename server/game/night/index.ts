@@ -1,5 +1,5 @@
 import { applyDeaths, type DeathCause } from '../deaths.js';
-import { addLog, currentStep, playerById } from '../helpers.js';
+import { addLog, choiceOf, choicesOf, currentStep, playerById } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import { checkWinAndEnd, makeDayState, startDay } from '../phases.js';
 import type { GameState, NightResult, NightState } from '../types.js';
@@ -20,7 +20,7 @@ export function advanceNightStep(state: GameState): void {
         addLog(state, 'night.skipped', {
           roleKey: step.roleKey,
           kind: step.kind,
-          actorIds: step.actorIds.filter((id) => !night.actions[id]),
+          actorIds: step.actorIds.filter((id) => !choiceOf(night, step, id)),
         });
       }
       step.status = 'skipped';
@@ -114,7 +114,7 @@ export function confirmNight(state: GameState): Outcome {
   addLog(state, 'night.confirm', { deaths: outcome.deaths });
 
   const twoEliminations = night.steps.some(
-    (step) => step.kind === 'troublemaker' && step.actorIds.some((id) => night.actions[id]?.choice === 'use'),
+    (step) => step.kind === 'troublemaker' && choicesOf(night, step).some(({ choice }) => choice === 'use'),
   );
   if (outcome.pendingHunter) {
     // The day waits for the Hunter's shot.

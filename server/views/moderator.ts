@@ -1,7 +1,7 @@
 import type { ModeratorDayView, ModeratorNightActionView, ModeratorNightView, ModeratorView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { canVoteToday, currentStep, isBanished, isSilenced, playerById, seatOrder, voteWeight } from '../game/helpers.js';
+import { canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, voteWeight } from '../game/helpers.js';
 import type { GameState, NightAction } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
@@ -39,7 +39,7 @@ function buildNight(state: GameState): ModeratorNightView | null {
   };
   return {
     steps: night.steps.map((step, index) => {
-      const actions = step.actorIds.flatMap((id) => night.actions[id] ?? []);
+      const actions = choicesOf(night, step);
       return {
         id: step.id,
         index,

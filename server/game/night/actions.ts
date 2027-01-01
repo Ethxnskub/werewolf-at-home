@@ -1,4 +1,4 @@
-import { addLog, currentStep, playerById } from '../helpers.js';
+import { addLog, choiceOf, choicesOf, currentStep, keepChoice, playerById } from '../helpers.js';
 import { DONE, refuse, type Outcome } from '../outcome.js';
 import type { GamePlayer, GameState, NightAction, NightState, NightStep, PlayerFlags, StepKind } from '../types.js';
 import { inspectNight } from './inspect.js';
@@ -20,20 +20,16 @@ interface Turn {
 
 const isLegal = (step: NightStep, id: string | null | undefined): id is string => Boolean(id && step.legalTargets.includes(id));
 
-function record({ night, actor }: Turn, action: NightAction): void {
-  night.actions[actor.id] = action;
-}
-
-function finish(turn: Turn, action: NightAction): Outcome {
-  record(turn, action);
-  turn.step.status = 'done';
+function finish({ night, step }: Turn, action: NightAction): Outcome {
+  keepChoice(night, action);
+  step.status = 'done';
   return DONE;
 }
 
 /** Steps with several players are done once each of them has chosen. */
-function finishOnceAllChose(turn: Turn, action: NightAction): Outcome {
-  record(turn, action);
-  if (turn.step.actorIds.every((id) => turn.night.actions[id])) turn.step.status = 'done';
+function finishOnceAllChose({ night, step }: Turn, action: NightAction): Outcome {
+  keepChoice(night, action);
+  if (choicesOf(night, step).length === step.actorIds.length) step.status = 'done';
   return DONE;
 }
 
@@ -203,8 +199,9 @@ function startTurn(state: GameState, actorId: string, choice: NightChoice): Turn
   const actor = playerById(state, actorId);
   if (!actor) return refuse('Unknown player.');
   // Only the Alpha Wolf may choose again, to turn the victim.
-  if (night.actions[actorId] && step.kind !== 'pack') return refuse('You already acted this step.');
-  if (night.actions[actorId] && actor.role !== 'alpha_wolf') return refuse('You already chose a target.');
+  const chose = choiceOf(night, step, actorId);
+  if (chose && step.kind !== 'pack') return refuse('You already acted this step.');
+  if (chose && actor.role !== 'alpha_wolf') return refuse('You already chose a target.');
   const requested = choice.targetIds?.filter(Boolean) ?? (choice.targetId ? [choice.targetId] : []);
   return {
     state,
@@ -218,9 +215,9 @@ function startTurn(state: GameState, actorId: string, choice: NightChoice): Turn
 }
 
 /** The Amulet changes hands at once, so it guards its new holder the same night. */
-function passAmulet({ state, actor, night }: Turn): void {
-  const holder = playerById(state, night.actions[actor.id]?.targetId);
-  if (!state.amulet || night.actions[actor.id]?.choice !== 'pass' || !holder?.alive) return;
+function passAmulet(state: GameState, action: NightAction | undefined): void {
+  const holder = playerById(state, action?.targetId);
+  if (!state.amulet || action?.choice !== 'pass' || !holder?.alive) return;
   state.amulet.holderId = holder.id;
   if (!state.amulet.previousHolders.includes(holder.id)) state.amulet.previousHolders.push(holder.id);
 }
@@ -231,12 +228,12 @@ export function submitNightAction(state: GameState, actorId: string, choice: Nig
   const { night, step, actor } = turn;
   const result = choose(turn);
   if (!result.ok) return result;
-  if (step.kind === 'amulet') passAmulet(turn);
+  const action = choiceOf(night, step, actorId);
+  if (step.kind === 'amulet') passAmulet(state, action);
 
   // A Seer learns the answer right away, not at dawn.
   const answer = inspectNight(state, night).find((entry) => entry.actorId === actorId);
   if (answer) night.privateResults = { ...(night.privateResults ?? {}), [actorId]: answer };
-  const action = night.actions[actorId];
   const known = night.privateResults?.[actorId];
   addLog(state, 'night.action', {
     actorId,
@@ -268,6 +265,6 @@ export function countPackVotes(state: GameState): string[] {
     .slice(0, most)
     .map(([id]) => id);
   const alpha = state.players.find((player) => player.role === 'alpha_wolf' && player.alive);
-  night.alphaConvert = Boolean(alpha && night.actions[alpha.id]?.choice === 'convert');
+  night.alphaConvert = Boolean(alpha && choiceOf(night, { kind: 'pack' }, alpha.id)?.choice === 'convert');
   return night.packTargets;
 }

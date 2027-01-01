@@ -13,6 +13,7 @@ import type {
 import {
   canSpeakToday,
   canVoteToday,
+  choiceOf,
   currentStep,
   isBanished,
   isSilenced,
@@ -20,8 +21,8 @@ import {
   isWolf,
   playerById,
   seatOrder,
-  voterCount,
   voteWeight,
+  voterCount,
 } from '../game/helpers.js';
 import type { GamePlayer, GameState } from '../game/types.js';
 import { ghostChatAccess } from '../ghostChat.js';
@@ -75,7 +76,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
 
   const { flags } = self;
   const players = (ids: string[]) => ids.flatMap((id) => playerById(state, id) ?? []);
-  const action = night.actions[self.id];
+  const action = choiceOf(night, step, self.id);
   const [healUsed, killUsed] =
     kind === 'witch'
       ? [flags.witchHealUsed, flags.witchKillUsed]
