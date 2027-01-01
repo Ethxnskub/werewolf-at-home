@@ -99,7 +99,7 @@ A room ends when the moderator chooses **Leave room** or deletes it, or when it 
 
 With `MAIL_USER` and `MAIL_PASSWORD` set, everyone who plays or watches needs an account. Without them everyone joins with a nickname only and the leaderboard goes by nickname. The moderator uses the moderator password either way.
 
-1. Make a Gmail address for the game. An app password opens the whole mailbox, so do not use your own.
+1. Make a Gmail address for the game. It only sends: every code goes to the address of the person who registers. An app password opens the whole mailbox, so do not use your own.
 2. Turn on 2-Step Verification for it, then create an [app password](https://myaccount.google.com/apppasswords).
 3. Add `MAIL_USER` (the address) and `MAIL_PASSWORD` (the 16 letters) under **Settings > Environment Variables** in the Vercel project, and redeploy.
 
