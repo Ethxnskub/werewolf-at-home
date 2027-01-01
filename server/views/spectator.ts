@@ -4,6 +4,7 @@ import { currentStep, tallyOf } from '../game/helpers.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
+  buildLobbyPlayers,
   buildDawnSummary,
   buildDayBasics,
   buildDayDeaths,
@@ -78,5 +79,25 @@ export function buildSpectatorView(
     voteOut: buildVoteOut(state, seesAllRoles),
     dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),
+  };
+}
+
+/** Between two games, when the moderator has gone back to the lobby. */
+export function buildLobbySpectatorView(room: RoomRecord, records: PlayerRecord[], roleAccess: RoleAccess): SpectatorView {
+  return {
+    role: 'spectator',
+    roleAccess,
+    roomCode: room.code,
+    phase: 'LOBBY',
+    round: 0,
+    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn },
+    players: buildLobbyPlayers(records),
+    dawn: null,
+    night: null,
+    day: null,
+    pendingHunterShot: null,
+    voteOut: null,
+    dayDeaths: [],
+    game: null,
   };
 }

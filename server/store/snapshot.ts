@@ -36,7 +36,8 @@ export interface RoomSnapshot {
 }
 
 const ROOM_ID = '(SELECT id FROM rooms WHERE code = ?)';
-const LATEST_GAME = `WHERE room_id = ${ROOM_ID} ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1`;
+/** A room in the lobby has no game, whatever was played before. */
+const LATEST_GAME = `WHERE room_id = (SELECT id FROM rooms WHERE code = ? AND status <> 'LOBBY') ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1`;
 const GAME_ID = `(SELECT id FROM games ${LATEST_GAME})`;
 
 /**

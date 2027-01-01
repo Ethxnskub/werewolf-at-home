@@ -5,7 +5,20 @@ import { Icon } from '../components/ui';
 import { pick } from '../i18n';
 import { PhaseTrack } from './PhaseTrack';
 
-function Bar({ children, lang, actions, track }: { children: ReactNode; lang: Language; actions?: ReactNode; track?: ReactNode }) {
+function Bar({
+  children,
+  lang,
+  actions,
+  track,
+  onBack
+}: {
+  children: ReactNode;
+  lang: Language;
+  actions?: ReactNode;
+  track?: ReactNode;
+  /** During a game there are two ways back, so that asks which. */
+  onBack?: () => void;
+}) {
   const navigate = useNavigate();
   return (
     <div className="room-bar">
@@ -15,11 +28,12 @@ function Bar({ children, lang, actions, track }: { children: ReactNode; lang: La
         <button
           type="button"
           className="btn btn-ghost"
-          title={pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
-          onClick={() => navigate('/host')}
+          title={onBack ? pick(lang, 'Go back', 'ย้อนกลับไปหน้าก่อน') : pick(lang, 'Back to dashboard', 'กลับแดชบอร์ด')}
+          aria-haspopup={onBack && 'dialog'}
+          onClick={onBack ?? (() => navigate('/host'))}
         >
           <Icon name="arrow-left" size={16} />
-          <span className="room-bar-back">{pick(lang, 'Dashboard', 'แดชบอร์ด')}</span>
+          <span className="room-bar-back">{onBack ? pick(lang, 'Lobby', 'ห้องรอ') : pick(lang, 'Dashboard', 'แดชบอร์ด')}</span>
         </button>
         {actions}
       </div>
@@ -45,6 +59,7 @@ export function RoomBar({
   lang,
   askingToLeave,
   onInvite,
+  onBack,
   onUndo,
   onLeave
 }: {
@@ -52,6 +67,8 @@ export function RoomBar({
   lang: Language;
   askingToLeave: boolean;
   onInvite: () => void;
+  /** Missing in the lobby, from where the only way back is the dashboard. */
+  onBack?: () => void;
   /** Missing when there is nothing to undo. */
   onUndo?: () => void;
   onLeave: () => void;
@@ -59,6 +76,7 @@ export function RoomBar({
   return (
     <Bar
       lang={lang}
+      onBack={onBack}
       track={<PhaseTrack phase={phase} round={round} lang={lang} />}
       actions={
         <>

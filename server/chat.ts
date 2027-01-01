@@ -39,7 +39,7 @@ export function outAccess(state: GameState, playerId: string | undefined): 'open
 }
 
 export function chatAccess(state: GameState | undefined, { role, playerId, roleAccess }: ChatGuest): ChatAccess {
-  if (role === 'moderator') return { read: EVERYTHING, write: ['all'], closed: null };
+  if (role === 'moderator') return { read: state ? EVERYTHING : ['all'], write: ['all'], closed: null };
   // Before and after a game everyone talks to everyone. What was said in secret stays with those who could read it.
   const between = !state || state.phase === 'LOBBY' || state.phase === 'ENDED';
   const meanwhile = (access: ChatAccess): ChatAccess => (between ? { read: access.read, write: ['all'], closed: null } : access);

@@ -8,3 +8,11 @@ export function readName(value: unknown): string {
   const clean = value.replace(INVISIBLE, ' ').replace(/\s+/g, ' ').trim();
   return Array.from(clean).slice(0, MAX_NAME).join('').trim();
 }
+
+/** Player names are unique in a room, watcher names are not. */
+export function freeName(name: string, taken: Set<string>): string {
+  let candidate = name;
+  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${name} ${n}`;
+  taken.add(candidate.toLowerCase());
+  return candidate;
+}

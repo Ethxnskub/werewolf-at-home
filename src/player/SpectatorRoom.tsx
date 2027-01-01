@@ -176,7 +176,7 @@ export function SpectatorRoom({
             )}
             {phase !== 'ENDED' && (
               <VillageRoster players={view.players} phase={phase} dawn={view.dawn} lang={lang}>
-                {view.roleAccess !== 'approved' && (
+                {phase !== 'LOBBY' && view.roleAccess !== 'approved' && (
                   <p className="small muted spectator-access" role="status">
                     {view.roleAccess === 'pending'
                       ? pick(lang, 'Roles appear once the moderator approves you.', 'บทบาทจะแสดงเมื่อผู้ดำเนินเกมอนุมัติคุณ')
@@ -197,6 +197,13 @@ export function SpectatorRoom({
 function NowPlaying({ view, lang }: { view: SpectatorView; lang: Language }) {
   const { night } = view;
   switch (view.phase) {
+    case 'LOBBY':
+      return (
+        <section className="pl-card pl-night-wait">
+          <h2 className="pl-title">{pick(lang, 'The next game is being set up', 'กำลังเตรียมเกมถัดไป')}</h2>
+          <p className="muted">{pick(lang, 'Want to play? The moderator can give you a seat.', 'อยากเล่นด้วยไหม? ผู้ดำเนินเกมให้ที่นั่งคุณได้')}</p>
+        </section>
+      );
     case 'DEALING':
       return (
         <section className="pl-card pl-night-wait">

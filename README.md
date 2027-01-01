@@ -28,11 +28,11 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | --- | --- |
 | Lobby | Moderator creates a room, players join by code or QR link, roles are set from quick lineups with balance checks |
 | Dealing | Every phone first shows which roles are in the game and how many of each. Then each player taps their face-down card to reveal their role in secret |
-| Night | Roles wake one at a time in fixed order and submit actions from their phone |
+| Night | Roles wake one at a time in fixed order and submit actions from their phone. The pack sees whom each of its members wants, agrees with one tap, and can think again until the moderator goes on. Without an agreement most votes count |
 | Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
 | Day | 10 minutes of discussion, nominations (45 seconds, and 10 seconds of waiting before the same player may nominate again) and a 60-second public vote with a live tally. More than half of the living players can vote to end the day early |
 | Voting | Nominated players are voted out; ties and special roles resolve in the engine |
-| Ended | Winners, every player's card turned over, and the story of the game: each night and day once more, with who attacked, saved and checked whom. Start a fresh room for another game |
+| Ended | Winners, every player's card turned over, and the story of the game: each night and day once more, with who attacked, saved and checked whom. Play again at once, or go back to the lobby to change players, roles and settings |
 
 On a laptop, the moderator can press **N** to move the night on and **P** to pause or resume the day. On a phone, the console splits into tabs for the running phase, the players and the log. Tap the room code at any time to show a QR code the table can scan.
 

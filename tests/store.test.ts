@@ -162,7 +162,7 @@ describe('game state persistence', () => {
       { id: players[4]!.id, name: players[4]!.name, seatNo: 5, role: 'tanner' },
     ]);
 
-    await store.saveGameState(state);
+    await store.saveNewGame(state);
     await store.saveGameState(state);
 
     const loaded = await store.loadGameForRoom(room.id);

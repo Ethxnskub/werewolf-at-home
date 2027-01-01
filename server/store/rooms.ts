@@ -129,7 +129,47 @@ export class NoSeatError extends Error {
 
 export const MAX_PLAYERS = 20;
 
+interface NewSeat {
+  id: string;
+  roomId: string;
+  name: string;
+  tokenHash: string;
+  connected: boolean;
+  language: Language;
+}
+
 /** Sits someone down. One statement, so that people who join at the same moment never share a seat or a name. */
+async function sitDown({ id, roomId, name, tokenHash, connected, language }: NewSeat): Promise<void> {
+  const now = Date.now();
+  const sameName = name.toLowerCase();
+  const seated = await run(
+    `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
+     SELECT ?, ?, ?, (SELECT COALESCE(MAX(seat_no), 0) + 1 FROM players WHERE room_id = ?), ?, ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM players WHERE room_id = ?) < ?
+       AND NOT EXISTS (SELECT 1 FROM players WHERE room_id = ? AND (name = ? OR lower(trim(name)) = ?))
+       AND NOT EXISTS (SELECT 1 FROM rooms WHERE id = ? AND status <> 'LOBBY')`,
+    id,
+    roomId,
+    name,
+    roomId,
+    tokenHash,
+    connected ? 1 : 0,
+    normalizeLanguage(language),
+    now,
+    now,
+    roomId,
+    MAX_PLAYERS,
+    roomId,
+    name,
+    sameName,
+    roomId,
+  );
+  if (seated > 0) return;
+  const players = await listPlayers(roomId);
+  if (players.some((player) => player.name.trim().toLowerCase() === sameName)) throw new NoSeatError('name_taken');
+  throw new NoSeatError(players.length >= MAX_PLAYERS ? 'room_full' : 'already_started');
+}
+
 export async function createPlayer(
   roomId: string,
   name: string,
@@ -139,37 +179,16 @@ export async function createPlayer(
   if (!trimmed) throw new Error('Player name is required.');
   const id = randomUUID();
   const token = generateSecret();
-  const now = Date.now();
-  const sameName = trimmed.toLowerCase();
-  const seated = await run(
-    `INSERT INTO players (id, room_id, name, seat_no, token_hash, connected, language, created_at, last_seen_at)
-     SELECT ?, ?, ?, (SELECT COALESCE(MAX(seat_no), 0) + 1 FROM players WHERE room_id = ?), ?, 0, ?, ?, ?
-     WHERE (SELECT COUNT(*) FROM players WHERE room_id = ?) < ?
-       AND NOT EXISTS (SELECT 1 FROM players WHERE room_id = ? AND (name = ? OR lower(trim(name)) = ?))
-       AND NOT EXISTS (SELECT 1 FROM rooms WHERE id = ? AND status <> 'LOBBY')`,
-    id,
-    roomId,
-    trimmed,
-    roomId,
-    hashSecret(token),
-    normalizeLanguage(language),
-    now,
-    now,
-    roomId,
-    MAX_PLAYERS,
-    roomId,
-    trimmed,
-    sameName,
-    roomId,
-  );
-  if (seated === 0) {
-    const players = await listPlayers(roomId);
-    if (players.some((player) => player.name.trim().toLowerCase() === sameName)) throw new NoSeatError('name_taken');
-    throw new NoSeatError(players.length >= MAX_PLAYERS ? 'room_full' : 'already_started');
-  }
+  await sitDown({ id, roomId, name: trimmed, tokenHash: hashSecret(token), connected: false, language });
   const player = await getPlayerById(id);
   if (!player) throw new Error('Failed to create player.');
   return { player, token };
+}
+
+/** Gives a watcher a seat while the room is in the lobby. They keep their id and their token. */
+export async function seatInLobby({ id, roomId, tokenHash, language }: SpectatorRecord, name: string): Promise<void> {
+  await sitDown({ id, roomId, name, tokenHash, connected: true, language });
+  await run('DELETE FROM spectators WHERE id = ?', id);
 }
 
 /** Gives a seat another name. False once the game has started, or when someone in the room has that name. */

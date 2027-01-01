@@ -242,3 +242,48 @@ test('the story tells a finished game one night and one day at a time', async ({
   await expect(story.getByRole('group', { name: 'Night 1' })).toBeVisible();
   for (const page of [host, player]) await page.context().close();
 });
+
+test('the pack sees whom each of them wants, and agrees with one tap', async ({ browser, request }) => {
+  const { moderate, playToDay, openHost, openSeat } = await table(request, [...names, 'Gus']);
+  await playToDay(['werewolf', 'werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  await moderate('day.end');
+  const [host, wolf, other] = [await openHost(browser), await openSeat(browser, 0), await openSeat(browser, 1)];
+  const council = (page: Page) => page.getByRole('region', { name: 'The pack' });
+  await expect(council(wolf)).toContainText('Nobody has chosen yet', { timeout: 10_000 });
+  await other.getByRole('radio', { name: 'Cora' }).click();
+  await other.getByRole('button', { name: 'Confirm Cora' }).click();
+  await expect(council(other)).toContainText(`Waiting for ${names[0]}.`);
+
+  // The first wolf sees it, wants someone else, and the pack is torn.
+  await expect(council(wolf)).toContainText('Ben chose Cora. Do you agree?');
+  await expect(wolf.getByRole('radio', { name: /Cora.*Ben chose/ })).toBeVisible();
+  await wolf.getByRole('radio', { name: 'Dex' }).click();
+  await wolf.getByRole('button', { name: 'Confirm Dex' }).click();
+  for (const page of [wolf, other]) await expect(council(page)).toContainText('You do not agree yet');
+  await expect(host.getByText('The pack does not agree yet.')).toBeVisible();
+
+  // One tap settles it, and even then there is a way to think again.
+  await council(wolf).getByRole('button', { name: 'Agree on Cora' }).click();
+  for (const page of [wolf, other]) await expect(council(page)).toContainText('The pack agrees: Cora.');
+  await expect(host.getByText('Everyone has chosen on their phone.')).toBeVisible();
+  await wolf.getByRole('button', { name: 'Change my choice' }).click();
+  await expect(wolf.getByRole('radio', { name: /Cora/ })).toBeChecked();
+  for (const page of [host, wolf, other]) await page.context().close();
+});
+
+test('the moderator goes back to the lobby, and everyone is there again', async ({ browser, request }) => {
+  const { playToDay, openHost, openSeat } = await table(request, names);
+  await playToDay(['werewolf', 'villager', 'villager', 'seer', 'villager', 'villager']);
+  const [host, player] = [await openHost(browser, phone), await openSeat(browser, 2)];
+  await host.getByRole('button', { name: 'Lobby' }).click();
+  const ways = host.getByRole('dialog', { name: 'Go back to' });
+  await expect(ways).toContainText('This stops the game for everyone.');
+  await ways.getByRole('button', { name: /The lobby/ }).click();
+  await expect(host.getByRole('button', { name: 'Show invite' })).toBeVisible();
+  await expect(host.getByText('6 players', { exact: true })).toBeVisible();
+  await expect(player.getByRole('button', { name: 'Change your name' })).toBeVisible({ timeout: 10_000 });
+  // From the lobby the same button leads to the dashboard, as before.
+  await host.getByRole('button', { name: 'Dashboard' }).click();
+  await expect(host).toHaveURL(/\/host$/);
+  for (const page of [host, player]) await page.context().close();
+});

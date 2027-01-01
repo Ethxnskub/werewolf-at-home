@@ -34,7 +34,9 @@ export function VillageRoster({
       <div className="village-roster-head">
         <h3>{pick(lang, 'The village', 'หมู่บ้าน')}</h3>
         <span className="muted small tabular">
-          {pick(lang, `${alive} of ${players.length} alive`, `มีชีวิต ${alive} จาก ${players.length}`)}
+          {phase === 'LOBBY'
+            ? pick(lang, `${players.length} players`, `ผู้เล่น ${players.length} คน`)
+            : pick(lang, `${alive} of ${players.length} alive`, `มีชีวิต ${alive} จาก ${players.length}`)}
         </span>
       </div>
       {children}

@@ -805,3 +805,65 @@
     animation: none;
   }
 }
+
+/* ---------- The ways back ---------- */
+
+.back-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.back-choice {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease);
+}
+
+.back-choice:hover {
+  border-color: var(--accent-line);
+  background: var(--surface-3);
+}
+
+.back-choice > .icon {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.back-choice > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.back-choice strong {
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.back-warning {
+  color: var(--danger-text);
+}
+
+.pack-torn {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.lobby-watchers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

@@ -14,6 +14,7 @@ import {
   type Outcome,
 } from '../game/engine.js';
 import type { GameState } from '../game/types.js';
+import { freeName } from '../names.js';
 import { broadcastRoom } from '../realtime.js';
 import {
   deleteSnapshotsFrom,
@@ -22,6 +23,7 @@ import {
   listSpectators,
   loadGameForRoom,
   loadSnapshot,
+  reopenLobby,
   replaceLoadedGame,
   resetSpectatorAccess,
   saveGameState,
@@ -37,14 +39,6 @@ function parseRoleCounts(raw: unknown): Record<string, number> | null {
 }
 
 const asBoolean = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
-
-/** Player names are unique in a room, watcher names are not. */
-function freeName(name: string, taken: Set<string>): string {
-  let candidate = name;
-  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${name} ${n}`;
-  taken.add(candidate.toLowerCase());
-  return candidate;
-}
 
 /** What the moderator may change by hand. Each one can be undone. */
 const OVERRIDES: Record<string, (state: GameState, data: ActionData) => Outcome> = {
@@ -139,6 +133,13 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const override = (Object.hasOwn(OVERRIDES, action) && OVERRIDES[action]) || reject('Unknown override action.');
     await play(io, state, () => override(state, data));
     return { ok: true, phase: state.phase };
+  });
+
+  // Everyone keeps their seat, and watchers go on watching until they are given one.
+  moderator('game.toLobby', async ({ room, loadGame }) => {
+    await reopenLobby(await loadGame(), [resetSpectatorAccess(room.id)]);
+    await broadcastRoom(io, room.id);
+    return { ok: true, phase: 'LOBBY' };
   });
 
   moderator('game.playAgain', async ({ room, loadGame, data }) => {

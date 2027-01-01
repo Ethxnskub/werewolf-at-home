@@ -214,6 +214,85 @@ describe('the chat', () => {
   });
 });
 
+describe('back to the lobby', () => {
+  const watch = async (code: string, name: string) => {
+    const { token } = (await call<{ token: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name })).body;
+    const headers = { 'x-spectator-token': token };
+    return async () => (await call<{ view?: SpectatorView; error?: string; playerId?: string }>('GET', `/api/rooms/${code}/state`, headers)).body;
+  };
+
+  it('puts a finished game away: everyone keeps their seat, and the room can be set up anew', async () => {
+    const { code, players, act, as, see, start, kill, setRole } = await room();
+    await start();
+    for (let index = 0; index < 6; index += 1) await setRole(index, index ? 'villager' : 'werewolf');
+    await act('game.beginNight');
+    await kill(5);
+    await as(5, 'chat.send', { channel: 'dead', text: 'Ada did it' });
+    expect((await as(0, 'game.toLobby')).ack.ok).toBe(false);
+    await act('moderator.override', { action: 'endGame', winner: 'village' });
+    const played = (await stats()).totalGames;
+
+    const { ack, view } = await act('game.toLobby');
+    expect(ack).toMatchObject({ ok: true, phase: 'LOBBY' });
+    expect(view).toMatchObject({ phase: 'LOBBY', canUndo: false, winner: null, log: [], chat: { read: ['all'], messages: [] } });
+    expect(view.players.map(({ name, seatNo, alive, role }) => [name, seatNo, alive, role])).toEqual(NAMES.map((name, index) => [name, index + 1, true, null]));
+    expect(await see(5)).toMatchObject({ phase: 'LOBBY', you: { name: 'Fay', alive: true, roleKey: null }, game: null, dayDeaths: [] });
+    expect((await stats()).totalGames).toBe(played);
+    expect((await act('game.toLobby')).ack).toEqual({ ok: false, error: 'There is no active game.' });
+    expect((await act('moderator.override', { action: 'undo' })).ack.ok).toBe(false);
+
+    // All that belongs to a lobby works again: joining, names, seats, settings and the start.
+    expect((await call<{ joinable: boolean }>('GET', `/api/rooms/${code}`)).body.joinable).toBe(true);
+    expect((await call<{ seatNo: number }>('POST', `/api/rooms/${code}/join`, {}, { name: 'Hal' })).body.seatNo).toBe(7);
+    expect((await as(1, 'player.rename', { name: 'Benny' })).ack.ok).toBe(true);
+    expect((await act('settings.update', { revealOnDeath: false })).ack.ok).toBe(true);
+    const ids = (await act('client.sync')).view.players.map(({ id }) => id);
+    expect((await act('lobby.reorder', { playerIds: [...ids].reverse() })).ack.ok).toBe(true);
+    const next = await act('game.start', { roleCounts: { werewolf: 2, villager: 5 } });
+    expect(next.view).toMatchObject({ phase: 'DEALING', round: 1, settings: { revealOnDeath: false } });
+    expect(next.view.players[0]).toMatchObject({ name: 'Hal', seatNo: 1 });
+    expect((await see(1)).you).toMatchObject({ name: 'Benny', alive: true });
+    expect(players).toHaveLength(6);
+  });
+
+  it('stops a running game without counting it, and nothing that comes too late brings it back', async () => {
+    const { act, as, see, start, setRole } = await room();
+    await start();
+    for (let index = 0; index < 6; index += 1) await setRole(index, index ? 'villager' : 'werewolf');
+    await act('game.beginNight');
+    const played = (await stats()).totalGames;
+    const [stopped, ...late] = await Promise.all([act('game.toLobby'), as(0, 'night.action', { choice: 'identify' }), as(0, 'night.action', { choice: 'identify' })]);
+    // One of them may have been first, and then the moderator just tries again.
+    if (!stopped.ack.ok) expect((await act('game.toLobby')).ack.ok).toBe(true);
+    expect(late).toHaveLength(2);
+    expect((await as(0, 'night.action', { choice: 'identify' })).ack).toEqual({ ok: false, error: 'There is no active game.' });
+    expect((await act('night.next')).ack.ok).toBe(false);
+    for (const index of [0, 3]) expect((await see(index)).phase).toBe('LOBBY');
+    expect((await stats()).totalGames).toBe(played);
+  });
+
+  it('leaves watchers watching until the moderator gives them a seat', async () => {
+    const { code, act, start, as } = await room();
+    await start();
+    const [gus, other] = [await watch(code, 'Ada'), await watch(code, 'Ivo')];
+    const seats = (await act('client.sync')).view.spectators;
+    await act('spectator.decide', { spectatorId: seats[1]!.id, approve: true });
+    expect((await act('spectator.seat', { spectatorId: seats[0]!.id })).ack).toEqual({ ok: false, error: 'Players can only be added in the lobby.' });
+    await act('game.toLobby');
+    expect((await gus()).view).toMatchObject({ phase: 'LOBBY', chat: { write: ['all'] }, game: null });
+    expect((await other()).view).toMatchObject({ phase: 'LOBBY', roleAccess: 'pending' });
+
+    expect((await as(0, 'spectator.seat', { spectatorId: seats[0]!.id })).ack.ok).toBe(false);
+    const { ack, view } = await act('spectator.seat', { spectatorId: seats[0]!.id });
+    expect(ack.ok).toBe(true);
+    // Somebody here is called Ada already.
+    expect(view.players.at(-1)).toMatchObject({ id: seats[0]!.id, name: 'Ada 2', seatNo: 7 });
+    expect(view.spectators.map(({ name }) => name)).toEqual(['Ivo']);
+    expect(await gus()).toMatchObject({ error: 'spectator_promoted', playerId: seats[0]!.id });
+    expect((await act('spectator.seat', { spectatorId: seats[0]!.id })).ack).toEqual({ ok: false, error: 'Spectator not found.' });
+  });
+});
+
 describe('leaderboard and past games', () => {
   it('outlive the room, survive a kick, and take back an undone ending', async () => {
     const before = await stats();

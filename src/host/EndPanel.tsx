@@ -52,6 +52,10 @@ export function EndPanel({
               <Icon name="arrow-right" size={18} className="arrow" />
             </button>
           )}
+          <button type="button" className="btn btn-lg" onClick={() => void send('game.toLobby')}>
+            <Icon name="users" size={18} />
+            {pick(lang, 'Back to the lobby', 'กลับห้องรอ')}
+          </button>
           <StatsButton auth={auth} lang={lang} canDelete className="btn btn-lg" />
         </div>
       </section>

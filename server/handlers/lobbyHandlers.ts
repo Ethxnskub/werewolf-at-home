@@ -1,17 +1,21 @@
 import { parseTimers } from '../../shared/timers.js';
 import { overrideKickPlayer } from '../game/engine.js';
-import { readName } from '../names.js';
+import { freeName, readName } from '../names.js';
 import { broadcastRoom, closeRoom, roomChannel, socketsInRoom } from '../realtime.js';
 import {
   approveReconnectRequest,
   denyReconnectRequest,
   getPlayerById,
   getReconnectRequest,
+  listPlayers,
+  listSpectators,
   loadGameForRoom,
+  NoSeatError,
   removePlayer,
   renamePlayer,
   renameSender,
   reorderPlayers,
+  seatInLobby,
   setSpectatorAccess,
   updateRoomSettings,
   type RoomSettingsPatch,
@@ -44,6 +48,17 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     if (room.status !== 'LOBBY') reject('Players can only be reordered in the lobby.');
     const playerIds = asStringArray(data.playerIds);
     if (!playerIds || !(await reorderPlayers(room.id, playerIds))) reject('Invalid player order.');
+    await broadcastRoom(io, room.id);
+  });
+
+  moderator('spectator.seat', async ({ room, data }) => {
+    if (room.status !== 'LOBBY') reject('Players can only be added in the lobby.');
+    const spectator = (await listSpectators(room.id)).find(({ id }) => id === data.spectatorId) ?? reject('Spectator not found.');
+    const taken = new Set((await listPlayers(room.id)).map(({ name }) => name.toLowerCase()));
+    await seatInLobby(spectator, freeName(spectator.name, taken)).catch((error: unknown) => {
+      if (error instanceof NoSeatError) reject('There is no free seat.');
+      throw error;
+    });
     await broadcastRoom(io, room.id);
   });
 
