@@ -14,6 +14,7 @@ Built with React, Vite, Express, Socket.IO and Node's built-in SQLite.
 - **Nobody gets left behind.** Dead players still see the dawn summary, silenced and sent-away players are marked, spectators follow the whole game at `/watch/:code`, and dropped players can ask to reconnect for the moderator to approve. Anyone who arrives mid-game watches, and the moderator can add them, with an extra role, to the next one.
 - **A table that talks.** Voice chat on every phone, and one chat for the whole room: everyone writes by day, the pack writes to itself in red day and night, and the dead read it all and talk among themselves.
 - **Fair rooms and safe seats.** 6-digit room codes, per-player session tokens, and every moderator action checked on the server.
+- **An icon on the phone.** Add the game to the home screen and it opens full screen, without an app store. There is no service worker, so a phone never keeps an old version.
 - **Bilingual from the first tap.** English and Thai across the landing page, role cards, phones and console.
 - **Picks up where it left off.** Rooms, seats and game state live in SQLite (`data/moonlit-village.sqlite`), so a refresh does not end the game.
 
@@ -31,7 +32,7 @@ LOBBY -> DEALING -> NIGHT -> DAWN_REVIEW -> DAY -> VOTING -> (next NIGHT | ENDED
 | Dawn review | Moderator confirms overnight deaths and effects; the dawn summary goes to every screen |
 | Day | 10 minutes of discussion, nominations (45 seconds, and 10 seconds of waiting before the same player may nominate again) and a 60-second public vote with a live tally. More than half of the living players can vote to end the day early |
 | Voting | Nominated players are voted out; ties and special roles resolve in the engine |
-| Ended | Winners, full role reveal and stats; start a fresh room for another game |
+| Ended | Winners, every player's card turned over, and the story of the game: each night and day once more, with who attacked, saved and checked whom. Start a fresh room for another game |
 
 On a laptop, the moderator can press **N** to move the night on and **P** to pause or resume the day. On a phone, the console splits into tabs for the running phase, the players and the log. Tap the room code at any time to show a QR code the table can scan.
 
