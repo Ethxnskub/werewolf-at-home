@@ -1307,7 +1307,10 @@ button.nw-join-qr {
   display: inline;
 }
 
+/* `middle` is that of small text. The letters of the heading have theirs 3px higher. */
 .lobby-name .btn {
+  position: relative;
+  top: -3px;
   margin-block: -12px;
   vertical-align: middle;
 }
