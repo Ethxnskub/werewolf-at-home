@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
+import { fullName } from '../../../shared/accounts';
 import type { Language, ModeratorPlayerView, ModeratorView } from '../../api';
 import { HunterSight } from '../../components/HunterAim';
+import { PlayerName } from '../../components/PlayerName';
 import { useSecondTap } from '../../hooks';
 import { pick } from '../../i18n';
 import type { Send } from '../../room/useSend';
@@ -54,7 +56,7 @@ export function HunterShot({
           .filter((p) => p.alive && p.id !== shot.hunterId)
           .map((p) => (
             <button key={p.id} type="button" className={`btn btn-sm ${aim.armed === p.id ? 'btn-danger' : ''}`} onClick={() => shoot(p.id)}>
-              {aim.armed === p.id ? pick(lang, `Shoot ${p.name}?`, `ยิง ${p.name}?`) : p.name}
+              {aim.armed === p.id ? pick(lang, `Shoot ${fullName(p)}?`, `ยิง ${fullName(p)}?`) : <PlayerName {...p} />}
             </button>
           ))}
         <button type="button" className={`btn btn-sm ${aim.armed === NOBODY ? 'btn-danger' : 'btn-ghost'}`} onClick={() => shoot(NOBODY)}>
@@ -95,7 +97,7 @@ export function TeenageWerewolf({
     if (press(verdict)) void send('moderator.override', { action: 'teenage', playerId: player.id, said: verdict === 'said' });
   };
   return (
-    <Panel title={pick(lang, `Teenage Werewolf: ${player.name}`, `วัยรุ่นมนุษย์หมาป่า: ${player.name}`)}>
+    <Panel title={pick(lang, `Teenage Werewolf: ${fullName(player)}`, `วัยรุ่นมนุษย์หมาป่า: ${fullName(player)}`)}>
       <p className="small muted">
         {pick(lang, 'Has to say "werewolf" out loud every day.', 'ต้องพูดคำว่า "มนุษย์หมาป่า" ทุกวัน')}
       </p>

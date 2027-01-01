@@ -1,5 +1,6 @@
+import { fullName } from '../shared/accounts';
 import type { Language, LogEntry } from './api';
-import { actionTitle, blockedText, causeText } from './gameLog';
+import { actionTitle, blockedText, causeText, everyoneIn } from './gameLog';
 import { pick, roleLabel, winnerLabel } from './i18n';
 
 // Tells a finished game as a story: one chapter for each night and each day, without
@@ -7,6 +8,7 @@ import { pick, roleLabel, winnerLabel } from './i18n';
 
 export interface StoryPerson {
   id: string;
+  /** "Nick (username)" */
   name: string;
   /** What they were at that moment, which may not be what they ended as. */
   roleKey: string | null;
@@ -39,6 +41,7 @@ export interface StoryChapter {
 export interface CastMember {
   id: string;
   name: string;
+  username?: string | null;
   roleKey: string;
   dealtKey: string;
 }
@@ -90,11 +93,7 @@ class Storyteller {
     cast: readonly CastMember[],
     private readonly lang: Language
   ) {
-    this.names = new Map(cast.map(({ id, name }) => [id, name]));
-    for (const { detail } of log) {
-      const [id, name] = [text(detail, 'playerId'), text(detail, 'name')];
-      if (id && name && !this.names.has(id)) this.names.set(id, name);
-    }
+    this.names = new Map(everyoneIn(log, cast).map((person) => [person.id, fullName(person)]));
     this.roles = rolesAtFirst(log, cast);
   }
 
@@ -171,7 +170,7 @@ class Storyteller {
     const { lang } = this;
     const beats: StoryBeat[] = [];
     let vote: { beat: StoryBeat; by: string; ballots: Map<string, string>; counted: boolean } | null = null;
-    const nameList = (ids: string[]) => (ids.length > 0 ? ` (${ids.map((id) => this.who(id).name).join(', ')})` : '');
+    const nameList = (ids: string[]) => (ids.length > 0 ? `: ${ids.map((id) => this.who(id).name).join(', ')}` : '');
     const gone = new Set<string>();
 
     const close = () => {

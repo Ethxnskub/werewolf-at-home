@@ -4,8 +4,8 @@ import { Seat, SeatContent } from '../../components/Avatar';
 import { RadioCards, type RadioCardOption } from '../../components/RadioCards';
 import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
-import { fullName } from '../../../shared/accounts';
-import { roleNameOf } from '../../players';
+import { PlayerName } from '../../components/PlayerName';
+import { fullNameFinder, roleNameOf } from '../../players';
 
 const LETTER_LENGTH = 120;
 
@@ -24,7 +24,7 @@ function targetOptions({ view, prompt, lang }: ChoiceProps): RadioCardOption[] {
   return prompt.legalTargets.map(({ id, name, seatNo }) => ({
     id,
     description: wantedBy(id).length > 0 ? pick(lang, `${wantedBy(id).join(', ')} chose`, `${wantedBy(id).join(', ')} เลือก`) : undefined,
-    label: id === view.you.id ? pick(lang, `${name} (you)`, `${name} (คุณ)`) : fullName(view.players.find((player) => player.id === id) ?? { name }),
+    label: id === view.you.id ? pick(lang, `${name} (you)`, `${name} (คุณ)`) : fullNameFinder(view.players)(id),
     icon: <SeatContent seatNo={seatNo} avatar={view.players.find((player) => player.id === id)?.avatar} />
   }));
 }
@@ -169,7 +169,7 @@ export function IdentifyAllies({ view, lang, sending, submit }: ChoiceProps) {
           {view.allies.map((ally) => (
             <div key={ally.id} className="pl-target pl-ally">
               <Seat player={view.players.find((p) => p.id === ally.id)} />
-              <span className="pl-target-name">{ally.name}</span>
+              <span className="pl-target-name"><PlayerName {...ally} /></span>
               <span className="small muted">{roleNameOf(ally, lang)}</span>
             </div>
           ))}
@@ -208,7 +208,7 @@ export function PickTargets(props: ChoiceProps) {
     pickCount > 1
       ? pick(lang, `Pick ${pickCount} players`, `เลือก ${pickCount} ผู้เล่น`)
       : pick(lang, 'Pick one player', 'เลือกผู้เล่นหนึ่งคน');
-  const firstName = prompt.legalTargets.find((target) => target.id === selected[0])?.name;
+  const firstName = selected[0] && fullNameFinder(view.players)(selected[0]);
   const confirmLabel =
     selected.length !== pickCount
       ? pick(lang, 'Confirm choice', 'ยืนยันตัวเลือก')

@@ -66,7 +66,7 @@ describe('the story of a game', () => {
     expect(day).toEqual({
       when: 'day 2',
       beats: [
-        'The village votes on Player 1 | >1:werewolf | voted out | Nominated by Player 4, seconded by Player 3 | 5 to banish (Player 3, Player 4, Player 5, Player 6, Player 7) | 3 to keep (Player 1, Player 2, Player 8)',
+        'The village votes on Player 1 | >1:werewolf | voted out | Nominated by Player 4, seconded by Player 3 | 5 to banish: Player 3, Player 4, Player 5, Player 6, Player 7 | 3 to keep: Player 1, Player 2, Player 8',
       ],
     });
     expect(unfinished).toEqual({ when: 'night 3', beats: ['Nobody wins'] });

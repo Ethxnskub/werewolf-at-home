@@ -333,7 +333,7 @@ test('someone who came back under a new name gets their seat back, and no role i
 
   const who = next.getByLabel('Who is New Cora?');
   await expect(who.locator('option', { hasText: 'Was Ada' })).toHaveCount(0);
-  await who.selectOption({ label: 'Was Cora (no new role)' });
+  await who.selectOption({ label: 'Was Cora · no new role' });
   await expect(next.getByText('6 players')).toBeVisible();
   await expect(next.getByText('Which role should be added?')).toHaveCount(0);
   await next.getByRole('button', { name: 'Start the next game' }).click();

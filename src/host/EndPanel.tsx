@@ -10,7 +10,7 @@ import { GameStory } from '../components/GameStory';
 import { RoleReveal } from '../components/RoleReveal';
 import { endSections, SectionNav } from '../components/SectionNav';
 import { StatsButton } from '../components/StatsDialog';
-import { bySeat, nameFinder } from '../players';
+import { bySeat, fullNameFinder } from '../players';
 import type { Send } from '../room/useSend';
 import { TimerSettings } from './TimerSettings';
 import { NextGamePanel } from './NextGamePanel';
@@ -29,8 +29,8 @@ export function EndPanel({
   auth: SocketAuth;
 }) {
   const players = bySeat(view.players);
-  const nameOf = nameFinder(view.players);
-  const cast = players.map(({ id, name, role, dealtKey }) => ({ id, name, roleKey: role ?? '', dealtKey: dealtKey ?? role ?? '' }));
+  const nameOf = fullNameFinder(view.players);
+  const cast = players.map(({ id, name, username, role, dealtKey }) => ({ id, name, username, roleKey: role ?? '', dealtKey: dealtKey ?? role ?? '' }));
   const roleTotal = Object.values(view.roleCounts).reduce((sum, n) => sum + n, 0);
   const needsSetup = view.spectators.length > 0 || roleTotal !== players.length;
   return (

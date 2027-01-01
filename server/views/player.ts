@@ -65,7 +65,7 @@ function buildAllies(state: GameState, self: GamePlayer): PlayerAllyView[] {
   };
   return seatOrder(state)
     .filter((player) => player.id !== self.id && isAlly(player.role))
-    .map(({ id, name, role }) => ({ id, name, ...roleNames(role) }));
+    .map(({ id, name, username, role }) => ({ id, name, username, ...roleNames(role) }));
 }
 
 const asTarget = ({ id, name, seatNo }: GamePlayer): PlayerTargetView => ({ id, name, seatNo });
@@ -121,7 +121,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       submitted: Boolean(action),
       submittedChoice: action?.choice ?? null,
       // Only whoever can save the victims learns who they are.
-      packTargets: kind === 'witch' || kind === 'magician' ? players(night.packTargets).map(({ id, name }) => ({ id, name })) : [],
+      packTargets: kind === 'witch' || kind === 'magician' ? players(night.packTargets).map(({ id }) => ({ id, name: nameLookup(state)(id) })) : [],
       pack: hunting ? buildPack(state, step) : [],
       packAgreed: hunting && step.status === 'done',
       canHeal: !healUsed,
@@ -154,8 +154,10 @@ function buildDay(state: GameState, self: GamePlayer, now: number): PlayerDayVie
   const { day, phase } = state;
   if (!day) return null;
   const { nomination } = day;
-  const nameOf = nameLookup(state);
-  const person = (id: string) => ({ id, name: nameOf(id), username: playerById(state, id)?.username });
+  const person = (id: string) => {
+    const { name = 'Unknown', username } = playerById(state, id) ?? {};
+    return { id, name, username };
+  };
   const canSpeak = canSpeakToday(state, self);
   const canVote = canVoteToday(state, self);
   const waiting = Boolean(state.pendingHunterShot);

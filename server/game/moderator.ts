@@ -85,7 +85,7 @@ export function overrideKickPlayer(state: GameState, playerId: string): Outcome 
   if (state.amulet?.holderId === playerId) state.amulet = null;
   if (state.pendingVampireKill?.targetId === playerId) state.pendingVampireKill = null;
   state.cultMembers = state.cultMembers.filter((id) => id !== playerId);
-  addLog(state, 'moderator.kick', { playerId, name: removed.name });
+  addLog(state, 'moderator.kick', { playerId, name: removed.name, username: removed.username });
   if (state.phase !== 'ENDED') {
     dropShotOf(state, playerId);
     checkWinOrSettle(state);

@@ -1,6 +1,6 @@
 import type { Language, PlayerView } from '../api';
 import { pick } from '../i18n';
-import { nameFinder, ownRoleName } from '../players';
+import { fullNameFinder, ownRoleName } from '../players';
 
 function outNote(view: PlayerView, lang: Language): string {
   if (view.players.some((player) => player.alive && player.roleKey)) {
@@ -43,7 +43,7 @@ export function OutPanel({ view, lang }: { view: PlayerView; lang: Language }) {
           <h3>{pick(lang, 'Latest vote', 'ผลโหวตล่าสุด')}</h3>
           <div className="out-vote-row">
             <strong>
-              {nameFinder(view.players)(lastVote.nomineeId)}
+              {fullNameFinder(view.players)(lastVote.nomineeId)}
             </strong>
             <span className={`pill ${lastVote.eliminated ? 'out-vote-eliminated' : 'out-vote-kept'}`}>
               {lastVote.eliminated ? pick(lang, 'Voted out', 'ถูกโหวตออก') : pick(lang, 'Stayed', 'อยู่ต่อ')}
