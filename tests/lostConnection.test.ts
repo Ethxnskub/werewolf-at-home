@@ -215,6 +215,28 @@ describe('a lost connection during a game', () => {
     expect(await names(0)).toEqual(['Ada', 'Ben', 'Cora', 'Eli', 'Fay']);
   });
 
+  it('blames the network, and not the players, when most of the table goes quiet at once', async () => {
+    const { ask, act, wait, play } = await table();
+    await play();
+    const seats = async () => (await act('client.sync')).view.players.map(({ name }) => name);
+    /** The moderator is on mobile data, and sees it all. */
+    const watchFor = async (ms: number, here: number[]) => {
+      for (let passed = 0; passed < ms; passed += STEP_MS) {
+        await wait(STEP_MS, here);
+        await act('client.sync');
+      }
+    };
+    await watchFor(8 * MINUTE, []);
+    expect(await seats()).toEqual(NAMES);
+    // The Wi-Fi is back, and everyone with it but one.
+    for (const index of without(4)) expect((await ask(index)).status).toBe(200);
+    // So now it is about them, and they have the full time from here.
+    await watchFor(2.5 * MINUTE, without(4));
+    expect(await seats()).toEqual(NAMES);
+    await watchFor(MINUTE, without(4));
+    expect(await seats()).toEqual(['Ada', 'Ben', 'Cora', 'Dex', 'Fay']);
+  });
+
   it('empties each seat once, however many phones notice it at the same time', async () => {
     const { ask, wait, names, act, play } = await table();
     await play();

@@ -6,7 +6,10 @@ test('everyone sees who lost the connection, and a phone that lost its seat sits
   const { code, seats, moderate, openHost, openSeat } = await table(request, ['Ada', 'Ben', 'Cora', 'Dex', 'Eli']);
   const host = await openHost(browser, phone);
   const here = await openSeat(browser, 0);
-  // Ben's phone has no network any more. The others have never been there, and count as well.
+  // The rest of the table is there too, or it would look as if the Wi-Fi was gone.
+  const rest = setInterval(() => {
+    for (const { token } of seats.slice(2)) void request.get(`/api/rooms/${code}/state`, { headers: { 'x-player-token': token } }).catch(() => undefined);
+  }, 3000);
   const ben = await openSeat(browser, 1);
   await expect(ben.getByText("You're in, Ben")).toBeVisible();
   await ben.context().setOffline(true);
@@ -14,6 +17,7 @@ test('everyone sees who lost the connection, and a phone that lost its seat sits
   for (const page of [host, here]) {
     await expect(page.getByRole('region', { name: 'Lost connection' }).getByText(/^Ben\s+0[23]:\d\d$/)).toBeVisible({ timeout: 25_000 });
   }
+  clearInterval(rest);
   await ben.context().setOffline(false);
   await expect(host.getByRole('region', { name: 'Lost connection' }).getByText('Ben')).toHaveCount(0, { timeout: 15_000 });
 

@@ -1,5 +1,5 @@
 import type { Server } from 'socket.io';
-import { awayUntil } from './away.js';
+import { awayUntil, HIDDEN_WAIT_MS } from './away.js';
 import { socketsInRoom, type SocketAuth } from './realtime.js';
 import {
   getPlayerById,
@@ -11,11 +11,14 @@ import {
   touchPlayerPresence,
   touchSpectator,
   type PageState,
+  type PlayerRecord,
   type RoomSnapshot,
 } from './store.js';
 
 const MODERATOR_GRACE_MS = Number(process.env.MODERATOR_GRACE_MS ?? 15 * 1000);
 const PLAYER_STALE_MS = Number(process.env.PLAYER_STALE_MS ?? 15 * 1000);
+/** Phones report in at their own pace, so those that fall silent at once were not last heard at once. */
+const SAME_MOMENT_MS = 30 * 1000;
 /** Often enough that one missed update never makes someone look gone. */
 const PRESENCE_WRITE_MS = Math.min(5000, PLAYER_STALE_MS / 3, MODERATOR_GRACE_MS / 3);
 
@@ -24,6 +27,21 @@ function isNeeded({ state }: RoomSnapshot, playerId: string): boolean {
   if (!state || state.phase === 'LOBBY') return true;
   if (state.phase === 'ENDED' || state.day?.paused) return false;
   return state.pendingHunterShot?.hunterId === playerId || Boolean(state.players.find(({ id }) => id === playerId)?.alive);
+}
+
+/**
+ * Whose phones went quiet together, without a word, and with at least half of the table. That is
+ * the Wi-Fi and not the players, so their time does not run until the others are back.
+ */
+function cutOffTogether(snapshot: RoomSnapshot, away: PlayerRecord[], now: number): Set<PlayerRecord> {
+  const atTable = snapshot.players.filter(({ id }) => isNeeded(snapshot, id)).length;
+  const silent = away.filter(({ page, lastSeenAt }) => page === 'open' && now - lastSeenAt < HIDDEN_WAIT_MS);
+  return new Set(
+    silent.filter(({ lastSeenAt }) => {
+      const together = silent.filter((other) => Math.abs(other.lastSeenAt - lastSeenAt) <= SAME_MOMENT_MS).length;
+      return together >= 2 && together >= atTable / 2;
+    }),
+  );
 }
 
 /** Marks whoever has gone quiet, and empties the seats that have waited long enough. */
@@ -35,7 +53,8 @@ async function watchSeats(snapshot: RoomSnapshot, nobodyWasLooking: boolean): Pr
   for (const player of gone) player.connected = false;
 
   const away = snapshot.players.filter(({ connected }) => !connected);
-  const needed = away.filter(({ id }) => isNeeded(snapshot, id));
+  const cutOff = cutOffTogether(snapshot, away.filter(({ id }) => isNeeded(snapshot, id)), now);
+  const needed = away.filter((player) => isNeeded(snapshot, player.id) && !cutOff.has(player));
   // When the whole table had put its phones away, the first one back must not throw out the rest.
   const starting = needed.filter(({ awaySince }) => nobodyWasLooking || awaySince === 0);
   const stopping = away.filter((player) => player.awaySince !== 0 && !needed.includes(player));
