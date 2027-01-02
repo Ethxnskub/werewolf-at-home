@@ -23,6 +23,7 @@ import {
   listSpectators,
   loadGameForRoom,
   loadSnapshot,
+  loadWolfWaits,
   reopenLobby,
   replaceLoadedGame,
   resetSpectatorAccess,
@@ -99,6 +100,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       })),
       roleCounts,
       settings: { revealOnDeath, amuletOn, timers },
+      wolfWaits: await loadWolfWaits(players),
     });
     await saveNewGame(state);
     await broadcastRoom(io, room.id);
@@ -193,6 +195,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
       players,
       roleCounts,
       settings: { ...state.settings, timers: room.timers },
+      wolfWaits: await loadWolfWaits(players),
     });
     await saveNewGame(next, state, [...seating, resetSpectatorAccess(room.id)]);
     for (const player of replaced) showOut(io, room.id, player);

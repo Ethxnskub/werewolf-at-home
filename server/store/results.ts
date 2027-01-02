@@ -1,6 +1,7 @@
 import { all, run } from '../db.js';
 import type { PastGame, PlayerStats, StatsView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
+import { isWolf } from '../game/helpers.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { GameState } from '../game/types.js';
 import { accountsOn } from '../mail.js';
@@ -11,7 +12,8 @@ const LISTED_GAMES = 50;
 
 /** As it is kept. The account says who it was whatever they were called that night. */
 type StoredGame = Omit<PastGame, 'id' | 'endedAt' | 'players'> & {
-  players: Array<Omit<PastGame['players'][number], 'username'> & { accountId?: string }>;
+  /** `dealt` is the card they were given, kept when they ended the game as something else. */
+  players: Array<Omit<PastGame['players'][number], 'username'> & { accountId?: string; dealt?: string }>;
 };
 type RatedGame = StoredGame & Pick<PastGame, 'id' | 'endedAt'>;
 
@@ -32,6 +34,7 @@ export function resultStatement(state: GameState): Statement {
         name: player.name,
         ...(player.accountId && { accountId: player.accountId }),
         roleKey: player.role,
+        ...(player.originalRole !== player.role && { dealt: player.originalRole }),
         won: winners.has(player.id),
         survived: player.alive,
       })),
@@ -81,20 +84,44 @@ export function buildStats(games: RatedGame[], usernames: ReadonlyMap<string, st
   leaderboard.sort((a, b) => b.wins - a.wins || a.games - b.games || a.name.localeCompare(b.name));
   const shown = newestFirst.slice(0, LISTED_GAMES).map((game) => ({
     ...game,
-    players: game.players.map(({ accountId, ...player }) => ({ ...player, username: (accountId && usernames?.get(accountId)) || null })),
+    players: game.players.map(({ accountId, dealt: _dealt, ...player }) => ({ ...player, username: (accountId && usernames?.get(accountId)) || null })),
   }));
   return { totalGames: newestFirst.length, byAccount: usernames !== null, leaderboard, games: shown };
 }
 
-export async function loadStats(): Promise<StatsView> {
-  const [rows, usernames] = await Promise.all([
-    all<{ id: string; ended_at: number; data_json: string }>("SELECT id, ended_at, data_json FROM game_results WHERE data_json != ''"),
-    accountsOn() ? listUsernames() : null,
-  ]);
-  return buildStats(
-    rows.map((row) => ({ id: row.id, endedAt: Number(row.ended_at), ...(JSON.parse(row.data_json) as StoredGame) })),
-    usernames,
+async function listResults(): Promise<RatedGame[]> {
+  const rows = await all<{ id: string; ended_at: number; data_json: string }>(
+    "SELECT id, ended_at, data_json FROM game_results WHERE data_json != ''",
   );
+  return rows.map((row) => ({ id: row.id, endedAt: Number(row.ended_at), ...(JSON.parse(row.data_json) as StoredGame) }));
+}
+
+export async function loadStats(): Promise<StatsView> {
+  const [games, usernames] = await Promise.all([listResults(), accountsOn() ? listUsernames() : null]);
+  return buildStats(games, usernames);
+}
+
+/** The account if there is one, and otherwise the name they play under. */
+const personKey = ({ name, accountId }: { name: string; accountId?: string | null }) =>
+  accountId ? `account:${accountId}` : `name:${name.trim().toLowerCase()}`;
+
+/** How many finished games each player has gone without a werewolf card, by player id. */
+export function countWolfWaits(
+  games: RatedGame[],
+  players: Array<{ id: string; name: string; accountId?: string | null }>,
+): Map<string, number> {
+  const waits = new Map<string, number>();
+  for (const game of [...games].sort((a, b) => a.endedAt - b.endedAt)) {
+    for (const player of game.players) {
+      const key = personKey(player);
+      waits.set(key, isWolf(player.dealt ?? player.roleKey) ? 0 : (waits.get(key) ?? 0) + 1);
+    }
+  }
+  return new Map(players.map((player) => [player.id, waits.get(personKey(player)) ?? 0]));
+}
+
+export async function loadWolfWaits(players: Parameters<typeof countWolfWaits>[1]): Promise<Map<string, number>> {
+  return countWolfWaits(await listResults(), players);
 }
 
 /** Erases the names and roles. The empty row stops the same game from being recorded again. */

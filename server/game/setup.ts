@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { roleDefinition } from '../../shared/roles.js';
+import { dealRoles } from './deal.js';
 import { addLog } from './helpers.js';
 import type { GamePlayer, GameSettings, GameState } from './types.js';
 
@@ -10,6 +11,8 @@ interface StartGameInput {
   players: Array<Pick<GamePlayer, 'id' | 'name' | 'seatNo' | 'connected' | 'language' | 'tokenHash' | 'accountId' | 'username'>>;
   roleCounts: Record<string, number>;
   settings: GameSettings;
+  /** Games since each player's last werewolf card, by player id. Nobody has waited without it. */
+  wolfWaits?: ReadonlyMap<string, number>;
 }
 
 /** Returns what is wrong with the setup, or null when the game can start. */
@@ -28,23 +31,15 @@ export function validateRoleSetup(playerCount: number, roleCounts: Record<string
   return null;
 }
 
-function shuffle<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i -= 1) {
-    const j = randomInt(0, i + 1);
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 export function createDealtGame(input: StartGameInput): GameState {
   const { players: seats, roleCounts, settings } = input;
   const error = validateRoleSetup(seats.length, roleCounts);
   if (error) throw new Error(error);
-  const deck = shuffle(Object.entries(roleCounts).flatMap(([roleKey, count]) => Array<string>(count).fill(roleKey)));
+  const deck = Object.entries(roleCounts).flatMap(([roleKey, count]) => Array<string>(count).fill(roleKey));
+  const cards = dealRoles(deck, seats.map(({ id }) => input.wolfWaits?.get(id) ?? 0));
   const now = Date.now();
   const players = seats.map((seat, index): GamePlayer => {
-    const role = deck[index] ?? 'villager';
+    const role = cards[index]!;
     return { ...seat, role, originalRole: role, alive: true, ready: false, flags: {} };
   });
   const state: GameState = {
