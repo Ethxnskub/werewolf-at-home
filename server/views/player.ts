@@ -115,7 +115,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       pickCount: step.meta?.pickCount ?? 1,
       identify: Boolean(step.meta?.identify),
       packDouble: Boolean(step.meta?.packDouble),
-      alphaCanConvert: Boolean(step.meta?.alphaCanConvert),
+      alphaCanConvert: Boolean(step.meta?.alphaCanConvert) && self.role === 'alpha_wolf',
       packBlocked: Boolean(step.meta?.packBlocked),
       optional: step.optional,
       submitted: Boolean(action),

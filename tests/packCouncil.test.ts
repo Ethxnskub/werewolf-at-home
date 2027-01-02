@@ -57,6 +57,15 @@ describe('the pack choosing together', () => {
     expect(status()).toBe('waiting');
   });
 
+  it('offers only the Alpha Wolf to turn the victim, as nobody else may', () => {
+    const state = hunt(['werewolf', 'alpha_wolf', V, V, V, V, V]);
+    currentStep(state.night!)!.meta = { alphaCanConvert: true };
+    expect(prompt(state, 'p1')!.alphaCanConvert).toBe(false);
+    expect(pick(state, 'p1', 'p4', 'convert').ok).toBe(false);
+    expect(prompt(state, 'p2')!.alphaCanConvert).toBe(true);
+    expect(pick(state, 'p2', 'p4', 'convert')).toEqual(ok);
+  });
+
   it('can be cut short: most votes count, and in a tie whoever chose first decides', () => {
     const tie = hunt(['werewolf', 'werewolf', V, V, V, V, V]);
     pick(tie, 'p2', 'p5');
