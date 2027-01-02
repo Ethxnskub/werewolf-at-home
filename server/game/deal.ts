@@ -1,8 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { isWolf } from './helpers.js';
 
-/** What every finished game without a werewolf card adds to a player's chance of getting one: 0.25%. */
-export const WOLF_PITY = 0.0025;
+/** What every finished game without a werewolf card adds to a player's chance of getting one: 2.5%. */
+export const WOLF_PITY = 0.025;
 
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -22,9 +22,8 @@ export function wolfChances(wolves: number, waits: number[]): number[] {
   const average = waits.reduce((sum, wait) => sum + wait, 0) / waits.length;
   const shifts = waits.map((wait) => (wait - average) * WOLF_PITY);
   // However long someone waits, nobody becomes a sure wolf or a sure villager.
-  const limit = Math.min(fair, 1 - fair) * 0.9;
-  const widest = Math.max(...shifts.map(Math.abs));
-  const scale = widest > limit ? limit / widest : 1;
+  const room = (shift: number) => (shift < 0 ? fair : 1 - fair) * 0.9;
+  const scale = Math.min(1, ...shifts.filter(Boolean).map((shift) => room(shift) / Math.abs(shift)));
   return shifts.map((shift) => fair + shift * scale);
 }
 

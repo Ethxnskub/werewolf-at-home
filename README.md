@@ -28,7 +28,7 @@ Scan the QR code, pick a nickname, and try to keep a straight face.
 
 | When | What happens |
 | --- | --- |
-| 🃏&nbsp;**The&nbsp;deal** | Every phone shows which roles are in the game, and then one card, face down. Tap it when nobody is looking. Every game without a werewolf card makes your next one 0.25% more likely, until you get it. |
+| 🃏&nbsp;**The&nbsp;deal** | Every phone shows which roles are in the game, and then one card, face down. Tap it when nobody is looking. Every game without a werewolf card makes your next one 2.5% more likely, until you get it. |
 | 🌙&nbsp;**The&nbsp;night** | Real wolves howl. The moderator calls the roles one by one, and each acts on their own phone. The pack sees whom every wolf wants, and has to agree. |
 | 🌅&nbsp;**The&nbsp;dawn** | The moderator checks who died, fixes it if the table made a mistake, and lets the sun rise on every screen at once. |
 | ☀️&nbsp;**The&nbsp;day** | Ten minutes to talk, accuse and lie, unless the moderator is feeling cruel. Nominate someone. If a second player backs it, it goes to a vote. |
