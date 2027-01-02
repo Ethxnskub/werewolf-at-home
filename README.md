@@ -39,6 +39,7 @@ Scan the QR code, pick a nickname, and try to keep a straight face.
 
 - **44 roles** with every rule enforced by the server, from the humble Villager to the Mad Bomber.
 - **A console for the moderator** that runs the clock, the wake order and the votes, warns when a lineup is unfair, and takes a step back when somebody slips.
+- **Or no moderator at all.** Switch on the automatic moderator and the night runs itself, so whoever opened the room gets a card too. The console then keeps every secret, even from them.
 - **Voice chat that knows the rules.** The dead go quiet, the night belongs to the moderator, and a silenced player really is.
 - **One chat, three circles.** The village talks by day, the pack whispers in red, and the dead gossip about all of you.
 - **Something to do when you are dead.** You see every role and watch the rest go wrong. Late friends can watch too, and get a seat in the next game.
@@ -52,7 +53,7 @@ Scan the QR code, pick a nickname, and try to keep a straight face.
 
 ## The cast
 
-A game seats 5 to 20. Start from a ready lineup or build your own, and watch the balance meter panic.
+A game seats 5 to 20. Start from a ready lineup or build your own, save it under a name, and watch the balance meter panic.
 
 <details>
 <summary><b>The village · 33 roles</b></summary>
@@ -131,6 +132,7 @@ A game seats 5 to 20. Start from a ready lineup or build your own, and watch the
 - **Whoever nominates** waits 10 seconds before they can do it again.
 - **More than half** of the living can vote to end the day early.
 - **The Teenage Werewolf** dies if the moderator says they did not say the word.
+- **In an automatic game** a role that has chosen is followed by the next after 3 seconds. Whoever does not choose in time (a minute, unless you change it) is skipped, and so is a Hunter who does not shoot. Dawn lasts 12 seconds, everyone can read the Ghost's letter, and nobody judges the Teenage Werewolf.
 - **Who arrives late** watches. The moderator can add them to the next game, with a role of their own or in the seat of someone who left.
 
 On a laptop, **N** moves the night on and **P** pauses the day.
@@ -197,7 +199,7 @@ Vercel runs several short-lived servers that do not share a disk, so the game ne
 
 If you connect Turso from the project's **Storage** tab, Vercel adds both variables for you. A custom prefix (`STORAGE_TURSO_DATABASE_URL` and `STORAGE_TURSO_AUTH_TOKEN`) also works, as long as only one prefixed database is connected. Without a database URL, calls that need the database return `503 storage_not_configured`.
 
-A room ends when the moderator leaves it with **Leave room**, deletes it, or when it expires. Creating a room clears any that are more than 12 hours old.
+The moderator's start page lists every open room, whoever created it and on whatever device. A room ends when a moderator leaves it with **Leave room**, deletes it, or when it expires. A player who leaves in the lobby gives up the seat; during a game it waits for them. Creating a room clears any that are more than 12 hours old.
 
 </details>
 

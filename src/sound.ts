@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Phase } from '../shared/views';
 import { storage } from './storage';
+import { timerRemaining, type DayClock } from './time';
 
 /**
  * In the order a game needs them. Phones keep them for a day, so a sound that
@@ -102,6 +103,50 @@ async function playSound(name: SoundName, delay = 0): Promise<void> {
   playing.set(source, volume);
   source.onended = () => playing.delete(source);
   source.start(start);
+}
+
+/* ---------- the last seconds of a clock ---------- */
+
+const LAST_SECONDS = 10;
+/** The very last ones are higher, so nobody has to look. */
+const HURRY_SECONDS = 3;
+
+/** A short knock, made here: it has to fall on the second, and a file would only be in the way. */
+function playTick(second: number): void {
+  const ctx = isSoundOn() ? audio() : null;
+  if (ctx?.state !== 'running') return;
+  const start = ctx.currentTime;
+  const tone = ctx.createOscillator();
+  const volume = ctx.createGain();
+  tone.type = 'triangle';
+  tone.frequency.value = second <= HURRY_SECONDS ? 1320 : 880;
+  volume.gain.setValueAtTime(0.0001, start);
+  volume.gain.exponentialRampToValueAtTime(0.22, start + 0.005);
+  volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+  tone.connect(volume).connect(ctx.destination);
+  tone.start(start);
+  tone.stop(start + 0.1);
+}
+
+/** When to tick for a clock that has this long left: which second, and how long until then. */
+export function ticksFor(remaining: number | null): Array<{ second: number; wait: number }> {
+  return Array.from({ length: LAST_SECONDS }, (_, index) => LAST_SECONDS - index).flatMap((second) => {
+    const wait = (remaining ?? 0) - second * 1000;
+    return wait >= 0 ? [{ second, wait }] : [];
+  });
+}
+
+/** Ticks while the last seconds of the day or of a vote run out. A clock that is paused is quiet. */
+export function useLastSeconds(day: DayClock | null | undefined, phase: Phase | undefined): void {
+  const { timerEndsAt, voteDeadline, paused } = day ?? {};
+  useEffect(() => {
+    // A vote has its own clock, which goes on when the day's was stopped before it.
+    if (phase !== 'VOTING' && (phase !== 'DAY' || paused)) return;
+    const timers = ticksFor(timerRemaining({ timerEndsAt, voteDeadline }, phase, Date.now())).map(({ second, wait }) =>
+      window.setTimeout(() => playTick(second), wait)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [timerEndsAt, voteDeadline, paused, phase]);
 }
 
 /* ---------- which sound belongs to which moment ---------- */

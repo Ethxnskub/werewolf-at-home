@@ -9,7 +9,7 @@ import { phaseBannerText, pick } from '../i18n';
 import { ConnectingCard } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
-import { momentOf, useGameSounds } from '../sound';
+import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
 import { BackDialog } from './BackDialog';
 import { ConsolePanel } from './console/ConsolePanel';
@@ -43,6 +43,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   useBackGuard(`/host/${code}`);
   usePlayAlong(view);
   useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
+  useLastSeconds(view?.day, view?.phase);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { late }

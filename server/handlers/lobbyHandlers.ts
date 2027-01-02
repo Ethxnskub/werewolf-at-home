@@ -71,6 +71,13 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     socket.leave(roomChannel(room.id));
   });
 
+  // Only before a game: afterwards their role is still in it, and the seat waits for them.
+  player('player.leave', async ({ room, playerId }) => {
+    if (room.status !== 'LOBBY') reject('Your seat stays in the game.');
+    await removePlayer(playerId, room.id);
+    await broadcastRoom(io, room.id);
+  });
+
   moderator('player.nudge', async ({ room, data }) => {
     const target = await getPlayerById(asString(data.playerId) || reject('A player is required.'));
     if (target?.roomId !== room.id) return reject('Player not found.');

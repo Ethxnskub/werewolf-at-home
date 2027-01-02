@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saveAvatar, type Language, type PlayerView } from '../api';
+import { leaveSeat, saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
@@ -15,7 +15,7 @@ import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, useStoppedGame, whileChanging } from '../room/useRoom';
 import { useSend, type Send } from '../room/useSend';
-import { momentOf, useGameSounds } from '../sound';
+import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
 import { useVoice } from '../voice/useVoice';
 import { VoiceDock } from '../voice/VoiceDock';
@@ -105,6 +105,7 @@ export function PlayerRoom({
     useMemo(() => momentOf(view), [view]),
     { hold: busy, late }
   );
+  useLastSeconds(view?.day, view?.phase);
   useNudge(view, lang);
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
@@ -195,7 +196,17 @@ export function PlayerRoom({
           </button>
         </div>
       </header>
-      <LeaveDialog open={leaving} code={code} lang={lang} onStay={() => setLeaving(false)} onLeave={onLeave} />
+      <LeaveDialog
+        open={leaving}
+        code={code}
+        inLobby={view?.phase === 'LOBBY'}
+        lang={lang}
+        onStay={() => setLeaving(false)}
+        onLeave={() => {
+          onLeave();
+          if (view?.phase === 'LOBBY') leaveSeat(auth);
+        }}
+      />
       {bannerText && (
         <div className="phase-banner" key={banner} role="status" aria-live="polite">
           {bannerText}

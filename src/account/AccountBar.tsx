@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { deleteAccount, fetchAccountRecord, logOut, type AccountView, type Language } from '../api';
-import type { AccountRecord } from '../../shared/accounts';
+import type { AccountProfile, AccountRecord, Side } from '../../shared/accounts';
 import { Avatar } from '../components/Avatar';
 import { Modal } from '../components/Modal';
+import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
-import { pick } from '../i18n';
+import { pick, roleLabel } from '../i18n';
 import { endSession } from './account';
 import { problemOf } from './problems';
 
@@ -129,13 +130,62 @@ function Record({ record, lang }: { record: AccountRecord | null; lang: Language
     [pick(lang, 'Rank', 'อันดับ'), record ? `${record.rank}/${record.people}` : '–']
   ];
   return (
-    <dl className="account-record" aria-busy={!record}>
-      {tiles.map(([label, value]) => (
-        <div key={label}>
-          <dt className="small muted">{label}</dt>
-          <dd className="tabular">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="account-record" aria-busy={!record}>
+        {tiles.map(([label, value]) => (
+          <div key={label}>
+            <dt className="small muted">{label}</dt>
+            <dd className="tabular">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {record?.profile && <Profile profile={record.profile} lang={lang} />}
+    </>
+  );
+}
+
+function sideText(side: Side, lang: Language): string {
+  if (side === 'wolf') return pick(lang, 'With the wolves', 'ฝ่ายหมาป่า');
+  return side === 'village' ? pick(lang, 'With the village', 'ฝ่ายชาวบ้าน') : pick(lang, 'On your own', 'ฝ่ายเดี่ยว');
+}
+
+/** How they play: what they win with, what they are dealt, and whether they are on a roll. */
+function Profile({ profile: { sides, topRole, streak, bestStreak }, lang }: { profile: AccountProfile; lang: Language }) {
+  const played = (['village', 'wolf', 'solo'] as const).filter((side) => sides[side].games > 0);
+  const role = roleLabel(topRole.roleKey, lang);
+  const art = roleArt(topRole.roleKey, 'small');
+  return (
+    <div className="profile">
+      <ul className="profile-sides">
+        {played.map((side) => {
+          const { games, wins } = sides[side];
+          const rate = Math.round((wins / games) * 100);
+          return (
+            <li key={side} data-side={side}>
+              <span>{sideText(side, lang)}</span>
+              <span className="tabular">
+                <strong>{rate}%</strong> <span className="small muted">{pick(lang, `${wins} of ${games}`, `${wins} จาก ${games}`)}</span>
+              </span>
+              <span className="profile-bar" aria-hidden="true">
+                <span style={{ width: `${rate}%` }} />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="profile-row">
+        {art && <img src={art} alt="" width={42} height={57} decoding="async" />}
+        <p>
+          <span className="small muted">{pick(lang, 'Dealt most often', 'ได้รับบ่อยที่สุด')}</span>
+          <strong>{role}</strong>
+          <span className="small muted">{pick(lang, topRole.games === 1 ? 'once' : `${topRole.games} times`, `${topRole.games} ครั้ง`)}</span>
+        </p>
+        <p>
+          <span className="small muted">{pick(lang, 'Wins in a row', 'ชนะติดต่อกัน')}</span>
+          <strong className="tabular">{streak}</strong>
+          <span className="small muted">{pick(lang, `Best: ${bestStreak}`, `สูงสุด ${bestStreak}`)}</span>
+        </p>
+      </div>
+    </div>
   );
 }

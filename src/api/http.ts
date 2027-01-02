@@ -111,6 +111,16 @@ export function keepSeat(auth: SocketAuth): Promise<unknown> {
   return request(roomPath(auth.code, '/state'), { headers: authHeaders(auth) });
 }
 
+/** Gives the seat back. Sent on the way out, so nobody waits for the answer. */
+export function leaveSeat(auth: SocketAuth): void {
+  void request(roomPath(auth.code, '/action'), {
+    method: 'POST',
+    headers: authHeaders(auth),
+    body: JSON.stringify({ event: 'player.leave' }),
+    keepalive: true
+  }).catch(() => undefined);
+}
+
 /* ---------- accounts ---------- */
 
 /** Whether this server has accounts, and who is logged in on this device. */

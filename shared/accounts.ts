@@ -21,4 +21,18 @@ export interface AccountRecord {
   wins: number;
   rank: number;
   people: number;
+  /** Null until they have finished a game. */
+  profile: AccountProfile | null;
+}
+
+export type Side = 'village' | 'wolf' | 'solo';
+
+export interface AccountProfile {
+  /** Everyone who plays for neither of the two big sides counts as on their own. */
+  sides: Record<Side, { games: number; wins: number }>;
+  /** The role they were dealt most often. */
+  topRole: { roleKey: string; games: number };
+  /** Wins in a row, up to the last game, and the longest there ever was. */
+  streak: number;
+  bestStreak: number;
 }

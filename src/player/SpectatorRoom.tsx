@@ -24,7 +24,7 @@ import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useSend } from '../room/useSend';
-import { momentOf, useGameSounds } from '../sound';
+import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
 import { timerRemaining } from '../time';
 import { useVoice } from '../voice/useVoice';
@@ -59,6 +59,7 @@ export function SpectatorRoom({
   const bannerText = banner && phaseBannerText(banner, lang);
   const stopped = useStoppedGame(view?.phase);
   useBackGuard(`/watch/${code}`);
+  useLastSeconds(view?.day, view?.phase);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { hold: Boolean(death.current), late }

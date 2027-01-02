@@ -402,3 +402,19 @@ describe('the moderator’s own tools', () => {
     expect((await see(1)).nudgedAt).toBe(nudgedAt);
   });
 });
+
+describe('leaving on your own', () => {
+  it('gives the seat up in the lobby, and keeps it during a game', async () => {
+    const { code, act, as, players } = await room();
+    await as(1, 'player.leave');
+    const names = async () => (await act('client.sync')).view.players.map(({ name, seatNo }) => `${seatNo} ${name}`);
+    expect(await names()).toEqual(['1 Ada', '2 Cora', '3 Dex', '4 Eli', '5 Fay']);
+    expect((await call('GET', `/api/rooms/${code}/state`, players[1]!.headers)).status).toBe(403);
+    // The name is free again at once.
+    expect((await call('POST', `/api/rooms/${code}/join`, {}, { name: 'Ben' })).status).toBe(201);
+
+    await act('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+    expect((await as(0, 'player.leave')).ack).toMatchObject({ ok: false, error: 'Your seat stays in the game.' });
+    expect(await names()).toHaveLength(6);
+  });
+});

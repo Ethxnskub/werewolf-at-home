@@ -654,6 +654,76 @@
   line-height: 1.2;
 }
 
+.profile {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 4px;
+}
+
+.profile-sides {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-sides li {
+  --tone: var(--ok);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  align-items: baseline;
+}
+
+.profile-sides li[data-side='wolf'] {
+  --tone: var(--danger);
+}
+
+.profile-sides li[data-side='solo'] {
+  --tone: var(--accent);
+}
+
+.profile-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-3);
+}
+
+.profile-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.profile-row img {
+  flex: none;
+  border-radius: 5px;
+}
+
+.profile-row p {
+  display: grid;
+  flex: 1;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.profile-row strong {
+  color: var(--heading);
+}
+
 .account-record-empty {
   padding: 14px;
   border: 1px dashed var(--line-strong);

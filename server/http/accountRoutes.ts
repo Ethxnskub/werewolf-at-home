@@ -1,5 +1,5 @@
 import type { Request, Router } from 'express';
-import { isGmail, isPassword, isUsername, MAX_PASSWORD, type AccountRecord } from '../../shared/accounts.js';
+import { isGmail, isPassword, isUsername, MAX_PASSWORD } from '../../shared/accounts.js';
 import type { AccountView } from '../../shared/views.js';
 import { hashPassword } from '../auth.js';
 import type { Language } from '../game/types.js';
@@ -16,7 +16,7 @@ import {
   getAccountByToken,
   isUsernameTaken,
   isWithinLimit,
-  loadStats,
+  loadAccountRecord,
   logIn,
   mailboxKey,
   normalizeLanguage,
@@ -203,10 +203,7 @@ export function accountRoutes(router: Router): void {
     '/account/record',
     route(async (req, res) => {
       const account = (await requireAccount(req)) ?? fail(404, 'accounts_off');
-      const { leaderboard } = await loadStats();
-      const at = leaderboard.findIndex(({ username }) => username === account.username);
-      const own = leaderboard[at];
-      const record: AccountRecord = { games: own?.games ?? 0, wins: own?.wins ?? 0, rank: at + 1, people: leaderboard.length };
+      const record = await loadAccountRecord(account);
       res.setHeader('Cache-Control', 'no-store');
       res.json(record);
     }),
