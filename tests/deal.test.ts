@@ -22,16 +22,16 @@ describe('the chance of a werewolf card', () => {
     expect(wolfChances(1, [7, 7, 7, 7, 7])).toEqual(Array(5).fill(0.2));
   });
 
-  it('grows by 2.5% for every game waited, and the chances still add up', () => {
-    expect(WOLF_PITY).toBe(0.025);
+  it('grows by 1% for every game waited, and the chances still add up', () => {
+    expect(WOLF_PITY).toBe(0.01);
     const chances = wolfChances(1, [0, 4, 0, 0, 0, 0]);
-    expect(chances[1]! - chances[0]!).toBeCloseTo(4 * 0.025, 10);
+    expect(chances[1]! - chances[0]!).toBeCloseTo(4 * 0.01, 10);
     expect(chances.reduce((sum, chance) => sum + chance, 0)).toBeCloseTo(1, 10);
   });
 
   it('keeps growing for a long wait', () => {
     const chances = wolfChances(1, [0, 20, 0, 0, 0, 0]);
-    expect(chances[1]! - chances[0]!).toBeCloseTo(20 * 0.025, 10);
+    expect(chances[1]! - chances[0]!).toBeCloseTo(20 * 0.01, 10);
   });
 
   it('never makes anyone certain, however long they wait', () => {

@@ -1,8 +1,8 @@
 import { randomInt } from 'node:crypto';
 import { isWolf } from './helpers.js';
 
-/** What every finished game without a werewolf card adds to a player's chance of getting one: 2.5%. */
-export const WOLF_PITY = 0.025;
+/** What every finished game without a werewolf card adds to a player's chance of getting one: 1%. */
+export const WOLF_PITY = 0.01;
 
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
