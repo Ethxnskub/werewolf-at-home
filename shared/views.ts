@@ -36,6 +36,16 @@ export interface AccountView {
   username: string;
 }
 
+/** One line of the moderator's list of rooms. */
+export interface RoomSummaryView {
+  code: string;
+  phase: Phase;
+  round: number;
+  playerCount: number;
+  auto: boolean;
+  createdAt: number;
+}
+
 export interface PastGame {
   id: string;
   endedAt: number;
@@ -545,6 +555,8 @@ export interface PlayerView {
   voteOut: VoteOutView | null;
   dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;
+  /** When the moderator last reminded this player. Zero if never. */
+  nudgedAt?: number;
   message: string | null;
 }
 

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_TIMERS, type GameTimers } from '../../shared/timers.js';
-import { all, batch, get, run } from '../db.js';
+import type { RoomSummaryView } from '../../shared/views.js';
+import { all, batch, get, ROOM_IDLE_TTL_MS, run } from '../db.js';
 import { generateRoomCode, generateSecret, hashSecret, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
 import { clearAvatars } from './avatars.js';
@@ -417,4 +418,26 @@ export async function markStalePlayersOffline(roomId: string, cutoff: number): P
     roomId,
     cutoff,
   );
+}
+
+export async function nudgePlayer(playerId: string): Promise<void> {
+  await run('UPDATE players SET nudged_at = ? WHERE id = ?', Date.now(), playerId);
+}
+
+/** Every room that is still there, the newest first. */
+export async function listRooms(): Promise<RoomSummaryView[]> {
+  const rows = await all<{ code: string; status: string; created_at: number; auto_on: number; players: number; phase: string | null; round: number | null }>(
+    `SELECT code, status, created_at, auto_on,
+       (SELECT COUNT(*) FROM players WHERE room_id = rooms.id) AS players,
+       (SELECT phase FROM games WHERE room_id = rooms.id ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1) AS phase,
+       (SELECT round FROM games WHERE room_id = rooms.id ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT 1) AS round
+     FROM rooms WHERE expires_at > ? AND created_at >= ? ORDER BY created_at DESC, rowid DESC`,
+    Date.now(),
+    Date.now() - ROOM_IDLE_TTL_MS,
+  );
+  return rows.map((row) => {
+    // A room in the lobby has no game, whatever was played before.
+    const phase = row.status === 'LOBBY' ? 'LOBBY' : ((row.phase ?? 'LOBBY') as RoomSummaryView['phase']);
+    return { code: row.code, phase, round: phase === 'LOBBY' ? 0 : Number(row.round ?? 0), playerCount: Number(row.players), auto: Boolean(row.auto_on), createdAt: Number(row.created_at) };
+  });
 }

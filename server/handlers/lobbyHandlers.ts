@@ -11,6 +11,7 @@ import {
   listSpectators,
   loadGameForRoom,
   NoSeatError,
+  nudgePlayer,
   removePlayer,
   renamePlayer,
   renameSender,
@@ -21,6 +22,8 @@ import {
   type RoomSettingsPatch,
 } from '../store.js';
 import { asString, asStringArray, commitState, reject, type HandlerContext } from './context.js';
+
+const NUDGE_PAUSE_MS = 5000;
 
 export function registerLobbyHandlers({ io, socket, moderator, player }: HandlerContext): void {
   player('player.rename', async ({ room, playerId, data }) => {
@@ -66,6 +69,16 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
   moderator('room.leave', async ({ room }) => {
     await closeRoom(io, room);
     socket.leave(roomChannel(room.id));
+  });
+
+  moderator('player.nudge', async ({ room, data }) => {
+    const target = await getPlayerById(asString(data.playerId) || reject('A player is required.'));
+    if (target?.roomId !== room.id) return reject('Player not found.');
+    // Tapping again and again does not make them any faster.
+    if (Date.now() - target.nudgedAt < NUDGE_PAUSE_MS) return { ok: true };
+    await nudgePlayer(target.id);
+    await broadcastRoom(io, room.id);
+    return { ok: true };
   });
 
   moderator('player.kick', async ({ room, data }) => {

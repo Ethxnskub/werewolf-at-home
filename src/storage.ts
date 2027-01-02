@@ -7,7 +7,6 @@ const PICTURE_KEY = 'moonlit.picture';
 const NAMES_KEY = 'moonlit.names';
 const KEPT_NAMES = 4;
 const INSTALL_KEY = 'moonlit.install';
-const HOST_PREFIX = 'moonlit.host.';
 const PLAYER_PREFIX = 'moonlit.player.';
 const SPECTATOR_PREFIX = 'moonlit.spectator.';
 const MODERATOR_ACCESS_KEY = 'moonlit.moderator.access';
@@ -159,27 +158,12 @@ export const storage = {
   lockModerator(): void {
     safeRemove(MODERATOR_ACCESS_KEY);
   },
-  saveHostRoom(code: string): void {
-    safeSet(`${HOST_PREFIX}${code}`, '1');
-  },
-  markHostRoomEnded(code: string): void {
-    safeSet(`${HOST_PREFIX}${code}`, 'ended');
-  },
-  isHostRoomEnded(code: string): boolean {
-    return safeGet(`${HOST_PREFIX}${code}`) === 'ended';
-  },
-  clearHostRoom(code: string): void {
-    safeRemove(`${HOST_PREFIX}${code}`);
-  },
   getPlayerSession: (code: string) => readSession(PLAYER_PREFIX + code),
   savePlayerSession: (code: string, session: StoredSession) => safeSet(PLAYER_PREFIX + code, JSON.stringify(session)),
   clearPlayerSession: (code: string) => safeRemove(PLAYER_PREFIX + code),
   getSpectatorSession: (code: string) => readSession(SPECTATOR_PREFIX + code),
   saveSpectatorSession: (code: string, session: StoredSession) => safeSet(SPECTATOR_PREFIX + code, JSON.stringify(session)),
   clearSpectatorSession: (code: string) => safeRemove(SPECTATOR_PREFIX + code),
-  listHostCodes(): string[] {
-    return listCodes(HOST_PREFIX).filter((code) => Boolean(safeGet(`${HOST_PREFIX}${code}`)));
-  },
   listPlayerCodes(): string[] {
     return listCodes(PLAYER_PREFIX).filter((code) => Boolean(storage.getPlayerSession(code)));
   }

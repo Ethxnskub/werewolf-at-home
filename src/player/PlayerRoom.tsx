@@ -26,6 +26,7 @@ import { HunterPanel } from './HunterPanel';
 import { LeaveDialog } from './LeaveDialog';
 import { Lobby } from './Lobby';
 import { NightPanel } from './night/NightPanel';
+import { useNudge } from './nudge';
 import { OutPanel } from './OutPanel';
 import { Results } from './Results';
 import { RoleSheet, type RoleSheetTab } from './RoleSheet';
@@ -104,6 +105,7 @@ export function PlayerRoom({
     useMemo(() => momentOf(view), [view]),
     { hold: busy, late }
   );
+  useNudge(view, lang);
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
   useEffect(() => {

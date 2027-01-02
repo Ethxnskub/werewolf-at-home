@@ -30,6 +30,8 @@ export interface PlayerRecord {
   tokenHash: string;
   connected: boolean;
   voiceMuted: boolean;
+  /** When the moderator last reminded them that everyone is waiting. */
+  nudgedAt: number;
   avatar: string | null;
   language: Language;
   createdAt: number;
@@ -99,6 +101,7 @@ export interface PlayerRow {
   token_hash: string;
   connected: number;
   voice_muted: number;
+  nudged_at: number;
   avatar_id: string | null;
   language: string;
   created_at: number;
@@ -179,6 +182,7 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     tokenHash: row.token_hash,
     connected: Boolean(row.connected),
     voiceMuted: Boolean(row.voice_muted),
+    nudgedAt: Number(row.nudged_at ?? 0),
     avatar: row.avatar_id ?? null,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,

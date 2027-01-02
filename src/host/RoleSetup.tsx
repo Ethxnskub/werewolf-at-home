@@ -9,6 +9,7 @@ import { Icon } from '../components/ui';
 import { BalanceMeter, signed } from './BalanceMeter';
 import { lineupWarnings, lineupsForCount, loadLineup, saveLineup, summarizeLineup, type RoleCounts } from './lineups';
 import type { Send } from '../room/useSend';
+import { SavedLineups } from './SavedLineups';
 
 type RoleFilter = 'all' | 'play' | 'village' | 'wolf' | 'vampire' | 'solo';
 
@@ -145,6 +146,7 @@ export function RoleSetup({
           </div>
         )}
       </div>
+      <SavedLineups counts={counts} seats={playerCount} lang={lang} onLoad={applyPreset} />
 
       <div
         className="role-setup-status"

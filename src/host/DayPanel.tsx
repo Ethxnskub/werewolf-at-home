@@ -8,6 +8,7 @@ import { DayFlip } from '../components/clock';
 import { Kbd, useShortcut } from '../components/Kbd';
 import { PlayerName } from '../components/PlayerName';
 import { VoteBars } from '../components/VoteBars';
+import { NudgeButton } from './NudgeButton';
 
 export function DayPanel({
   view,
@@ -121,6 +122,7 @@ export function DayPanel({
                   <span className="sr-only">
                     {v.hasVoted ? pick(lang, 'Voted', 'โหวตแล้ว') : pick(lang, 'Waiting', 'รอ')}
                   </span>
+                  {!v.hasVoted && <NudgeButton player={v} lang={lang} send={send} />}
                 </li>
               ))}
             </ul>

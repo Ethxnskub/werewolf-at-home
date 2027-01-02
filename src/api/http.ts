@@ -1,5 +1,7 @@
 import type { AccountRecord } from '../../shared/accounts';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
+import type { SavedLineup } from '../../shared/lineups';
+import type { RoomSummaryView } from '../../shared/views';
 import { storage } from '../storage';
 import type {
   AccountSession,
@@ -85,6 +87,20 @@ export function verifyModeratorPassword(password: string): Promise<ModeratorSess
 export function fetchModeratorSession(token: string): Promise<{ ok: boolean }> {
   return request('/api/moderator/session', { headers: { 'x-moderator-session': token } });
 }
+
+export async function fetchRooms(): Promise<RoomSummaryView[]> {
+  return (await request<{ rooms: RoomSummaryView[] }>('/api/moderator/rooms', { headers: moderatorHeaders() })).rooms;
+}
+
+const lineupsOf = async (answer: Promise<{ lineups: SavedLineup[] }>) => (await answer).lineups;
+
+export const fetchLineups = () => lineupsOf(request('/api/moderator/lineups', { headers: moderatorHeaders() }));
+
+export const storeLineup = (lineup: SavedLineup) =>
+  lineupsOf(request('/api/moderator/lineups', { method: 'PUT', headers: moderatorHeaders(), body: JSON.stringify(lineup) }));
+
+export const removeLineup = (name: string) =>
+  lineupsOf(request(`/api/moderator/lineups/${encodeURIComponent(name)}`, { method: 'DELETE', headers: moderatorHeaders() }));
 
 export function createRoom(settings: GameSettings): Promise<CreateRoomResponse> {
   return post('/api/rooms', settings, moderatorHeaders());

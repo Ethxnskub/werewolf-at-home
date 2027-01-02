@@ -70,8 +70,8 @@ export function BackDialog({
             <strong>{pick(lang, 'The dashboard', 'แดชบอร์ด')}</strong>
             <span className="small muted">
               {running
-                ? pick(lang, 'Your rooms. The game goes on.', 'ห้องทั้งหมดของคุณ เกมยังเล่นต่อ')
-                : pick(lang, 'Your rooms. This one stays open.', 'ห้องทั้งหมดของคุณ ห้องนี้ยังเปิดอยู่')}
+                ? pick(lang, 'All rooms. The game goes on.', 'ห้องทั้งหมด เกมยังเล่นต่อ')
+                : pick(lang, 'All rooms. This one stays open.', 'ห้องทั้งหมด ห้องนี้ยังเปิดอยู่')}
             </span>
           </span>
         </button>

@@ -307,6 +307,7 @@ export function buildPlayerView(
     voteOut: buildVoteOut(state, seesAllRoles),
     dayDeaths: buildDayDeaths(state, seesAllRoles),
     game: buildGameOver(state),
+    nudgedAt: records.find((record) => record.id === playerId)?.nudgedAt ?? 0,
     message: null,
   };
 }

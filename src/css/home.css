@@ -371,11 +371,6 @@
   color: var(--ok);
 }
 
-.nw-rooms .room-status-ended,
-.nw-rooms .room-status-error {
-  color: var(--faint);
-}
-
 .join-hint {
   display: flex;
   align-items: center;

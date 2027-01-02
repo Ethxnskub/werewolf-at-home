@@ -52,7 +52,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           {/* Everything else waits for this. */}
           {pendingHunterShot && !auto && <HunterShot shot={pendingHunterShot} players={players} lang={lang} send={send} />}
           {phase === 'DEALING' && (
-            <RoleSeenPanel players={players} lang={lang}>
+            <RoleSeenPanel players={players} lang={lang} send={send}>
               <div className="role-seen-actions">
                 <p className="small muted">
                   {pick(
@@ -86,7 +86,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           {askSpectators && spectators}
           {/* Once everyone has seen their card there is nothing left to watch. */}
           {phase !== 'DEALING' && showsRoleSeen(view) && players.some((player) => !player.ready) && (
-            <RoleSeenPanel players={players} lang={lang} />
+            <RoleSeenPanel players={players} lang={lang} send={send} />
           )}
           <PlayersPanel auto={auto} players={players} lang={lang} send={send} />
           <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'chat'} className="panel" />

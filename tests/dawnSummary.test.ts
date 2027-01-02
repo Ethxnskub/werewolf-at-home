@@ -13,7 +13,7 @@ function recordsFor(state: GameState): PlayerRecord[] {
     seatNo: player.seatNo,
     tokenHash: 'hash',
     connected: true,
-    voiceMuted: false,
+    voiceMuted: false, nudgedAt: 0,
     avatar: null,
     language: 'en',
     createdAt: 0,

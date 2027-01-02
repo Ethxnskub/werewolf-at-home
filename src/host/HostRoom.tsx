@@ -62,7 +62,6 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
     if (!leaving.press(true)) return;
     // The room may already be gone.
     await act('room.leave').catch(() => undefined);
-    storage.markHostRoomEnded(code);
     navigate('/host');
   };
 

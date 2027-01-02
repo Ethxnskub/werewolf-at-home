@@ -1,6 +1,7 @@
 import type { Response, Router } from 'express';
 import { createModeratorSession, hasModeratorPassword, revokeModeratorSession, verifyModeratorPassword } from '../auth.js';
-import { loadStats, removeResult } from '../store.js';
+import { parseLineup } from '../../shared/lineups.js';
+import { deleteLineup, listLineups, listRooms, loadStats, removeResult, saveNamedLineup } from '../store.js';
 import { moderatorToken, readBody, requireModerator, requireRoomAccess } from './access.js';
 import { fail, route } from './errors.js';
 
@@ -27,6 +28,44 @@ export function moderatorRoutes(router: Router): void {
     route(async (req, res) => {
       await revokeModeratorSession(moderatorToken(req));
       res.json({ ok: true });
+    }),
+  );
+
+  // Whoever has the password looks after every room, and not only those made on their device.
+  router.get(
+    '/moderator/rooms',
+    requireModerator,
+    route(async (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ rooms: await listRooms() });
+    }),
+  );
+
+  router.get(
+    '/moderator/lineups',
+    requireModerator,
+    route(async (_req, res) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ lineups: await listLineups() });
+    }),
+  );
+
+  router.put(
+    '/moderator/lineups',
+    requireModerator,
+    route(async (req, res) => {
+      const lineup = parseLineup(readBody(req)) ?? fail(400, 'invalid_lineup');
+      if (!(await saveNamedLineup(lineup))) fail(409, 'too_many_lineups');
+      res.json({ lineups: await listLineups() });
+    }),
+  );
+
+  router.delete(
+    '/moderator/lineups/:name',
+    requireModerator,
+    route(async (req, res) => {
+      if (!(await deleteLineup(req.params.name!))) fail(404, 'not_found');
+      res.json({ lineups: await listLineups() });
     }),
   );
 

@@ -346,3 +346,59 @@ describe('leaderboard and past games', () => {
     ]);
   });
 });
+
+describe('the moderator’s own tools', () => {
+  it('lists every room that is still there, for anyone with the password', async () => {
+    type Rooms = { rooms: Array<{ code: string; phase: string; round: number; playerCount: number; auto: boolean }> };
+    const listed = async (headers = host) => (await call<Rooms>('GET', '/api/moderator/rooms', headers)).body.rooms;
+    const first = await room();
+    const second = await room(['Ann']);
+    await second.act('settings.update', { auto: true });
+    await first.start();
+    const other = await call<{ token: string }>('POST', '/api/moderator/auth', {}, { password: MODERATOR_PASSWORD });
+    const rooms = await listed({ 'x-moderator-session': other.body.token });
+    expect(rooms[0]).toMatchObject({ code: second.code, phase: 'LOBBY', round: 0, playerCount: 1, auto: true });
+    expect(rooms.find(({ code }) => code === first.code)).toMatchObject({ phase: 'DEALING', playerCount: 6, auto: false });
+
+    await first.act('game.toLobby');
+    expect((await listed()).find(({ code }) => code === first.code)).toMatchObject({ phase: 'LOBBY', round: 0 });
+    await first.act('room.leave');
+    expect((await listed()).some(({ code }) => code === first.code)).toBe(false);
+    expect((await call('GET', '/api/moderator/rooms')).status).toBe(403);
+  });
+
+  it('keeps role setups under a name, replaces them, and takes nothing that is not one', async () => {
+    type Lineups = { lineups: Array<{ name: string; counts: Record<string, number> }> };
+    const put = (body: unknown, headers = host) => call<Lineups & { error?: string }>('PUT', '/api/moderator/lineups', headers, body);
+    const six = { werewolf: 2, seer: 1, villager: 3 };
+    expect((await put({ name: ' Friday ', counts: { ...six, hunter: 0 } })).body.lineups).toEqual([{ name: 'Friday', counts: six }]);
+    await put({ name: 'คืนวันเสาร์', counts: { ...six, villager: 4 } });
+    const again = await put({ name: 'FRIDAY', counts: { ...six, villager: 5 } });
+    expect(again.body.lineups).toHaveLength(2);
+    expect(again.body.lineups.find(({ name }) => name === 'FRIDAY')!.counts.villager).toBe(5);
+    for (const wrong of [{ name: '', counts: six }, { name: 'x'.repeat(25), counts: six }, { name: 'A', counts: { dragon: 5 } }, { name: 'A', counts: { seer: 2, villager: 4 } }, { name: 'A', counts: { villager: 4 } }, { name: 'A', counts: { villager: 21 } }, { name: 'A', counts: [] }, {}]) {
+      expect((await put(wrong)).status).toBe(400);
+    }
+    expect((await put({ name: 'A', counts: six }, {})).status).toBe(403);
+    for (let index = 0; index < 38; index += 1) await put({ name: `Lineup ${index}`, counts: six });
+    expect((await put({ name: 'One too many', counts: six })).body.error).toBe('too_many_lineups');
+    expect((await put({ name: 'Friday', counts: six })).status).toBe(200);
+    const left = await call<Lineups>('DELETE', `/api/moderator/lineups/${encodeURIComponent('คืนวันเสาร์')}`, host);
+    expect(left.body.lineups.some(({ name }) => name === 'คืนวันเสาร์')).toBe(false);
+    expect((await call('DELETE', '/api/moderator/lineups/nothing', host)).status).toBe(404);
+  });
+
+  it('reminds a player, and not again and again', async () => {
+    const { act, as, see, players } = await room();
+    expect((await as(0, 'player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(false);
+    expect((await act('player.nudge', { playerId: 'nobody' })).ack.ok).toBe(false);
+    await act('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+    expect((await see(1)).nudgedAt).toBe(0);
+    expect((await act('player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(true);
+    const { nudgedAt } = await see(1);
+    expect(nudgedAt).toBeGreaterThan(Date.now() - 5000);
+    expect((await see(2)).nudgedAt).toBe(0);
+    expect((await act('player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(true);
+    expect((await see(1)).nudgedAt).toBe(nudgedAt);
+  });
+});
