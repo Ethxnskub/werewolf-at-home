@@ -27,8 +27,10 @@ export function hunterShoot(state: GameState, hunterId: string, targetId: string
   }
   // The shot can hit someone who took over as Hunter, who then fires in turn.
   const next = state.pendingHunterShot as typeof pending | null;
-  if (next) Object.assign(next, { at: pending.at, endsDay: pending.endsDay });
-  else goOnAfterShot(state, pending);
+  if (next) {
+    Object.assign(next, { at: pending.at, endsDay: pending.endsDay });
+    settle(state);
+  } else goOnAfterShot(state, pending);
   return DONE;
 }
 

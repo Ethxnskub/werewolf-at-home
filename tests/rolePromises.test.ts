@@ -316,6 +316,45 @@ describe('a Hunter who dies', () => {
       expect(state).toMatchObject({ phase: 'DAY', round: 2, pendingHunterShot: null });
     });
   }
+
+  it('leaves no nomination of someone who is out behind, not even before the shot', () => {
+    const nominated = day(ROLES);
+    const hunter = rolePlayer(nominated, 'hunter');
+    nominate(nominated, rolePlayer(nominated, V).id, hunter.id);
+    overrideKill(nominated, hunter.id);
+    expect(nominated).toMatchObject({ phase: 'DAY', pendingHunterShot: { hunterId: hunter.id }, day: { nomination: null, nominationDeadline: null } });
+
+    // The one who is shot takes over as Hunter, so another shot is open when they are out.
+    const state = day(['hunter', 'doppelganger', 'vampire', V, V, V, V, V]);
+    const [first, heir] = [rolePlayer(state, 'hunter'), rolePlayer(state, 'doppelganger')];
+    heir.flags.doppelTarget = first.id;
+    nominate(state, rolePlayer(state, V).id, heir.id);
+    overrideKill(state, first.id);
+    expect(state.day!.nomination).not.toBeNull();
+    hunterShoot(state, first.id, heir.id);
+    expect(state).toMatchObject({ pendingHunterShot: { hunterId: heir.id }, day: { nomination: null } });
+  });
+
+  it('does not make the night wait for someone who left before the shot', () => {
+    const state = customGame(['hunter', 'werewolf', 'werewolf', 'seer', V, V, V, V], { start: 'night2' });
+    const [wolf, other] = [rolePlayer(state, 'werewolf', 0), rolePlayer(state, 'werewolf', 1)];
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    overrideKill(state, rolePlayer(state, 'hunter').id);
+    expect(state.pendingHunterShot).not.toBeNull();
+    overrideKickPlayer(state, other.id);
+    expect(state.night!.steps.find(({ kind }) => kind === 'pack')!.status).toBe('done');
+    expect(buildPlayerView(room, state, wolf.id, [])!.nightPrompt!.packAgreed).toBe(true);
+  });
+
+  it('ends the game once when leaving it decides who wins', () => {
+    const state = day(['hunter', 'vampire', 'vampire', V, V]);
+    const hunter = rolePlayer(state, 'hunter');
+    overrideKill(state, hunter.id);
+    expect(state.phase).toBe('DAY');
+    overrideKickPlayer(state, hunter.id);
+    expect(state).toMatchObject({ phase: 'ENDED', winner: 'vampire' });
+    expect(state.log.filter(({ type }) => type === 'game.ended')).toHaveLength(1);
+  });
 });
 
 describe('a role that changes during its own turn', () => {

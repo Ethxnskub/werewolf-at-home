@@ -66,8 +66,9 @@ export function endGame(state: GameState, { winner, winners, reasonEn, reasonTh 
   addLog(state, 'game.ended', { winner, winners, reason: reasonEn });
 }
 
-/** Ends the game if someone has won. */
+/** Ends the game if someone has won. Whether it is over now, also when it already was. */
 export function checkWinAndEnd(state: GameState): boolean {
+  if (state.phase === 'ENDED') return true;
   const win = evaluateWin(state);
   if (win) endGame(state, win);
   return Boolean(win);

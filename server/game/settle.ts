@@ -6,17 +6,17 @@ import type { GameState } from './types.js';
 /**
  * Puts right what no longer fits after someone died, left or came back in the
  * middle of a phase. Without this a vote could wait for a nominee who is gone.
+ * Only a vote that is open waits for a Hunter's shot before it is put right.
  */
 export function settle(state: GameState): void {
-  if (state.pendingHunterShot) return;
   const step = state.phase === 'NIGHT' ? currentStep(state.night) : null;
   if (step?.status === 'waiting' && !step.noteOnly && isTurnOver(state, step)) step.status = 'done';
-  settleVote(state);
+  if (!state.pendingHunterShot || state.phase !== 'VOTING') settleVote(state);
 }
 
-/** Ends the game if that decided it, and otherwise goes on with the phase it happened in. */
+/** Ends the game if that decided it, but not before a Hunter's shot, and otherwise goes on with the phase it happened in. */
 export function checkWinOrSettle(state: GameState): void {
-  if (!state.pendingHunterShot && !checkWinAndEnd(state)) settle(state);
+  if (state.pendingHunterShot || !checkWinAndEnd(state)) settle(state);
 }
 
 /** Everything waits for a Hunter's shot. This picks the game up where it stopped. */
