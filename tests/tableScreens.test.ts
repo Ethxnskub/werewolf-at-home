@@ -183,8 +183,9 @@ describe('status pages', () => {
       expect(html.indexOf('aria-label="Language"')).toBeLessThan(html.indexOf('<h1>'));
       expect(html).toMatch(/Room 245381</);
     }
-    expect(pages.map((html) => html.match(/>(40[34])/)?.[1])).toEqual([undefined, '404', '403', undefined]);
-    expect(shown(NotFoundPage, { lang: 'th', code: '245381' })).toContain('404 · ห้อง 245381');
+    // Numbers such as 404 say nothing to a player.
+    for (const html of pages) expect(html).not.toMatch(/40[34]/);
+    expect(shown(NotFoundPage, { lang: 'th', code: '245381' })).toContain('>ห้อง 245381<');
   });
 });
 

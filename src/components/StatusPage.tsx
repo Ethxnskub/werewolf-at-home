@@ -20,7 +20,6 @@ export function NotFoundPage({
       lang={lang}
       setLang={setLang}
       icon="moon"
-      error={404}
       room={shownCode}
       title={
         shownCode
@@ -89,7 +88,6 @@ export function ForbiddenPage({
       lang={lang}
       setLang={setLang}
       icon="shield"
-      error={403}
       room={room}
       title={title}
       actions={

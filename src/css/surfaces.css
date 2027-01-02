@@ -973,7 +973,7 @@ body.in-room .empty .moon-mark {
   --tone: var(--accent);
   --tone-soft: var(--accent-soft);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   margin: 0;
   color: var(--tone);

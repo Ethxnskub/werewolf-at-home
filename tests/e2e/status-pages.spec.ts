@@ -14,7 +14,11 @@ test('a page that is missing keeps the language, and the way on works', async ({
 test('a watch link of someone else leads straight into its room', async ({ page, request }) => {
   const { code } = await table(request, ['Ada']);
   await page.goto(`/watch/${code}`);
-  await expect(page.getByText(`403 · Room ${code}`)).toBeVisible();
+  const label = page.getByText(`Room ${code}`, { exact: true });
+  await expect(label).toBeVisible();
+  // It stands at the middle of the sign next to it.
+  const [text, sign] = await Promise.all([label.boundingBox(), page.locator('.status-icon').boundingBox()]);
+  expect(Math.abs(text!.y + text!.height / 2 - sign!.y - sign!.height / 2)).toBeLessThan(1.5);
   await page.getByRole('button', { name: `Join room ${code}` }).click();
   await expect(page.getByLabel('Room code')).toHaveValue(code);
 });

@@ -13,7 +13,6 @@ export function StatusPanel({
   icon,
   isBad = false,
   isBusy = false,
-  error,
   room,
   title,
   children,
@@ -27,15 +26,12 @@ export function StatusPanel({
   isBad?: boolean;
   /** The answer is on its way. */
   isBusy?: boolean;
-  /** The number people know such a page by. */
-  error?: 403 | 404;
   room?: string;
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
 }) {
   const [artLoaded, setArtLoaded] = useState(false);
-  const label = [error, room && `${pick(lang, 'Room', 'ห้อง')} ${room}`].filter(Boolean).join(' · ');
   return (
     <main className="status-screen">
       <section className="status-panel" role={isBusy ? 'status' : 'alert'}>
@@ -59,7 +55,7 @@ export function StatusPanel({
             <span className="status-icon" aria-hidden="true">
               <Icon name={icon} size={22} />
             </span>
-            {label && <span className="tabular">{label}</span>}
+            {room && <span className="tabular">{`${pick(lang, 'Room', 'ห้อง')} ${room}`}</span>}
           </p>
           <h1>{title}</h1>
           {children && <p className="muted">{children}</p>}
