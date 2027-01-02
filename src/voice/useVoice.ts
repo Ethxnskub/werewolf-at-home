@@ -3,6 +3,7 @@ import type { LocalAudioTrack, Room } from 'livekit-client';
 import { micProblemOf, openMicrophone, voiceTrack, type MicProblem } from './microphone';
 import { clearSpeakers, reportSpeakers } from './speaking';
 import { openVoice, requestVoiceTicket, type SocketAuth, type VoiceView } from '../api';
+import { useScreenAwake } from '../room/useScreenAwake';
 
 type VoiceStatus = 'idle' | 'connecting' | 'connected' | 'failed';
 
@@ -278,29 +279,7 @@ export function useVoice(auth: SocketAuth, voice: VoiceView | null | undefined):
   }, [on, leave]);
   useEffect(() => leave, [leave]);
 
-  // A phone that falls asleep drops the microphone.
-  useEffect(() => {
-    if (status !== 'connected' || !('wakeLock' in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    let over = false;
-    const hold = () => {
-      if (document.visibilityState !== 'visible') return;
-      navigator.wakeLock.request('screen').then(
-        (next) => {
-          if (over) void next.release();
-          else lock = next;
-        },
-        () => undefined
-      );
-    };
-    hold();
-    document.addEventListener('visibilitychange', hold);
-    return () => {
-      over = true;
-      document.removeEventListener('visibilitychange', hold);
-      void lock?.release();
-    };
-  }, [status]);
+  useScreenAwake(status === 'connected');
 
   return {
     status,

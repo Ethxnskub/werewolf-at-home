@@ -22,6 +22,9 @@ export interface RoomRecord {
   expiresAt: number;
 }
 
+/** What a phone last said about the page: in view, behind a locked screen or another app, or closed. */
+export type PageState = 'open' | 'hidden' | 'closed';
+
 export interface PlayerRecord {
   id: string;
   roomId: string;
@@ -32,6 +35,9 @@ export interface PlayerRecord {
   voiceMuted: boolean;
   /** When the moderator last reminded them that everyone is waiting. */
   nudgedAt: number;
+  /** Since when their seat waits for them. Zero while they are here, or while nobody needs them. */
+  awaySince: number;
+  page: PageState;
   avatar: string | null;
   language: Language;
   createdAt: number;
@@ -86,6 +92,7 @@ export interface RoomRow {
   nomination_seconds: number;
   vote_seconds: number;
   turn_seconds: number;
+  away_seconds: number;
   auto_on: number;
   voice_on: number;
   voice_applied: string;
@@ -102,6 +109,8 @@ export interface PlayerRow {
   connected: number;
   voice_muted: number;
   nudged_at: number;
+  away_since: number;
+  page: string;
   avatar_id: string | null;
   language: string;
   created_at: number;
@@ -165,6 +174,7 @@ export function mapRoom(row: RoomRow): RoomRecord {
       nomination: Number(row.nomination_seconds),
       vote: Number(row.vote_seconds),
       turn: Number(row.turn_seconds),
+      away: Number(row.away_seconds),
     },
     voiceOn: Boolean(row.voice_on),
     voiceApplied: row.voice_applied,
@@ -183,6 +193,8 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     connected: Boolean(row.connected),
     voiceMuted: Boolean(row.voice_muted),
     nudgedAt: Number(row.nudged_at ?? 0),
+    awaySince: Number(row.away_since ?? 0),
+    page: row.page === 'hidden' || row.page === 'closed' ? row.page : 'open',
     avatar: row.avatar_id ?? null,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,

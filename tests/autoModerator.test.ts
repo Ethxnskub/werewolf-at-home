@@ -84,7 +84,7 @@ describe('a game that runs itself', () => {
 
   it('uses the time the room has chosen, and tells only whoever it concerns', () => {
     const state = village(['werewolf', 'seer', V, V, V, V]);
-    state.settings.timers = { day: 600, nomination: 45, vote: 60, turn: 30 };
+    state.settings.timers = { day: 600, nomination: 45, vote: 60, turn: 30, away: 180 };
     const deadline = state.night!.openedAt! + 30_000;
     expect(buildPlayerView(room, state, 'p1', [])!.nightPrompt!.deadline).toBe(deadline);
     wait(state, 32);

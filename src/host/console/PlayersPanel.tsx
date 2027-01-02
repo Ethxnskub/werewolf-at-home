@@ -1,3 +1,4 @@
+import { fullName } from '../../../shared/accounts';
 import { roleDefinition } from '../../../shared/roles';
 import type { Language, ModeratorPlayerView } from '../../api';
 import { ActionMenu, type ActionMenuItem } from '../../components/ActionMenu';
@@ -38,7 +39,7 @@ function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerVie
     ? {
         key: 'kill',
         label: pick(lang, 'Mark as dead', 'ให้เสียชีวิต'),
-        confirmLabel: pick(lang, `Confirm: ${p.name} dies`, `ยืนยัน ${p.name} เสียชีวิต`),
+        confirmLabel: pick(lang, `Confirm: ${fullName(p)} dies`, `ยืนยัน ${fullName(p)} เสียชีวิต`),
         icon: 'close',
         danger: true,
         onSelect: () => void send('moderator.override', { action: 'kill', playerId: p.id })
@@ -52,7 +53,7 @@ function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerVie
   const remove: ActionMenuItem = {
     key: 'kick',
     label: pick(lang, 'Remove from the room', 'เตะออกจากห้อง'),
-    confirmLabel: kickNotice(lang, true, p.name),
+    confirmLabel: kickNotice(lang, true, fullName(p)),
     icon: 'kick',
     danger: true,
     onSelect: () => void send('player.kick', { playerId: p.id })
@@ -66,7 +67,11 @@ function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerVie
         <PlayerName {...p} />
         {!p.connected && (
           <span className="small muted block">
-            {p.left ? pick(lang, 'Left the room', 'ออกจากห้องแล้ว') : pick(lang, 'Offline', 'ออฟไลน์')}
+            {p.left
+              ? pick(lang, 'Left the room', 'ออกจากห้องแล้ว')
+              : p.asleep
+                ? pick(lang, 'Phone locked', 'จอล็อกอยู่')
+                : pick(lang, 'Offline', 'ออฟไลน์')}
             {p.lastSeenAt ? (
               <>
                 {' · '}

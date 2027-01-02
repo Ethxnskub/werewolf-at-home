@@ -4,6 +4,7 @@ import { leaveSeat, saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
+import { PlayerName } from '../components/PlayerName';
 import { LetterCard } from '../components/LetterCard';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
@@ -15,6 +16,8 @@ import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, useStoppedGame, whileChanging } from '../room/useRoom';
 import { useLeavers } from '../room/useLeavers';
+import { useScreenAwake } from '../room/useScreenAwake';
+import { AwayNotice } from '../components/AwayNotice';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -72,13 +75,16 @@ export function PlayerRoom({
   token,
   lang,
   setLang,
-  onLeave
+  onLeave,
+  onLost
 }: {
   code: string;
   token: string;
   lang: Language;
   setLang: (lang: Language) => void;
   onLeave: () => void;
+  /** The seat was given up, as this phone was not heard from for too long. */
+  onLost: () => void;
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
@@ -109,6 +115,7 @@ export function PlayerRoom({
   useLastSeconds(view?.day, view?.phase);
   useNudge(view, lang);
   useLeavers(view, lang);
+  useScreenAwake(view !== null && !departure);
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
   useEffect(() => {
@@ -125,6 +132,13 @@ export function PlayerRoom({
       action: { label: pick(lang, 'Join again', 'เข้าร่วมใหม่'), onClick: onLeave }
     });
   }, [departure, lang, onLeave]);
+
+  const isLost = departure?.reason === 'lost';
+  useEffect(() => {
+    if (isLost) onLost();
+    // Once is enough, whatever else changes meanwhile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLost]);
 
   const away = { lang, setLang, code, onLeave };
   if (departure?.reason === 'closed') {
@@ -152,7 +166,7 @@ export function PlayerRoom({
   }
   if (departure?.reason === 'kicked') {
     return (
-      <GoneScreen {...away} icon="kick" title={pick(lang, 'You were removed from the room', 'คุณถูกนำออกจากห้องแล้ว')} action={pick(lang, 'Join another room', 'เข้าร่วมห้องอื่น')}>
+      <GoneScreen {...away} icon="kick" isBad title={pick(lang, 'You were removed from the room', 'คุณถูกนำออกจากห้องแล้ว')} action={pick(lang, 'Join another room', 'เข้าร่วมห้องอื่น')}>
         {pick(
           lang,
           'The moderator kicked you from this game. You can ask them to let you join again, or join another room with a fresh code.',
@@ -215,6 +229,7 @@ export function PlayerRoom({
         </div>
       )}
       <ConnectionNotice online={online} hostAway={hostAway} lang={lang} />
+      {view && <AwayNotice view={view} youId={view.you.id} lang={lang} />}
       <VoiceDock
         voice={voice}
         rules={view?.voice}
@@ -266,7 +281,10 @@ function StatusBar({ view, lang, onOpenRole }: { view: PlayerView; lang: Languag
           {view.round ? ` ${view.round}` : ''}
         </span>
         <span className="pl-status-sub">
-          {view.you.name} · {pick(lang, 'Seat', 'ที่นั่ง')} {view.you.seatNo}
+          <PlayerName {...view.you} />{' '}
+          <span className="whole-word">
+            · {pick(lang, 'Seat', 'ที่นั่ง')} {view.you.seatNo}
+          </span>
         </span>
       </div>
       <div className="pl-status-actions">

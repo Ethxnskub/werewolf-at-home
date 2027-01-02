@@ -16,7 +16,7 @@ function durationText(seconds: number, lang: Language): string {
     .join(' ');
 }
 
-/** How long a day, a nomination and a vote last, and a turn at night where nobody runs it. */
+/** How long a day, a nomination and a vote last, a turn at night where nobody runs it, and a seat without its player. */
 export function TimerSettings({
   settings,
   lang,
@@ -29,8 +29,8 @@ export function TimerSettings({
   const saved = settings.timers ?? DEFAULT_TIMERS;
   // Shows the choice right away; the server's answer then replaces it.
   const [picked, setPicked] = useState<Partial<GameTimers>>({});
-  const { day, nomination, vote, turn } = saved;
-  useEffect(() => setPicked({}), [day, nomination, vote, turn]);
+  const { day, nomination, vote, turn, away } = saved;
+  useEffect(() => setPicked({}), [day, nomination, vote, turn, away]);
 
   const rows: Array<{ key: keyof GameTimers; label: string; hint: string }> = [
     {
@@ -52,7 +52,12 @@ export function TimerSettings({
             hint: pick(lang, 'Then the night goes on without them.', 'ครบเวลาแล้วกลางคืนจะดำเนินต่อ')
           }
         ]
-      : [])
+      : []),
+    {
+      key: 'away',
+      label: pick(lang, 'Lost connection', 'หลุดการเชื่อมต่อ'),
+      hint: pick(lang, 'Time to come back before the seat is given up.', 'เวลาให้กลับมาก่อนจะเสียที่นั่ง')
+    }
   ];
 
   const change = async (key: keyof GameTimers, seconds: number) => {

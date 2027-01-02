@@ -153,6 +153,10 @@ export interface ModeratorPlayerView {
   avatar?: string | null;
   voiceMuted: boolean;
   lastSeenAt?: number;
+  /** When their seat is given up, unless they come back. Null while it does not wait for them. */
+  awayUntil?: number | null;
+  /** Their screen is locked, or shows something else. */
+  asleep?: boolean;
   language: Language;
   alive: boolean;
   /** Gave up their seat after they had died or the game was over. */
@@ -308,6 +312,8 @@ export interface ModeratorView {
 export interface PlayerSelfView {
   id: string;
   name: string;
+  /** Of their account. Null for a guest. */
+  username?: string | null;
   seatNo: number;
   alive: boolean;
   ready: boolean;
@@ -331,6 +337,8 @@ export interface PlayerListEntryView {
   connected: boolean;
   avatar?: string | null;
   lastSeenAt?: number;
+  /** When their seat is given up, unless they come back. Null while it does not wait for them. */
+  awayUntil?: number | null;
   alive: boolean;
   roleKey?: string | null;
   roleNameEn?: string | null;

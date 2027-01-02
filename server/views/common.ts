@@ -1,3 +1,4 @@
+import { awayUntil } from '../away.js';
 import { fullName } from '../../shared/accounts.js';
 import { roleDefinition } from '../../shared/roles.js';
 import { timerMs } from '../../shared/timers.js';
@@ -20,7 +21,7 @@ import { endDayTally } from '../game/engine.js';
 import { choicesOf, currentStep, isAutomatic, playerById, seatOrder } from '../game/helpers.js';
 import type { DayState, GamePlayer, GameState } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
-import type { PlayerRecord } from '../store.js';
+import type { PlayerRecord, RoomRecord } from '../store.js';
 
 // The pieces that players, watchers and the moderator are all shown.
 
@@ -46,10 +47,13 @@ export function nameLookup(state: GameState): (id: string | null | undefined) =>
 }
 
 /** Everyone with a seat, before there is a game. */
-export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[] {
+export function buildLobbyPlayers(room: RoomRecord, records: PlayerRecord[]): PlayerListEntryView[] {
   return [...records]
     .sort((a, b) => a.seatNo - b.seatNo)
-    .map(({ id, name, username, seatNo, connected, avatar }) => ({ id, name, username, seatNo, connected, avatar, alive: true }));
+    .map((record) => {
+      const { id, name, username, seatNo, connected, avatar } = record;
+      return { id, name, username, seatNo, connected, avatar, awayUntil: awayUntil(record, room), alive: true };
+    });
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
@@ -58,7 +62,7 @@ export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerV
 }
 
 /** Everyone in their seats, with the roles this viewer may know. */
-export function buildPlayerList(state: GameState, records: PlayerRecord[], seesAllRoles: boolean): PlayerListEntryView[] {
+export function buildPlayerList(room: RoomRecord, state: GameState, records: PlayerRecord[], seesAllRoles: boolean): PlayerListEntryView[] {
   return seatOrder(state).map((player) => {
     const { id, name, seatNo, alive, username } = player;
     const record = records.find((entry) => entry.id === id);
@@ -70,6 +74,7 @@ export function buildPlayerList(state: GameState, records: PlayerRecord[], seesA
       seatNo,
       connected: record?.connected ?? (player.connected && !player.left),
       avatar: record?.avatar ?? null,
+      awayUntil: record ? awayUntil(record, room) : null,
       alive,
       ...(seesAllRoles ? roleNames(player.role) : isPublic && roleNames(apparentRole(player))),
     };

@@ -184,6 +184,8 @@ For the real thing, `npm run build` and then `npm start`.
 | `MAIL_USER`, `MAIL_PASSWORD` | unset | The Gmail address that sends codes, and its app password. Turns accounts on |
 | `MAIL_HOST`, `MAIL_PORT` | `smtp.gmail.com`, `465` | Another mail server |
 | `MODERATOR_GRACE_MS` | `15000` | How long after the moderator's last check-in players see "The host is away". The room stays open |
+| `PLAYER_STALE_MS` | `15000` | How long after a player's last check-in they count as offline |
+| `HIDDEN_WAIT_MS` | `900000` | How long a seat waits for a phone that is only locked or shows another app |
 
 </details>
 
@@ -199,7 +201,7 @@ Vercel runs several short-lived servers that do not share a disk, so the game ne
 
 If you connect Turso from the project's **Storage** tab, Vercel adds both variables for you. A custom prefix (`STORAGE_TURSO_DATABASE_URL` and `STORAGE_TURSO_AUTH_TOKEN`) also works, as long as only one prefixed database is connected. Without a database URL, calls that need the database return `503 storage_not_configured`.
 
-The moderator's start page lists every open room, whoever created it and on whatever device. A room ends when a moderator leaves it with **Leave room**, deletes it, or when it expires. A player who presses **Leave the room** gives up the seat, and during a game their part in it: the others play on without them. Closing the page or losing the connection keeps the seat. Creating a room clears any that are more than 12 hours old.
+The moderator's start page lists every open room, whoever created it and on whatever device. A room ends when a moderator leaves it with **Leave room**, deletes it, or when it expires. A player who presses **Leave the room** gives up the seat, and during a game their part in it: the others play on without them. Someone who loses the connection or closes the page has 3 minutes to come back, which the room can change, and everyone sees the time run down. After that the seat is given up in the same way. A phone that is only locked has 15 minutes. The clock stands still while the day is paused, after the game and for the dead, and when half of the table goes quiet at once, as that is the Wi-Fi. In the lobby a phone that comes back later sits down again by itself. Creating a room clears any that are more than 12 hours old.
 
 </details>
 

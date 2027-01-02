@@ -30,6 +30,7 @@ const EVENT_LABELS: Record<string, [string, string]> = {
   'hunter.skip': ['Hunter held fire', 'นายพรานไม่ยิง'],
   'moderator.kick': ['Player kicked', 'เตะผู้เล่นออก'],
   'player.left': ['Player left', 'ผู้เล่นออกจากเกม'],
+  'player.lost': ['Player lost connection', 'ผู้เล่นหลุดการเชื่อมต่อ'],
   'moderator.kill': ['Moderator kill', 'ผู้ดำเนินเกมสังหาร'],
   'teenage.judge': ['Teenage Werewolf judged', 'ตัดสินวัยรุ่นมนุษย์หมาป่า'],
   'moderator.revive': ['Moderator revive', 'ผู้ดำเนินเกมชุบชีวิต'],
@@ -218,6 +219,7 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       break;
     case 'moderator.kick':
     case 'player.left':
+    case 'player.lost':
       push(fullName({ name: str(d, 'name') || nameOf(str(d, 'playerId')), username: str(d, 'username') }));
       break;
     case 'moderator.kill':

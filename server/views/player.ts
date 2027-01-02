@@ -221,10 +221,11 @@ function buildOwnShot(state: GameState, self: GamePlayer): PlayerPendingHunterVi
 
 function buildSelf(state: GameState, self: GamePlayer, roleKey: string): PlayerSelfView {
   const role = roleDefinition(roleKey);
-  const { id, name, seatNo, alive, ready } = self;
+  const { id, name, username, seatNo, alive, ready } = self;
   return {
     id,
     name,
+    username,
     seatNo,
     alive,
     ready,
@@ -263,7 +264,7 @@ export function buildLobbyPlayerView(room: RoomRecord, self: PlayerRecord, recor
       isBanished: false,
       voteWeight: 1,
     },
-    players: buildLobbyPlayers(records),
+    players: buildLobbyPlayers(room, records),
     allies: [],
     dawn: null,
     nightWait: null,
@@ -296,7 +297,7 @@ export function buildPlayerView(
     settings: { ...state.settings },
     gameRoles: buildGameRoles(state.roleCounts),
     you: buildSelf(state, self, seesAllRoles ? self.role : apparentRole(self)),
-    players: buildPlayerList(state, records, seesAllRoles),
+    players: buildPlayerList(room, state, records, seesAllRoles),
     allies: buildAllies(state, self),
     dawn: buildDawnSummary(state),
     ...buildNight(state, self),

@@ -1,4 +1,4 @@
-import { authHeaders, roomPath } from './http';
+import { authHeaders, pageHeader, roomPath } from './http';
 import type { RoomView, SocketAuth } from './types';
 
 const POLL_INTERVAL_MS = 1000;
@@ -29,6 +29,8 @@ export interface ActionResult {
 export type Departure =
   | { reason: 'closed' }
   | { reason: 'kicked' }
+  /** The seat was given up, as nothing was heard from this phone for too long. */
+  | { reason: 'lost' }
   | { reason: 'refused'; message?: string }
   | { reason: 'promoted'; playerId: string };
 
@@ -53,6 +55,7 @@ interface Update {
   closed?: boolean;
   error?: string;
   playerId?: string;
+  lost?: boolean;
 }
 
 function sendAction(auth: SocketAuth, event: string, payload: unknown, signal?: AbortSignal): Promise<Response> {
@@ -79,7 +82,7 @@ export async function closeRoom(auth: SocketAuth): Promise<void> {
 function departureFrom(status: number, update: Update | null): Departure | null {
   if (status === 404 || update?.closed) return { reason: 'closed' };
   if (status !== 401 && status !== 403) return null;
-  if (update?.error === 'player_removed') return { reason: 'kicked' };
+  if (update?.error === 'player_removed') return { reason: update.lost ? 'lost' : 'kicked' };
   if (update?.error === 'spectator_promoted' && update.playerId) return { reason: 'promoted', playerId: update.playerId };
   return { reason: 'refused', message: update?.error };
 }
@@ -108,11 +111,13 @@ export class RoomConnection {
     // moment keeps the throwaway first one from sending a request.
     this.schedule(0);
     document.addEventListener('visibilitychange', this.onVisible);
+    window.addEventListener('pagehide', this.onClose);
   }
 
   stop(): void {
     this.stopped = true;
     document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('pagehide', this.onClose);
     window.clearTimeout(this.timer);
     window.clearTimeout(this.opening);
     this.polling?.abort();
@@ -140,8 +145,24 @@ export class RoomConnection {
 
   /** Picking the phone up again shows the game as it is now, not as it was. */
   private onVisible = (): void => {
-    if (!document.hidden && !this.polling) this.schedule(0);
+    if (document.hidden) this.tell('hidden');
+    else if (!this.polling) this.schedule(0);
   };
+
+  /** A page that is only put aside, to come back to, is not closed. */
+  private onClose = ({ persisted }: PageTransitionEvent): void => {
+    if (!persisted) this.tell('closed');
+  };
+
+  /** A last word before this phone goes quiet. Without it, a locked screen would look like a lost connection. */
+  private tell(page: 'hidden' | 'closed'): void {
+    if (!this.auth.playerToken) return;
+    void fetch(roomPath(this.auth.code, '/state'), {
+      headers: { ...authHeaders(this.auth), 'x-page': page, 'x-view-version': this.version },
+      cache: 'no-store',
+      keepalive: true
+    }).catch(() => undefined);
+  }
 
   private schedule(ms: number): void {
     window.clearTimeout(this.timer);
@@ -153,7 +174,7 @@ export class RoomConnection {
     const { controller, done } = timeLimit(POLL_TIMEOUT_MS);
     this.polling = controller;
     const response = await fetch(roomPath(this.auth.code, '/state'), {
-      headers: { ...authHeaders(this.auth), ...(this.version && { 'x-view-version': this.version }) },
+      headers: { ...authHeaders(this.auth), ...pageHeader(), ...(this.version && { 'x-view-version': this.version }) },
       cache: 'no-store',
       signal: controller.signal
     }).catch(() => null);

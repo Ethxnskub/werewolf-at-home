@@ -17,13 +17,14 @@ import { SoundToggle } from '../components/SoundToggle';
 import { StatsButton } from '../components/StatsDialog';
 import { ForbiddenPage } from '../components/StatusPage';
 import { toast, ToastViewport } from '../components/Toast';
-import { BrandMark, Icon, LangToggle } from '../components/ui';
+import { BrandMark, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
 import { fullNameFinder, personFinder, withPictures } from '../players';
-import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
+import { ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useLeavers } from '../room/useLeavers';
+import { AwayNotice } from '../components/AwayNotice';
 import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -38,13 +39,16 @@ export function SpectatorRoom({
   token,
   lang,
   setLang,
-  onHome
+  onHome,
+  onRoom
 }: {
   code: string;
   token: string;
   lang: Language;
   setLang: (lang: Language) => void;
   onHome: () => void;
+  /** To take a seat in the same room, or to watch it again. */
+  onRoom: () => void;
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, spectatorToken: token }), [code, token]);
@@ -88,22 +92,20 @@ export function SpectatorRoom({
     navigate(`/join/${code}`, { replace: true });
   }, [departure, code, token, navigate]);
 
-  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" onHome={onHome} />;
+  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" room={code} onRoom={onRoom} onHome={onHome} />;
   if (departure?.reason === 'closed') {
     return (
-      <div className="kicked-screen">
-        <div className="kicked-card" role="alert">
-          <BrandMark />
-          <div className="kicked-icon">
-            <Icon name="moon" size={28} />
-          </div>
-          <h1>{pick(lang, 'The room has closed', 'ห้องถูกปิดแล้ว')}</h1>
-          <p>{pick(lang, 'Please join a new room to keep watching.', 'กรุณาเข้าห้องใหม่เพื่อรับชมต่อ')}</p>
-          <button type="button" className="btn btn-primary btn-block" onClick={onHome}>
-            {pick(lang, 'Join a new room', 'เข้าร่วมห้องใหม่')}
-          </button>
-        </div>
-      </div>
+      <GoneScreen
+        lang={lang}
+        setLang={setLang}
+        code={code}
+        icon="leave"
+        title={pick(lang, 'The room has closed', 'ห้องถูกปิดแล้ว')}
+        action={pick(lang, 'Join a new room', 'เข้าร่วมห้องใหม่')}
+        onLeave={onHome}
+      >
+        {pick(lang, 'Please join a new room to keep watching.', 'กรุณาเข้าห้องใหม่เพื่อรับชมต่อ')}
+      </GoneScreen>
     );
   }
 
@@ -122,6 +124,7 @@ export function SpectatorRoom({
       <main className="pl-main" aria-live="polite">
         <h1 className="sr-only">{pick(lang, 'Spectator view', 'มุมมองผู้ชม')}</h1>
         {(online || view) && <ConnectionNotice online={online} hostAway={hostAway} lang={lang} />}
+        {view && <AwayNotice view={view} lang={lang} />}
         {bannerText && (
           <div className="phase-banner" key={banner} role="status">
             {bannerText}

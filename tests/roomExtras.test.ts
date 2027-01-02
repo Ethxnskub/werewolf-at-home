@@ -71,10 +71,10 @@ const stats = async () => (await call<StatsView>('GET', '/api/stats', host)).bod
 describe('timers chosen by the moderator', () => {
   it('start at the usual times and drive the day, the nomination and the vote', async () => {
     const { act, as, start, players, setRole } = await room();
-    expect((await act('client.sync')).view.settings.timers).toEqual({ day: 600, nomination: 45, vote: 60, turn: 60 });
+    expect((await act('client.sync')).view.settings.timers).toEqual({ day: 600, nomination: 45, vote: 60, turn: 60, away: 180 });
     await act('settings.update', { timers: { day: 180, vote: 30 } });
     const changed = await act('settings.update', { timers: { nomination: 90, day: 7 } });
-    expect(changed.view.settings.timers).toEqual({ day: 180, nomination: 90, vote: 30, turn: 60 });
+    expect(changed.view.settings.timers).toEqual({ day: 180, nomination: 90, vote: 30, turn: 60, away: 180 });
     expect(changed.view.settings.revealOnDeath).toBe(true);
 
     await start();

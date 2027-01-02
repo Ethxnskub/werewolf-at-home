@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ROOM_CODE_LENGTH } from '../../shared/constants';
 import { ApiError, checkRoom, normalizeCode } from '../api';
 import { ForbiddenPage, NotFoundPage } from '../components/StatusPage';
-import { BrandMark } from '../components/ui';
+import { StatusPanel } from '../components/StatusPanel';
 import { useLanguage } from '../hooks';
 import { pick } from '../i18n';
 import { storage } from '../storage';
@@ -38,19 +38,10 @@ export default function SpectatorApp() {
   const [lang, setLang] = useLanguage();
   const session = storage.getSpectatorSession(code);
   const exists = useRoomExists(code, Boolean(session));
-  const page = { lang, setLang, onHome: () => navigate('/') };
+  const page = { lang, setLang, onHome: () => navigate('/'), onRoom: () => navigate(`/join/${code}`) };
 
   if (session) return <SpectatorRoom key={session.token} code={code} token={session.token} {...page} />;
-  if (exists === 'no') return <NotFoundPage {...page} code={rawCode} />;
-  if (exists === 'yes') return <ForbiddenPage {...page} reason="spectator" />;
-  return (
-    <main className="kicked-screen status-screen">
-      <section className="kicked-card status-card" aria-live="polite">
-        <BrandMark />
-        <p className="eyebrow">
-          {pick(lang, `Checking room ${code}`, `กำลังตรวจสอบห้อง ${code}`)}
-        </p>
-      </section>
-    </main>
-  );
+  if (exists === 'no') return <NotFoundPage lang={lang} setLang={setLang} onHome={page.onHome} code={rawCode} />;
+  if (exists === 'yes') return <ForbiddenPage {...page} reason="spectator" room={code} />;
+  return <StatusPanel lang={lang} setLang={setLang} icon="eye" isBusy room={code} title={pick(lang, 'Looking for the room', 'กำลังค้นหาห้อง')} />;
 }

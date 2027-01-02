@@ -8,6 +8,8 @@ import { CodeInput } from '../src/components/CodeInput';
 import { FilterChips } from '../src/components/FilterChips';
 import { LineupBar } from '../src/components/LineupBar';
 import { ForbiddenPage, NotFoundPage } from '../src/components/StatusPage';
+import { StatusPanel } from '../src/components/StatusPanel';
+import { GoneScreen } from '../src/room/RoomStatus';
 import { TabBar } from '../src/components/TabBar';
 import { LangToggle } from '../src/components/ui';
 import { VoteBars } from '../src/components/VoteBars';
@@ -146,12 +148,13 @@ describe('role setup status', () => {
 
 describe('timer settings', () => {
   it('sizes each box by the time it shows', () => {
-    const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60, turn: 60 } };
+    const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60, turn: 60, away: 180 } };
     const html = renderToStaticMarkup(createElement(TimerSettings, { settings, lang: 'en', send: async () => true }));
     expect([...html.matchAll(/class="timer-value"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
       '10 min',
       '1 min 30 sec',
-      '1 min'
+      '1 min',
+      '3 min'
     ]);
   });
 });
@@ -164,6 +167,25 @@ describe('status pages', () => {
     expect(page({ reason: 'host', action: 'form' })).toMatch(/btn-ghost"[^>]*>Go to the join page/);
     const missing = renderToStaticMarkup(createElement(NotFoundPage, { lang: 'en', onHome: () => {} }));
     expect(missing.match(/Go to the join page/g)).toHaveLength(1);
+  });
+
+  it('all look the same: the languages at the top, then the room with a space before its number', () => {
+    const shown = (component: unknown, props: object) => renderToStaticMarkup(createElement(component as never, { lang: 'en', setLang: () => {}, onHome: () => {}, onLeave: () => {}, ...props } as never));
+    const gone = { code: '245381', icon: 'users', title: 'You are no longer in this seat', action: 'Join again', children: 'Your seat was opened on another phone.' };
+    const pages = [
+      shown(GoneScreen, gone),
+      shown(NotFoundPage, { code: '245381' }),
+      shown(ForbiddenPage, { reason: 'spectator', room: '245381' }),
+      shown(StatusPanel, { icon: 'eye', isBusy: true, room: '245381', title: 'Looking for the room' })
+    ];
+    for (const html of pages) {
+      expect(html.indexOf('aria-label="Language"')).toBeGreaterThan(0);
+      expect(html.indexOf('aria-label="Language"')).toBeLessThan(html.indexOf('<h1>'));
+      expect(html).toMatch(/Room 245381</);
+    }
+    // Numbers such as 404 say nothing to a player.
+    for (const html of pages) expect(html).not.toMatch(/40[34]/);
+    expect(shown(NotFoundPage, { lang: 'th', code: '245381' })).toContain('>ห้อง 245381<');
   });
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { fullName } from '../../shared/accounts';
 import { keepSeat, type Language, type ModeratorView } from '../api';
 import { LetterCard } from '../components/LetterCard';
 import { Icon } from '../components/ui';
@@ -33,7 +34,12 @@ export function usePlayAlong(view: ModeratorView | null): void {
     const ping = () => void keepSeat({ code, playerToken: token }).catch(() => undefined);
     ping();
     const timer = window.setInterval(ping, 5000);
-    return () => window.clearInterval(timer);
+    // Also as the phone is locked, which is the last moment to say that it is only that.
+    document.addEventListener('visibilitychange', ping);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', ping);
+    };
   }, [plays, code]);
 }
 
@@ -45,7 +51,7 @@ export function PlayAlong({ view, lang }: { view: ModeratorView; lang: Language 
     <div className="play-along">
       <Icon name="moon" size={20} />
       <p>
-        <strong>{seat ? pick(lang, `You play as ${seat.name}`, `คุณเล่นในชื่อ ${seat.name}`) : pick(lang, 'You can play too', 'คุณเล่นด้วยได้')}</strong>
+        <strong>{seat ? pick(lang, `You play as ${fullName(seat)}`, `คุณเล่นในชื่อ ${fullName(seat)}`) : pick(lang, 'You can play too', 'คุณเล่นด้วยได้')}</strong>
         <span className="small muted">
           {seat
             ? pick(lang, 'Your card opens by itself when you start the game.', 'การ์ดของคุณจะเปิดเองเมื่อเริ่มเกม')

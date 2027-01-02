@@ -106,9 +106,12 @@ export function createRoom(settings: GameSettings): Promise<CreateRoomResponse> 
   return post('/api/rooms', settings, moderatorHeaders());
 }
 
+/** Tells the server when nobody is looking at this page, as it may not be heard from again. */
+export const pageHeader = (): Record<string, string> => (document.hidden ? { 'x-page': 'hidden' } : {});
+
 /** Says that a seat is still taken, while whoever has it looks at something else. */
 export function keepSeat(auth: SocketAuth): Promise<unknown> {
-  return request(roomPath(auth.code, '/state'), { headers: authHeaders(auth) });
+  return request(roomPath(auth.code, '/state'), { headers: { ...authHeaders(auth), ...pageHeader() }, keepalive: true });
 }
 
 /** Gives the seat back. Sent on the way out, so nobody waits for the answer. */

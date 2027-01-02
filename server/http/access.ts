@@ -4,7 +4,7 @@ import { verifyModeratorSession, verifySecret } from '../auth.js';
 import type { Language } from '../game/types.js';
 import { readName } from '../names.js';
 import type { SocketAuth } from '../realtime.js';
-import { getRoomByCode, loadRoomSnapshot, type RoomRecord, type RoomSnapshot } from '../store.js';
+import { getRoomByCode, loadRoomSnapshot, wasSeatLost, type RoomRecord, type RoomSnapshot } from '../store.js';
 import { fail, route } from './errors.js';
 
 export function roomCode(req: Request): string {
@@ -62,7 +62,10 @@ export async function requireRoomAccess(req: Request): Promise<RoomAccess> {
   const playerToken = req.header('x-player-token')?.trim();
   const token = playerToken || req.header('x-spectator-token')?.trim() || fail(401, 'unauthorized');
   const player = snapshot.players.find((entry) => verifySecret(token, entry.tokenHash));
-  if (playerToken) return player ? as({ role: 'player', playerId: player.id }) : fail(403, 'player_removed');
+  if (playerToken) {
+    if (player) return as({ role: 'player', playerId: player.id });
+    return fail(403, 'player_removed', { lost: await wasSeatLost(snapshot.room.id, playerToken) });
+  }
   const spectator = snapshot.spectators.find((entry) => verifySecret(token, entry.tokenHash));
   if (spectator) return as({ role: 'spectator', spectatorId: spectator.id });
   // The moderator added this watcher to the next game: same token, now a player.
