@@ -13,6 +13,7 @@ export interface RoomRecord {
   status: string;
   revealOnDeath: boolean;
   amuletOn: boolean;
+  auto: boolean;
   timers: GameTimers;
   voiceOn: boolean;
   /** The talking rules LiveKit was last given, or `failed:<time>`. */
@@ -82,6 +83,8 @@ export interface RoomRow {
   day_seconds: number;
   nomination_seconds: number;
   vote_seconds: number;
+  turn_seconds: number;
+  auto_on: number;
   voice_on: number;
   voice_applied: string;
   created_at: number;
@@ -153,7 +156,13 @@ export function mapRoom(row: RoomRow): RoomRecord {
     status: row.status,
     revealOnDeath: Boolean(row.reveal_on_death),
     amuletOn: Boolean(row.amulet_on),
-    timers: { day: Number(row.day_seconds), nomination: Number(row.nomination_seconds), vote: Number(row.vote_seconds) },
+    auto: Boolean(row.auto_on),
+    timers: {
+      day: Number(row.day_seconds),
+      nomination: Number(row.nomination_seconds),
+      vote: Number(row.vote_seconds),
+      turn: Number(row.turn_seconds),
+    },
     voiceOn: Boolean(row.voice_on),
     voiceApplied: row.voice_applied,
     createdAt: row.created_at,

@@ -33,15 +33,16 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
 
   moderator('settings.update', async ({ room, data }) => {
     const patch: RoomSettingsPatch = { timers: parseTimers(data.timers) };
-    const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined;
+    const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined && data.auto === undefined;
     const phase = (await loadGameForRoom(room.id))?.phase ?? 'LOBBY';
     // Timers can also be changed after a game, for the next one.
     if (phase !== 'LOBBY' && !(phase === 'ENDED' && timersOnly)) reject('Settings can only be changed between games.');
     if (typeof data.revealOnDeath === 'boolean') patch.revealOnDeath = data.revealOnDeath;
     if (typeof data.amuletOn === 'boolean') patch.amuletOn = data.amuletOn;
-    const { revealOnDeath, amuletOn, timers } = (await updateRoomSettings(room.id, patch)) ?? reject('Room not found.');
+    if (typeof data.auto === 'boolean') patch.auto = data.auto;
+    const { revealOnDeath, amuletOn, auto, timers } = (await updateRoomSettings(room.id, patch)) ?? reject('Room not found.');
     await broadcastRoom(io, room.id);
-    return { ok: true, settings: { revealOnDeath, amuletOn, timers } };
+    return { ok: true, settings: { revealOnDeath, amuletOn, auto, timers } };
   });
 
   moderator('lobby.reorder', async ({ room, data }) => {

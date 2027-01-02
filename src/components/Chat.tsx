@@ -53,6 +53,8 @@ function closedText(closed: ChatClosed, lang: Language): string {
       return pick(lang, 'The Ghost only speaks through letters until the game ends.', 'พรายกระซิบสื่อสารผ่านจดหมายเท่านั้นจนกว่าจะจบเกม');
     case 'shot':
       return pick(lang, 'Take your shot first. Then you can talk to the others.', 'เลือกเป้าหมายก่อน แล้วจึงคุยกับคนอื่นได้');
+    case 'playing':
+      return pick(lang, 'You may be playing, so write from your player screen.', 'คุณอาจเล่นอยู่ด้วย เขียนได้จากหน้าผู้เล่นของคุณ');
     case 'watching':
       return pick(lang, 'You can write once the moderator lets you in.', 'คุณเขียนได้เมื่อผู้ดำเนินเกมอนุมัติ');
     default:

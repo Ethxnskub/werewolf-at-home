@@ -174,5 +174,6 @@ export function buildNightState(state: GameState): NightState {
     alphaConvert: false,
     resolved: null,
     confirmed: false,
+    openedAt: Date.now(),
   };
 }

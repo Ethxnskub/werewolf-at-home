@@ -146,7 +146,7 @@ describe('role setup status', () => {
 
 describe('timer settings', () => {
   it('sizes each box by the time it shows', () => {
-    const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60 } };
+    const settings = { revealOnDeath: true, amuletOn: false, timers: { day: 600, nomination: 90, vote: 60, turn: 60 } };
     const html = renderToStaticMarkup(createElement(TimerSettings, { settings, lang: 'en', send: async () => true }));
     expect([...html.matchAll(/class="timer-value"[^>]*>([^<]+)</g)].map((m) => m[1])).toEqual([
       '10 min',

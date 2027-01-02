@@ -18,6 +18,9 @@ function silenceText(reason: VoiceSilence, lang: Language): string {
       return pick(lang, 'You are silenced today. You can still listen.', 'วันนี้คุณถูกปิดปาก คุณยังฟังได้');
     case 'away':
       return pick(lang, 'You were sent away today. You can still listen.', 'วันนี้คุณถูกส่งตัวออกไป คุณยังฟังได้');
+    case 'quiet':
+    case 'playing':
+      return pick(lang, 'Nobody can talk at night.', 'ตอนกลางคืนไม่มีใครพูดได้');
     default:
       return pick(lang, 'Only the moderator can talk at night.', 'ตอนกลางคืนมีเพียงผู้ดำเนินเกมที่พูดได้');
   }

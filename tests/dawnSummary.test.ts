@@ -54,10 +54,10 @@ function dawnGame(revealOnDeath = true) {
 }
 
 function room(): RoomRecord {
-  return { id: 'room-test', code: '482913', status: 'live', revealOnDeath: true, amuletOn: false,
+  return { id: 'room-test', code: '482913', status: 'live', revealOnDeath: true, amuletOn: false, auto: false,
  voiceOn: false,
  voiceApplied: '',
-    timers: { day: 600, nomination: 45, vote: 60 }, createdAt: 0, expiresAt: 0 };
+    timers: { day: 600, nomination: 45, vote: 60, turn: 60 }, createdAt: 0, expiresAt: 0 };
 }
 
 describe('dawn summary', () => {

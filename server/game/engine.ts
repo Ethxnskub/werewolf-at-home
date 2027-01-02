@@ -1,4 +1,5 @@
 // Everything the rest of the server may do with a game. The rules live in the files below.
+export { shotDeadline, tickGame, turnDeadline } from './auto.js';
 export { createDealtGame, validateRoleSetup } from './setup.js';
 export { beginNight, canMarkReady, markPlayerReady, startDay } from './phases.js';
 export { advanceNightStep, confirmNight, setNightDeaths, submitNightAction } from './night/index.js';
@@ -12,7 +13,6 @@ export {
   pauseDay,
   resolveVote,
   secondNomination,
-  tickGame,
   voteToEndDay,
 } from './day.js';
 export {

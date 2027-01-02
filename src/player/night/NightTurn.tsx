@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Language, PlayerNightPromptView, PlayerView } from '../../api';
+import { SecondsLeft } from '../../components/clock';
 import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
 import type { Send } from '../../room/useSend';
@@ -49,6 +50,12 @@ export function NightTurn({
       {prompt.packBlocked && (
         <p className="pl-banner warn">{pick(lang, 'The pack cannot kill tonight.', 'ฝูงหมาป่าไม่สามารถสังหารเหยื่อในคืนนี้ได้')}</p>
       )}
+      {prompt.deadline && !prompt.packAgreed && !(submitted && !together) && (
+        <p className="small muted turn-left">
+          <Icon name="clock" size={14} />
+          <SecondsLeft deadline={prompt.deadline} lang={lang} />
+        </p>
+      )}
       {failed && (
         <p className="pl-banner warn nw-inline-error" role="alert">
           {pick(lang, 'That choice did not go through. Try again.', 'ส่งตัวเลือกไม่สำเร็จ ลองอีกครั้ง')}
@@ -64,7 +71,9 @@ export function NightTurn({
           </span>
           <strong>{pick(lang, 'Choice sent', 'ส่งตัวเลือกแล้ว')}</strong>
           <p className="small muted">
-            {pick(lang, 'Keep your eyes closed. The moderator will call the next role.', 'หลับตาลง ผู้ดำเนินเกมจะเรียกบทบาทถัดไป')}
+            {view.settings.auto
+              ? pick(lang, 'Keep your eyes closed. The night goes on by itself.', 'หลับตาลง กลางคืนจะดำเนินต่อเอง')
+              : pick(lang, 'Keep your eyes closed. The moderator will call the next role.', 'หลับตาลง ผู้ดำเนินเกมจะเรียกบทบาทถัดไป')}
           </p>
           {together && <ChangeMind lang={lang} onChange={() => setChanging(true)} />}
         </div>

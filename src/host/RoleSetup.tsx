@@ -171,6 +171,15 @@ export function RoleSetup({
           )}
         </div>
         <BalanceMeter counts={counts} lang={lang} />
+        {view.settings.auto && (counts.teenage_werewolf ?? 0) > 0 && (
+          <p className="small muted">
+            {pick(
+              lang,
+              'Nobody judges the Teenage Werewolf in an automatic game. They play like any other Werewolf.',
+              'เกมอัตโนมัติไม่มีใครตัดสินวัยรุ่นมนุษย์หมาป่า จึงเล่นเหมือนมนุษย์หมาป่าทั่วไป'
+            )}
+          </p>
+        )}
       </div>
 
       <input

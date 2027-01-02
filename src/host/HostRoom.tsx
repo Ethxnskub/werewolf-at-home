@@ -17,6 +17,7 @@ import { EndPanel } from './EndPanel';
 import { EventLog } from './EventLog';
 import { InviteDialog } from './InviteDialog';
 import { LobbyPanel } from './LobbyPanel';
+import { usePlayAlong } from './PlayAlong';
 import { RoomBar, WaitingRoomBar } from './RoomBar';
 import { VoicePanel } from './VoicePanel';
 
@@ -40,6 +41,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
     return tell(event, payload);
   };
   useBackGuard(`/host/${code}`);
+  usePlayAlong(view);
   useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
   useGameSounds(
     useMemo(() => momentOf(view), [view]),

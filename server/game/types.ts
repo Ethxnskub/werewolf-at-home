@@ -131,6 +131,9 @@ export interface NightState {
   resolved?: NightResult | null;
   confirmed?: boolean;
   privateResults?: Record<string, NightResult['inspected'][number]>;
+  /** When the open turn began, and when everyone in it had chosen. */
+  openedAt?: number;
+  doneAt?: number | null;
 }
 
 export interface Nomination {

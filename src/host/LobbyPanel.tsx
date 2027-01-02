@@ -14,6 +14,7 @@ import { TabBar } from '../components/TabBar';
 import { joinUrlFor, kickNotice, shareUrlFor } from './helpers';
 import { LastSeen } from './LastSeen';
 import { Panel } from './Panel';
+import { PlayAlong } from './PlayAlong';
 import { ReconnectRequests } from './ReconnectRequests';
 import { TimerSettings } from './TimerSettings';
 import { RoleSetup } from './RoleSetup';
@@ -122,6 +123,7 @@ export function LobbyPanel({
                 />
               </button>
             </div>
+            {view.settings.auto && <PlayAlong view={view} lang={lang} />}
             {watchers.length > 0 && (
               <div className="lobby-watchers">
                 <span className="section-label">{pick(lang, 'Watching the last game', 'ผู้ชมจากเกมที่แล้ว')}</span>

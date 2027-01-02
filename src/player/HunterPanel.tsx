@@ -3,6 +3,7 @@ import type { Language, PlayerListEntryView, PlayerTargetView } from '../api';
 import { Seat } from '../components/Avatar';
 import { HunterSight } from '../components/HunterAim';
 import { PlayerName } from '../components/PlayerName';
+import { SecondsLeft } from '../components/clock';
 import { useSecondTap } from '../hooks';
 import { pick } from '../i18n';
 import { personFinder } from '../players';
@@ -15,11 +16,14 @@ const NOBODY = 'nobody';
 export function HunterPanel({
   players,
   targets,
+  deadline,
   lang,
   send
 }: {
   players: PlayerListEntryView[];
   targets: PlayerTargetView[];
+  /** When the game goes on without the shot. */
+  deadline?: number | null;
   lang: Language;
   send: Send;
 }) {
@@ -46,6 +50,7 @@ export function HunterPanel({
             <h2 className="pl-title">{pick(lang, 'Your last shot', 'กระสุนนัดสุดท้ายของคุณ')}</h2>
             <p className="muted small">
               {pick(lang, 'You may take one player along. Everyone is waiting for you.', 'คุณยิงผู้เล่นได้หนึ่งคนก่อนจากไป ทุกคนกำลังรอคุณ')}
+              {deadline && <SecondsLeft deadline={deadline} lang={lang} />}
             </p>
           </div>
         </div>

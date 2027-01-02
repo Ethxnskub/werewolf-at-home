@@ -355,8 +355,8 @@ export function extendDay(state: GameState, additionalMs: number): void {
   addLog(state, 'day.extend', { additionalMs });
 }
 
-/** Moves the game on when one of its timers has run out. Returns whether anything changed. */
-export function tickGame(state: GameState, now = Date.now()): boolean {
+/** Moves a day on when one of its timers has run out. Returns whether anything changed. */
+export function tickDay(state: GameState, now: number): boolean {
   const { day, phase } = state;
   // The clocks stand still until a Hunter has fired.
   if (!day || state.pendingHunterShot) return false;

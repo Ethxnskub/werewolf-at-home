@@ -31,7 +31,7 @@ import type { GamePlayer, GameState, NightStep } from '../game/types.js';
 import { outAccess } from '../chat.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import { canSacrifice, nominateAfter } from '../game/day.js';
-import { endDayTally } from '../game/engine.js';
+import { endDayTally, shotDeadline, turnDeadline } from '../game/engine.js';
 import {
   apparentRole,
   buildDawnSummary,
@@ -41,6 +41,7 @@ import {
   buildGameOver,
   buildLobbyPlayers,
   buildHunterShot,
+  buildLetter,
   buildGameRoles,
   buildPlayerList,
   buildVoteOut,
@@ -126,6 +127,7 @@ function buildNight(state: GameState, self: GamePlayer): { nightPrompt: PlayerNi
       packAgreed: hunting && step.status === 'done',
       canHeal: !healUsed,
       canKill: !killUsed,
+      deadline: turnDeadline(state),
     },
   };
 }
@@ -209,6 +211,7 @@ function buildOwnShot(state: GameState, self: GamePlayer): PlayerPendingHunterVi
     shot && {
       ...shot,
       canShoot: pending.hunterId === self.id,
+      deadline: shotDeadline(state),
       legalTargets: seatOrder(state)
         .filter((player) => player.alive && player.id !== pending.hunterId)
         .map(asTarget),
@@ -242,7 +245,7 @@ export function buildLobbyPlayerView(room: RoomRecord, self: PlayerRecord, recor
     roomCode: room.code,
     phase: 'LOBBY',
     round: 0,
-    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn },
+    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn, auto: room.auto },
     gameRoles: [],
     you: {
       id,
@@ -297,6 +300,7 @@ export function buildPlayerView(
     allies: buildAllies(state, self),
     dawn: buildDawnSummary(state),
     ...buildNight(state, self),
+    letter: buildLetter(state),
     nightResult: buildNightResult(state, self),
     day: buildDay(state, self, now),
     pendingHunterShot: buildOwnShot(state, self),

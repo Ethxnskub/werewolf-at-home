@@ -90,6 +90,11 @@ export function createRoom(settings: GameSettings): Promise<CreateRoomResponse> 
   return post('/api/rooms', settings, moderatorHeaders());
 }
 
+/** Says that a seat is still taken, while whoever has it looks at something else. */
+export function keepSeat(auth: SocketAuth): Promise<unknown> {
+  return request(roomPath(auth.code, '/state'), { headers: authHeaders(auth) });
+}
+
 /* ---------- accounts ---------- */
 
 /** Whether this server has accounts, and who is logged in on this device. */

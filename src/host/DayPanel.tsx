@@ -21,6 +21,7 @@ export function DayPanel({
   send: Send;
 }) {
   const nom = day.nomination;
+  const auto = Boolean(view.settings.auto);
   const person = personFinder(view.players);
   const voters = nom?.eligibleVoters ?? [];
   const waiting = voters.filter((voter) => !voter.hasVoted).length;
@@ -65,9 +66,11 @@ export function DayPanel({
         <button type="button" className="btn btn-sm" onClick={() => send('day.extend', { ms: 300000 })}>
           +5 {pick(lang, 'min', 'นาที')}
         </button>
-        <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} disabled={frozen} onClick={endDay}>
-          {askingToEnd ? pick(lang, 'Confirm?', 'ยืนยัน?') : pick(lang, 'End day', 'จบกลางวัน')}
-        </button>
+        {!auto && (
+          <button type="button" className={`btn btn-sm day-end ${askingToEnd ? 'btn-danger' : ''}`} disabled={frozen} onClick={endDay}>
+            {askingToEnd ? pick(lang, 'Confirm?', 'ยืนยัน?') : pick(lang, 'End day', 'จบกลางวัน')}
+          </button>
+        )}
       </div>
       {askingToEnd && (
         <p className="small day-end-note" role="alert">
@@ -76,7 +79,8 @@ export function DayPanel({
       )}
       {day.endVote.votes > 0 && (
         <p className="small end-day-tally" role="status">
-          {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed} · {day.endVote.names.join(', ')}
+          {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {day.endVote.votes}/{day.endVote.needed}
+          {day.endVote.names.length > 0 && ` · ${day.endVote.names.join(', ')}`}
         </p>
       )}
       {!nom ? (
@@ -97,7 +101,11 @@ export function DayPanel({
             </div>
             <span className="pill">{nominationStatusLabel(nom.status, lang)}</span>
           </div>
-          <VoteBars {...nom.tally} lang={lang} voted={open ? { count: voters.length - waiting, of: voters.length } : undefined} />
+          {auto ? (
+            <p role="status">{pick(lang, `${voters.length - waiting} of ${voters.length} have voted`, `โหวตแล้ว ${voters.length - waiting} จาก ${voters.length}`)}</p>
+          ) : (
+            <VoteBars {...nom.tally} lang={lang} voted={open ? { count: voters.length - waiting, of: voters.length } : undefined} />
+          )}
           {nom.status === 'voting' && (
             <ul className="voter-grid" aria-label={pick(lang, 'Who has voted', 'ใครโหวตแล้ว')}>
               {voters.map((v) => (
@@ -117,7 +125,7 @@ export function DayPanel({
               ))}
             </ul>
           )}
-          {view.phase === 'VOTING' && nom.status === 'voting' && (
+          {view.phase === 'VOTING' && nom.status === 'voting' && !auto && (
             <div className="vote-resolve">
               <button
                 type="button"

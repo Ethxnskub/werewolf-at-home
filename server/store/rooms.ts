@@ -46,6 +46,7 @@ export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?:
     status: 'LOBBY',
     revealOnDeath: settings.revealOnDeath ?? true,
     amuletOn: settings.amuletOn ?? false,
+    auto: false,
     timers: { ...DEFAULT_TIMERS },
     voiceOn: false,
     voiceApplied: '',
@@ -70,6 +71,7 @@ export async function createRoom(settings: { revealOnDeath?: boolean; amuletOn?:
 export interface RoomSettingsPatch {
   revealOnDeath?: boolean;
   amuletOn?: boolean;
+  auto?: boolean;
   timers?: Partial<GameTimers>;
 }
 
@@ -84,13 +86,17 @@ export async function updateRoomSettings(
        amulet_on = COALESCE(?, amulet_on),
        day_seconds = COALESCE(?, day_seconds),
        nomination_seconds = COALESCE(?, nomination_seconds),
-       vote_seconds = COALESCE(?, vote_seconds)
+       vote_seconds = COALESCE(?, vote_seconds),
+       turn_seconds = COALESCE(?, turn_seconds),
+       auto_on = COALESCE(?, auto_on)
      WHERE id = ?`,
     flag(settings.revealOnDeath),
     flag(settings.amuletOn),
     settings.timers?.day ?? null,
     settings.timers?.nomination ?? null,
     settings.timers?.vote ?? null,
+    settings.timers?.turn ?? null,
+    flag(settings.auto),
     roomId,
   );
   return getRoomById(roomId);

@@ -13,6 +13,8 @@ export const TABLES = [
     day_seconds INTEGER NOT NULL DEFAULT 600,
     nomination_seconds INTEGER NOT NULL DEFAULT 45,
     vote_seconds INTEGER NOT NULL DEFAULT 60,
+    turn_seconds INTEGER NOT NULL DEFAULT 60,
+    auto_on INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`,
@@ -187,6 +189,8 @@ export const ADDED_COLUMNS = [
   ['rooms', 'day_seconds', 'INTEGER NOT NULL DEFAULT 600'],
   ['rooms', 'nomination_seconds', 'INTEGER NOT NULL DEFAULT 45'],
   ['rooms', 'vote_seconds', 'INTEGER NOT NULL DEFAULT 60'],
+  ['rooms', 'turn_seconds', 'INTEGER NOT NULL DEFAULT 60'],
+  ['rooms', 'auto_on', 'INTEGER NOT NULL DEFAULT 0'],
   ['rooms', 'voice_on', 'INTEGER NOT NULL DEFAULT 0'],
   ['rooms', 'voice_applied', "TEXT NOT NULL DEFAULT ''"],
   ['players', 'avatar_id', 'TEXT'],

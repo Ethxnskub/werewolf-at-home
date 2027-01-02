@@ -1361,3 +1361,68 @@ button.nw-join-qr {
   margin-top: 2px;
   color: var(--accent);
 }
+
+/* ---------- A game that runs itself ---------- */
+
+.play-along,
+.letter-card.letter-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+}
+
+.play-along {
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+}
+
+.play-along .icon,
+.letter-card .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.play-along p {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  margin: 0;
+}
+
+.auto-notice.auto-notice {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.auto-notice > div {
+  flex: 1 1 260px;
+}
+
+.auto-notice p {
+  margin: 6px 0 0;
+}
+
+.letter-card h2 {
+  font-size: 18px;
+}
+
+.letter-card p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.turn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}

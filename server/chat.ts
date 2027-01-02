@@ -1,5 +1,5 @@
 import type { ChatChannel, ChatClosed, ChatMessageView, ChatView, RoleAccess } from '../shared/views.js';
-import { canSpeakToday, isSilenced, isWolf, playerById } from './game/helpers.js';
+import { canSpeakToday, isAutomatic, isSilenced, isWolf, playerById } from './game/helpers.js';
 import type { GameState } from './game/types.js';
 import type { SocketAuth } from './realtime.js';
 
@@ -39,6 +39,8 @@ export function outAccess(state: GameState, playerId: string | undefined): 'open
 }
 
 export function chatAccess(state: GameState | undefined, { role, playerId, roleAccess }: ChatGuest): ChatAccess {
+  // They have a seat of their own to read and write from.
+  if (role === 'moderator' && state && isAutomatic(state)) return { read: ['all'], write: [], closed: 'playing' };
   if (role === 'moderator') return { read: state ? EVERYTHING : ['all'], write: ['all'], closed: null };
   // Before and after a game everyone talks to everyone. What was said in secret stays with those who could read it.
   const between = !state || state.phase === 'LOBBY' || state.phase === 'ENDED';

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
+import { LetterCard } from '../components/LetterCard';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { toast, ToastViewport } from '../components/Toast';
@@ -76,6 +78,7 @@ export function PlayerRoom({
   setLang: (lang: Language) => void;
   onLeave: () => void;
 }) {
+  const navigate = useNavigate();
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
   const { view, late, changing, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
   const yourName = view?.you.name;
@@ -165,6 +168,17 @@ export function PlayerRoom({
           <span className="room-chip-label">{pick(lang, 'Room', 'ห้อง')}</span> {code}
         </span>
         <div className="pl-header-right">
+          {view?.settings.auto && storage.getModeratorToken() && (
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost btn-icon"
+              aria-label={pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
+              title={pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
+              onClick={() => navigate(`/host/${code}`)}
+            >
+              <Icon name="sliders" size={18} />
+            </button>
+          )}
           <SoundToggle lang={lang} />
           <LangToggle lang={lang} onChange={setLang} />
           <button
@@ -270,9 +284,10 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
   return (
     <>
       {pendingHunterShot?.canShoot && (
-        <HunterPanel players={players} targets={pendingHunterShot.legalTargets} lang={lang} send={send} />
+        <HunterPanel players={players} targets={pendingHunterShot.legalTargets} deadline={pendingHunterShot.deadline} lang={lang} send={send} />
       )}
       {pendingHunterShot && !pendingHunterShot.canShoot && <HunterAim shot={pendingHunterShot} lang={lang} />}
+      <LetterCard letter={view.letter} lang={lang} />
       {!you.alive && !view.nightPrompt && (
         <>
           <OutPanel view={view} lang={lang} />

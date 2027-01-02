@@ -1,8 +1,8 @@
 import type { DayDeathView, Language, ModeratorView, VoteOutView } from '../../shared/views';
-import { fullName } from '../../shared/accounts';
 import { deathLine } from '../components/DeathReveal';
 import { PlayerName } from '../components/PlayerName';
 import { pick } from '../i18n';
+import { nameWithRole, roleNameOf } from '../players';
 import { roleArt } from '../components/RoleCard';
 import { MoonMark } from '../components/ui';
 
@@ -21,7 +21,7 @@ function DeathSummary({ death, lang }: { death: VoteOutView | DayDeathView; lang
       pick(lang, `${death.die} to banish, ${death.live} to keep`, `${death.die} เสียงให้ออก ${death.live} เสียงให้อยู่`),
     alsoDied.length > 0 &&
       `${pick(lang, 'Also died', 'เสียชีวิตด้วย')}: ${alsoDied
-        .map((entry) => `${fullName(entry)} · ${lang === 'th' ? entry.roleNameTh : entry.roleNameEn}`)
+        .map((entry) => nameWithRole(entry, lang))
         .join(', ')}`
   ];
   return (
@@ -29,7 +29,8 @@ function DeathSummary({ death, lang }: { death: VoteOutView | DayDeathView; lang
       <div className="result-my-art">{art ? <img src={art} alt="" /> : <MoonMark size={26} />}</div>
       <div className="result-my-copy">
         <strong>
-          <PlayerName {...player} /> · {lang === 'th' ? player.roleNameTh : player.roleNameEn}
+          <PlayerName {...player} />
+          {roleNameOf(player, lang) && ` · ${roleNameOf(player, lang)}`}
         </strong>
         <span className="small muted">{details.filter(Boolean).join(' · ')}</span>
       </div>

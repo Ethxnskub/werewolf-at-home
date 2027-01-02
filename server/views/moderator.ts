@@ -1,7 +1,7 @@
 import type { ModeratorDayView, ModeratorNightActionView, ModeratorNightView, ModeratorView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { awakeIn, canVoteToday, choicesOf, currentStep, isBanished, isSilenced, playerById, seatOrder, tallyOf, targetsIn, voteWeight } from '../game/helpers.js';
+import { awakeIn, canVoteToday, choicesOf, currentStep, isAutomatic, isBanished, isSilenced, playerById, seatOrder, tallyOf, targetsIn, voteWeight } from '../game/helpers.js';
 import type { GameState, NightAction } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord, ReconnectRequestRecord, RoomRecord, SnapshotSummary, SpectatorRecord } from '../store.js';
@@ -10,7 +10,11 @@ import {
   buildDayBasics,
   buildDayDeaths,
   buildEndVote,
+  buildHunterShot,
+  buildLetter,
   buildLog,
+  buildNightProgress,
+  buildPlayerList,
   buildVoteOut,
   nameLookup,
   roleNames,
@@ -143,7 +147,7 @@ export function buildLobbyModeratorView(
     phase: 'LOBBY',
     round: 0,
     status: room.status,
-    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn, timers: room.timers },
+    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn, auto: room.auto, timers: room.timers },
     awards: [],
     players: [...players]
       .sort((a, b) => a.seatNo - b.seatNo)
@@ -200,7 +204,7 @@ export function buildModeratorView(
 ): ModeratorView {
   const nameOf = nameLookup(state);
   const { amulet, pendingVampireKill: marked, pendingHunterShot: shot } = state;
-  return {
+  const view: ModeratorView = {
     role: 'moderator',
     roomCode: room.code,
     phase: state.phase,
@@ -254,5 +258,48 @@ export function buildModeratorView(
     endedReasonTh: state.endedReasonTh,
     log: buildLog(state),
     canUndo,
+  };
+  return isAutomatic(state) ? withoutSecrets(view, state, records) : view;
+}
+
+/** What the console shows a moderator who may be playing: nothing that the other players do not know. */
+function withoutSecrets(view: ModeratorView, state: GameState, records: PlayerRecord[]): ModeratorView {
+  const known = new Map(buildPlayerList(state, records, false).map((entry) => [entry.id, entry]));
+  const shot = buildHunterShot(state, false);
+  const nomination = view.day?.nomination;
+  return {
+    ...view,
+    players: view.players.map(({ dealtKey: _dealt, ...player }) => {
+      const { roleKey = null, roleNameEn = null, roleNameTh = null } = known.get(player.id) ?? {};
+      return { ...player, role: roleKey, roleNameEn, roleNameTh };
+    }),
+    awards: [],
+    voteOut: buildVoteOut(state, false),
+    dayDeaths: buildDayDeaths(state, false),
+    history: [],
+    canUndo: false,
+    amulet: null,
+    lovers: null,
+    cultMemberIds: [],
+    pendingVampireKill: null,
+    pendingHunterShot: shot && { hunterId: '', hunterName: shot.hunterName ?? '' },
+    night: null,
+    progress: buildNightProgress(state),
+    letter: buildLetter(state),
+    day: view.day && {
+      ...view.day,
+      endVote: { ...view.day.endVote, names: [] },
+      nomination: nomination
+        ? {
+            ...nomination,
+            votes: {},
+            voteWeights: {},
+            // Who has voted is no secret, and how it stands is one until the end.
+            tally: nomination.result ? nomination.tally : { live: 0, die: 0, total: nomination.tally.total },
+            eligibleVoters: nomination.eligibleVoters.map((voter) => ({ ...voter, voteWeight: 1 })),
+          }
+        : null,
+    },
+    log: [],
   };
 }

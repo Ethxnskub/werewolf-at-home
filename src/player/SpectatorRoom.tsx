@@ -10,6 +10,7 @@ import { endSections, SectionNav } from '../components/SectionNav';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
+import { LetterCard } from '../components/LetterCard';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { PlayerName } from '../components/PlayerName';
 import { SoundToggle } from '../components/SoundToggle';
@@ -158,6 +159,7 @@ export function SpectatorRoom({
         {view && (
           <>
             {view.pendingHunterShot && <HunterAim shot={view.pendingHunterShot} lang={lang} />}
+            <LetterCard letter={view.letter} lang={lang} />
             {stopped && <GameStopped lang={lang} />}
             <NowPlaying view={view} lang={lang} />
             {view.game && (
@@ -233,7 +235,11 @@ function NowPlaying({ view, lang }: { view: SpectatorView; lang: Language }) {
       return (
         <section className="pl-card pl-night-wait">
           <h2 className="pl-title">{pick(lang, 'The night is over', 'จบกลางคืนแล้ว')}</h2>
-          <p className="muted">{pick(lang, 'Waiting for the moderator to review the night.', 'รอผู้ดำเนินเกมตรวจสอบผลกลางคืน')}</p>
+          <p className="muted">
+            {view.settings.auto
+              ? pick(lang, 'The day starts in a moment.', 'อีกสักครู่จะเริ่มกลางวัน')
+              : pick(lang, 'Waiting for the moderator to review the night.', 'รอผู้ดำเนินเกมตรวจสอบผลกลางคืน')}
+          </p>
         </section>
       );
     case 'DAY':

@@ -1,6 +1,5 @@
-import { roleDefinition } from '../../shared/roles.js';
 import type { RoleAccess, SpectatorView } from '../../shared/views.js';
-import { currentStep, tallyOf } from '../game/helpers.js';
+import { tallyOf } from '../game/helpers.js';
 import type { GameState } from '../game/types.js';
 import type { PlayerRecord, RoomRecord } from '../store.js';
 import {
@@ -11,22 +10,12 @@ import {
   buildEndVote,
   buildGameOver,
   buildHunterShot,
+  buildLetter,
+  buildNightProgress,
   buildPlayerList,
   buildVoteOut,
   nameLookup,
 } from './common.js';
-
-function buildNight({ phase, night }: GameState): SpectatorView['night'] {
-  if (phase !== 'NIGHT' || !night) return null;
-  // Steps that are not about one role, like the pack's, are only called "Night".
-  const role = roleDefinition(currentStep(night)?.kind ?? '');
-  return {
-    stepIndex: night.currentIndex,
-    stepCount: night.steps.length,
-    labelEn: role?.en ?? 'Night',
-    labelTh: role?.th ?? 'คืน',
-  };
-}
 
 function buildDay(state: GameState, now: number): SpectatorView['day'] {
   const { day } = state;
@@ -76,7 +65,8 @@ export function buildSpectatorView(
     settings: { ...state.settings },
     players: buildPlayerList(state, records, seesAllRoles),
     dawn: buildDawnSummary(state),
-    night: buildNight(state),
+    letter: buildLetter(state),
+    night: buildNightProgress(state),
     day: buildDay(state, now),
     pendingHunterShot: buildHunterShot(state, seesAllRoles),
     voteOut: buildVoteOut(state, seesAllRoles),
@@ -93,7 +83,7 @@ export function buildLobbySpectatorView(room: RoomRecord, records: PlayerRecord[
     roomCode: room.code,
     phase: 'LOBBY',
     round: 0,
-    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn },
+    settings: { revealOnDeath: room.revealOnDeath, amuletOn: room.amuletOn, auto: room.auto },
     players: buildLobbyPlayers(records),
     dawn: null,
     night: null,

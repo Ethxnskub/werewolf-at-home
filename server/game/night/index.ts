@@ -37,6 +37,8 @@ export function advanceNightStep(state: GameState): void {
     }
     countPackVotes(state);
   }
+  night.openedAt = Date.now();
+  night.doneAt = null;
   if (!currentStep(night)) reviewNight(state, night);
 }
 

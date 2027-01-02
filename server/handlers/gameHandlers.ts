@@ -77,10 +77,11 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const players = await listPlayers(room.id);
     if (players.length < 5 || players.length > 20) reject('A game needs between 5 and 20 players.');
     const wanted = (data.settings ?? {}) as ActionData;
-    const { revealOnDeath, amuletOn, timers } =
+    const { revealOnDeath, amuletOn, auto, timers } =
       (await updateRoomSettings(room.id, {
         revealOnDeath: asBoolean(wanted.revealOnDeath),
         amuletOn: asBoolean(wanted.amuletOn),
+        auto: asBoolean(wanted.auto),
       })) ?? room;
     const problem = validateRoleSetup(players.length, roleCounts);
     if (problem) reject(problem);
@@ -99,7 +100,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
         username,
       })),
       roleCounts,
-      settings: { revealOnDeath, amuletOn, timers },
+      settings: { revealOnDeath, amuletOn, auto, timers },
       wolfWaits: await loadWolfWaits(players),
     });
     await saveNewGame(state);

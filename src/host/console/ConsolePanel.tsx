@@ -11,6 +11,7 @@ import type { Send } from '../../room/useSend';
 import { DayPanel } from '../DayPanel';
 import { DeathSummaries } from '../DeathSummaries';
 import { EventLog } from '../EventLog';
+import { AutoNotice } from '../PlayAlong';
 import { ReconnectRequests } from '../ReconnectRequests';
 import { RoleSeenPanel, showsRoleSeen } from '../RoleSeenPanel';
 import { SpectatorsPanel, spectatorsWaiting } from '../SpectatorsPanel';
@@ -19,9 +20,13 @@ import { HunterShot, TeenageWerewolf, VampireMark } from './Decisions';
 import { NightConsole } from './NightConsole';
 import { PlayersPanel } from './PlayersPanel';
 
-/** Everything for running a game: two columns on a wide screen, four tabs on a phone. */
+/**
+ * Everything for running a game: two columns on a wide screen, four tabs on a phone. A game
+ * that runs itself leaves only what a moderator who plays along may see and do.
+ */
 export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: Language; send: Send }) {
   const { phase, night, day, pendingHunterShot, pendingVampireKill } = view;
+  const auto = Boolean(view.settings.auto);
   const players = bySeat(view.players);
   const [tab, setTab] = useState<'game' | 'players' | 'chat' | 'log'>('game');
   const unread = useUnread(view.chat?.messages, MODERATOR_ID, view.roomCode, tab === 'chat');
@@ -43,8 +48,9 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
     <>
       <div className="host-grid" data-tab={tab}>
         <div className="col">
+          {auto && <AutoNotice view={view} lang={lang} />}
           {/* Everything else waits for this. */}
-          {pendingHunterShot && <HunterShot shot={pendingHunterShot} players={players} lang={lang} send={send} />}
+          {pendingHunterShot && !auto && <HunterShot shot={pendingHunterShot} players={players} lang={lang} send={send} />}
           {phase === 'DEALING' && (
             <RoleSeenPanel players={players} lang={lang}>
               <div className="role-seen-actions">
@@ -72,7 +78,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           {inNight && night && <NightConsole view={view} night={night} lang={lang} send={send} />}
           {day && <DayPanel view={view} day={day} lang={lang} send={send} />}
           {pendingVampireKill && <VampireMark targetName={pendingVampireKill.targetName} lang={lang} />}
-          <EventLog view={view} lang={lang} send={send} defaultOpen shown={tab === 'log'} />
+          {!auto && <EventLog view={view} lang={lang} send={send} defaultOpen shown={tab === 'log'} />}
         </div>
 
         <div className="col">
@@ -82,7 +88,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
           {phase !== 'DEALING' && showsRoleSeen(view) && players.some((player) => !player.ready) && (
             <RoleSeenPanel players={players} lang={lang} />
           )}
-          <PlayersPanel players={players} lang={lang} send={send} />
+          <PlayersPanel auto={auto} players={players} lang={lang} send={send} />
           <ChatPanel chat={view.chat} lang={lang} youId={MODERATOR_ID} send={send} shown={tab === 'chat'} className="panel" />
           {!askSpectators && spectators}
           {teen && <TeenageWerewolf player={teen} phase={phase} lang={lang} send={send} />}
@@ -102,7 +108,7 @@ export function ConsolePanel({ view, lang, send }: { view: ModeratorView; lang: 
             badgeLabel: pick(lang, 'waiting for you', 'รอคุณตัดสินใจ')
           },
           { value: 'chat', label: pick(lang, 'Chat', 'แชท'), icon: 'chat', badge: unread, badgeLabel: pick(lang, 'new messages', 'ข้อความใหม่') },
-          { value: 'log', label: pick(lang, 'Log', 'บันทึก'), icon: 'list' }
+          ...(auto ? [] : [{ value: 'log' as const, label: pick(lang, 'Log', 'บันทึก'), icon: 'list' as const }])
         ]}
       />
     </>
