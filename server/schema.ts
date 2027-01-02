@@ -13,6 +13,8 @@ export const TABLES = [
     day_seconds INTEGER NOT NULL DEFAULT 600,
     nomination_seconds INTEGER NOT NULL DEFAULT 45,
     vote_seconds INTEGER NOT NULL DEFAULT 60,
+    turn_seconds INTEGER NOT NULL DEFAULT 60,
+    auto_on INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`,
@@ -24,6 +26,7 @@ export const TABLES = [
     token_hash TEXT NOT NULL,
     connected INTEGER NOT NULL DEFAULT 0,
     voice_muted INTEGER NOT NULL DEFAULT 0,
+    nudged_at INTEGER NOT NULL DEFAULT 0,
     avatar_id TEXT,
     language TEXT NOT NULL DEFAULT 'en',
     created_at INTEGER NOT NULL,
@@ -165,6 +168,12 @@ export const TABLES = [
     tries INTEGER NOT NULL DEFAULT 0,
     expires_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS lineups (
+    name_key TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    counts_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT PRIMARY KEY,
     count INTEGER NOT NULL,
@@ -187,10 +196,13 @@ export const ADDED_COLUMNS = [
   ['rooms', 'day_seconds', 'INTEGER NOT NULL DEFAULT 600'],
   ['rooms', 'nomination_seconds', 'INTEGER NOT NULL DEFAULT 45'],
   ['rooms', 'vote_seconds', 'INTEGER NOT NULL DEFAULT 60'],
+  ['rooms', 'turn_seconds', 'INTEGER NOT NULL DEFAULT 60'],
+  ['rooms', 'auto_on', 'INTEGER NOT NULL DEFAULT 0'],
   ['rooms', 'voice_on', 'INTEGER NOT NULL DEFAULT 0'],
   ['rooms', 'voice_applied', "TEXT NOT NULL DEFAULT ''"],
   ['players', 'avatar_id', 'TEXT'],
   ['players', 'voice_muted', 'INTEGER NOT NULL DEFAULT 0'],
+  ['players', 'nudged_at', 'INTEGER NOT NULL DEFAULT 0'],
   ['players', 'account_id', 'TEXT'],
   ['players', 'username', 'TEXT'],
   ['spectators', 'account_id', 'TEXT'],

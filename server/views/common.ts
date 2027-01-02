@@ -8,6 +8,7 @@ import type {
   EndDayVoteView,
   HunterShotView,
   LogEntry,
+  NightProgressView,
   PlayerGameOverView,
   PlayerListEntryView,
   PlayerRoleEntry,
@@ -16,7 +17,7 @@ import type {
 } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
-import { choicesOf, playerById, seatOrder } from '../game/helpers.js';
+import { choicesOf, currentStep, isAutomatic, playerById, seatOrder } from '../game/helpers.js';
 import type { DayState, GamePlayer, GameState } from '../game/types.js';
 import { winningPlayerIds } from '../game/win.js';
 import type { PlayerRecord } from '../store.js';
@@ -67,7 +68,7 @@ export function buildPlayerList(state: GameState, records: PlayerRecord[], seesA
       name,
       username,
       seatNo,
-      connected: record?.connected ?? player.connected,
+      connected: record?.connected ?? (player.connected && !player.left),
       avatar: record?.avatar ?? null,
       alive,
       ...(seesAllRoles ? roleNames(player.role) : isPublic && roleNames(apparentRole(player))),
@@ -189,6 +190,25 @@ export function buildDawnSummary(state: GameState): DawnSummaryView | null {
     sentAway: affected('banishedRound'),
     doubleElimination: night.steps.some((step) => step.kind === 'troublemaker' && choicesOf(night, step).some(({ choice }) => choice === 'use')),
   };
+}
+
+/** Steps that are not about one role, like the pack's, are only called "Night". */
+export function buildNightProgress({ phase, night }: GameState): NightProgressView | null {
+  if (phase !== 'NIGHT' || !night) return null;
+  const role = roleDefinition(currentStep(night)?.kind ?? '');
+  return {
+    stepIndex: night.currentIndex,
+    stepCount: night.steps.length,
+    labelEn: role?.en ?? 'Night',
+    labelTh: role?.th ?? 'คืน',
+  };
+}
+
+/** The moderator reads the Ghost's letter out. Without one it is shown, from dawn until the next night. */
+export function buildLetter(state: GameState): string | null {
+  const step = state.night?.steps.find(({ kind }) => kind === 'ghost');
+  if (!step || !isAutomatic(state) || state.phase === 'NIGHT' || state.phase === 'DEALING') return null;
+  return choicesOf(state.night!, step)[0]?.text || null;
 }
 
 export function buildLog(state: GameState): LogEntry[] {

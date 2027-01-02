@@ -13,6 +13,7 @@ export interface RoomRecord {
   status: string;
   revealOnDeath: boolean;
   amuletOn: boolean;
+  auto: boolean;
   timers: GameTimers;
   voiceOn: boolean;
   /** The talking rules LiveKit was last given, or `failed:<time>`. */
@@ -29,6 +30,8 @@ export interface PlayerRecord {
   tokenHash: string;
   connected: boolean;
   voiceMuted: boolean;
+  /** When the moderator last reminded them that everyone is waiting. */
+  nudgedAt: number;
   avatar: string | null;
   language: Language;
   createdAt: number;
@@ -82,6 +85,8 @@ export interface RoomRow {
   day_seconds: number;
   nomination_seconds: number;
   vote_seconds: number;
+  turn_seconds: number;
+  auto_on: number;
   voice_on: number;
   voice_applied: string;
   created_at: number;
@@ -96,6 +101,7 @@ export interface PlayerRow {
   token_hash: string;
   connected: number;
   voice_muted: number;
+  nudged_at: number;
   avatar_id: string | null;
   language: string;
   created_at: number;
@@ -153,7 +159,13 @@ export function mapRoom(row: RoomRow): RoomRecord {
     status: row.status,
     revealOnDeath: Boolean(row.reveal_on_death),
     amuletOn: Boolean(row.amulet_on),
-    timers: { day: Number(row.day_seconds), nomination: Number(row.nomination_seconds), vote: Number(row.vote_seconds) },
+    auto: Boolean(row.auto_on),
+    timers: {
+      day: Number(row.day_seconds),
+      nomination: Number(row.nomination_seconds),
+      vote: Number(row.vote_seconds),
+      turn: Number(row.turn_seconds),
+    },
     voiceOn: Boolean(row.voice_on),
     voiceApplied: row.voice_applied,
     createdAt: row.created_at,
@@ -170,6 +182,7 @@ export function mapPlayer(row: PlayerRow): PlayerRecord {
     tokenHash: row.token_hash,
     connected: Boolean(row.connected),
     voiceMuted: Boolean(row.voice_muted),
+    nudgedAt: Number(row.nudged_at ?? 0),
     avatar: row.avatar_id ?? null,
     language: normalizeLanguage(row.language),
     createdAt: row.created_at,

@@ -1,5 +1,6 @@
 import type { Server, Socket } from 'socket.io';
 import type { Outcome } from '../game/engine.js';
+import { isAutomatic } from '../game/helpers.js';
 import type { GameState } from '../game/types.js';
 import { broadcastRoom, readSocketAuth, type SocketAuth } from '../realtime.js';
 import { getRoomById, loadGameForRoom, saveGameState, stageSnapshot, type RoomRecord } from '../store.js';
@@ -17,6 +18,16 @@ export class Rejected extends Error {}
 
 export function reject(reason: string): never {
   throw new Rejected(reason);
+}
+
+/**
+ * What a moderator decides, and a game that runs itself does not leave to one: they may be
+ * playing. Pausing, more time, removing someone and stopping the game stay possible.
+ */
+const REFEREE = new Set(['night.next', 'night.setDeaths', 'night.confirm', 'vote.resolve', 'day.end', 'history.restore', 'moderator.override']);
+
+export function refuseReferee(state: GameState | undefined): void {
+  if (state && isAutomatic(state)) reject('This game runs by itself.');
 }
 
 /** Who is acting, and in which room. */
@@ -56,6 +67,7 @@ export function createHandlerContext(io: Server, socket: Socket, handle: Handler
     moderator: (event, run) =>
       member(event, async (turn) => {
         if (turn.auth.role !== 'moderator') reject('Only the moderator can do that.');
+        if (REFEREE.has(event)) refuseReferee(await loadGameForRoom(turn.room.id));
         return run(turn);
       }),
     player: (event, run) =>

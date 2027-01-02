@@ -1,4 +1,4 @@
-import type { Language, ModeratorNightStepView, ModeratorNightView, ModeratorView } from '../../api';
+import type { Language, ModeratorNightStepView, ModeratorNightView, ModeratorPlayerView, ModeratorView } from '../../api';
 import { Kbd, useShortcut } from '../../components/Kbd';
 import { ProgressRing } from '../../components/ProgressRing';
 import { StepProgress } from '../../components/StepProgress';
@@ -8,6 +8,7 @@ import { pick } from '../../i18n';
 import { fullNameFinder } from '../../players';
 import type { Send } from '../../room/useSend';
 import { nightActionText } from '../nightText';
+import { NudgeButton } from '../NudgeButton';
 import { Panel } from '../Panel';
 
 function statusLabel(status: ModeratorNightStepView['status'], lang: Language): string {
@@ -52,7 +53,9 @@ export function NightConsole({ view, night, lang, send }: { view: ModeratorView;
           total={night.steps.length}
           waiting={waiting}
           nameOf={fullNameFinder(view.players)}
+          late={current.actorIds.filter((id) => !chosen.includes(id)).flatMap((id) => view.players.find((player) => player.id === id) ?? [])}
           asking={skip.armed === current.id}
+          send={send}
           lang={lang}
           onNext={next}
         />
@@ -73,8 +76,10 @@ function CurrentStep({
   step,
   total,
   waiting,
+  late,
   nameOf,
   asking,
+  send,
   lang,
   onNext
 }: {
@@ -82,9 +87,12 @@ function CurrentStep({
   total: number;
   /** Names of those who have not chosen yet. */
   waiting: string[];
+  /** The same people, to be reminded. */
+  late: ModeratorPlayerView[];
   nameOf: (id: string) => string;
   /** The next tap goes on without them. */
   asking: boolean;
+  send: Send;
   lang: Language;
   onNext: () => void;
 }) {
@@ -147,6 +155,13 @@ function CurrentStep({
                 'ผู้เล่นส่งตัวเลือกของตัวเองจากมือถือ ผู้ดำเนินเกมเพียงเรียกขั้นตอน'
               )}
             </p>
+          )}
+          {late.length > 0 && (
+            <div className="row">
+              {late.map((player) => (
+                <NudgeButton key={player.id} player={player} lang={lang} send={send} named />
+              ))}
+            </div>
           )}
           {asking && (
             <p className="small night-control-skip" role="alert">

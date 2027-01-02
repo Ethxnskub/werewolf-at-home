@@ -71,10 +71,10 @@ const stats = async () => (await call<StatsView>('GET', '/api/stats', host)).bod
 describe('timers chosen by the moderator', () => {
   it('start at the usual times and drive the day, the nomination and the vote', async () => {
     const { act, as, start, players, setRole } = await room();
-    expect((await act('client.sync')).view.settings.timers).toEqual({ day: 600, nomination: 45, vote: 60 });
+    expect((await act('client.sync')).view.settings.timers).toEqual({ day: 600, nomination: 45, vote: 60, turn: 60 });
     await act('settings.update', { timers: { day: 180, vote: 30 } });
     const changed = await act('settings.update', { timers: { nomination: 90, day: 7 } });
-    expect(changed.view.settings.timers).toEqual({ day: 180, nomination: 90, vote: 30 });
+    expect(changed.view.settings.timers).toEqual({ day: 180, nomination: 90, vote: 30, turn: 60 });
     expect(changed.view.settings.revealOnDeath).toBe(true);
 
     await start();
@@ -344,5 +344,118 @@ describe('leaderboard and past games', () => {
       { name: 'Mind', username: null, games: 2, wins: 2, survived: 2, awards: 2, topRole: 'seer' },
       { name: 'Nut', username: null, games: 2, wins: 1, survived: 2, awards: 0, topRole: 'villager' },
     ]);
+  });
+});
+
+describe('the moderator’s own tools', () => {
+  it('lists every room that is still there, for anyone with the password', async () => {
+    type Rooms = { rooms: Array<{ code: string; phase: string; round: number; playerCount: number; auto: boolean }> };
+    const listed = async (headers = host) => (await call<Rooms>('GET', '/api/moderator/rooms', headers)).body.rooms;
+    const first = await room();
+    const second = await room(['Ann']);
+    await second.act('settings.update', { auto: true });
+    await first.start();
+    const other = await call<{ token: string }>('POST', '/api/moderator/auth', {}, { password: MODERATOR_PASSWORD });
+    const rooms = await listed({ 'x-moderator-session': other.body.token });
+    expect(rooms[0]).toMatchObject({ code: second.code, phase: 'LOBBY', round: 0, playerCount: 1, auto: true });
+    expect(rooms.find(({ code }) => code === first.code)).toMatchObject({ phase: 'DEALING', playerCount: 6, auto: false });
+
+    await first.act('game.toLobby');
+    expect((await listed()).find(({ code }) => code === first.code)).toMatchObject({ phase: 'LOBBY', round: 0 });
+    await first.act('room.leave');
+    expect((await listed()).some(({ code }) => code === first.code)).toBe(false);
+    expect((await call('GET', '/api/moderator/rooms')).status).toBe(403);
+  });
+
+  it('keeps role setups under a name, replaces them, and takes nothing that is not one', async () => {
+    type Lineups = { lineups: Array<{ name: string; counts: Record<string, number> }> };
+    const put = (body: unknown, headers = host) => call<Lineups & { error?: string }>('PUT', '/api/moderator/lineups', headers, body);
+    const six = { werewolf: 2, seer: 1, villager: 3 };
+    expect((await put({ name: ' Friday ', counts: { ...six, hunter: 0 } })).body.lineups).toEqual([{ name: 'Friday', counts: six }]);
+    await put({ name: 'คืนวันเสาร์', counts: { ...six, villager: 4 } });
+    const again = await put({ name: 'FRIDAY', counts: { ...six, villager: 5 } });
+    expect(again.body.lineups).toHaveLength(2);
+    expect(again.body.lineups.find(({ name }) => name === 'FRIDAY')!.counts.villager).toBe(5);
+    for (const wrong of [{ name: '', counts: six }, { name: 'x'.repeat(25), counts: six }, { name: 'A', counts: { dragon: 5 } }, { name: 'A', counts: { seer: 2, villager: 4 } }, { name: 'A', counts: { villager: 4 } }, { name: 'A', counts: { villager: 21 } }, { name: 'A', counts: [] }, {}]) {
+      expect((await put(wrong)).status).toBe(400);
+    }
+    expect((await put({ name: 'A', counts: six }, {})).status).toBe(403);
+    for (let index = 0; index < 38; index += 1) await put({ name: `Lineup ${index}`, counts: six });
+    expect((await put({ name: 'One too many', counts: six })).body.error).toBe('too_many_lineups');
+    expect((await put({ name: 'Friday', counts: six })).status).toBe(200);
+    const left = await call<Lineups>('DELETE', `/api/moderator/lineups/${encodeURIComponent('คืนวันเสาร์')}`, host);
+    expect(left.body.lineups.some(({ name }) => name === 'คืนวันเสาร์')).toBe(false);
+    expect((await call('DELETE', '/api/moderator/lineups/nothing', host)).status).toBe(404);
+  });
+
+  it('reminds a player, and not again and again', async () => {
+    const { act, as, see, players } = await room();
+    expect((await as(0, 'player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(false);
+    expect((await act('player.nudge', { playerId: 'nobody' })).ack.ok).toBe(false);
+    await act('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+    expect((await see(1)).nudgedAt).toBe(0);
+    expect((await act('player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(true);
+    const { nudgedAt } = await see(1);
+    expect(nudgedAt).toBeGreaterThan(Date.now() - 5000);
+    expect((await see(2)).nudgedAt).toBe(0);
+    expect((await act('player.nudge', { playerId: players[1]!.id })).ack.ok).toBe(true);
+    expect((await see(1)).nudgedAt).toBe(nudgedAt);
+  });
+});
+
+describe('leaving on your own', () => {
+  it('gives the seat up, in the lobby and during a game', async () => {
+    const { code, act, as, players } = await room();
+    await as(1, 'player.leave');
+    const names = async () => (await act('client.sync')).view.players.map(({ name, seatNo }) => `${seatNo} ${name}`);
+    expect(await names()).toEqual(['1 Ada', '2 Cora', '3 Dex', '4 Eli', '5 Fay']);
+    const knock = async (index: number) => (await call('GET', `/api/rooms/${code}/state`, players[index]!.headers)).status;
+    expect(await knock(1)).toBe(403);
+    // The name is free again at once.
+    expect((await call('POST', `/api/rooms/${code}/join`, {}, { name: 'Ben' })).status).toBe(201);
+
+    await act('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
+    await act('moderator.override', { action: 'setRole', playerId: players[5]!.id, roleKey: 'werewolf' });
+    await act('moderator.override', { action: 'setRole', playerId: players[0]!.id, roleKey: 'villager' });
+    await as(0, 'player.leave');
+    expect(await names()).toEqual(['1 Cora', '2 Dex', '3 Eli', '4 Fay', '5 Ben']);
+    expect(await knock(0)).toBe(403);
+    expect(await knock(2)).toBe(200);
+  });
+
+  it('keeps the dead and everyone after the end in the story, but deals them no more cards', async () => {
+    const { code, act, as, players, see, start, kill } = await room();
+    await start();
+    for (const index of [0, 1, 2, 3, 4, 5]) await act('moderator.override', { action: 'setRole', playerId: players[index]!.id, roleKey: index === 5 ? 'werewolf' : 'villager' });
+    await act('game.beginNight');
+    await kill(0);
+    await as(0, 'player.leave');
+    const left = async () => (await act('client.sync')).view.players.filter((player) => player.left).map(({ name }) => name);
+    expect(await left()).toEqual(['Ada']);
+    // They cannot be brought back to life, as nobody would be there.
+    expect((await act('moderator.override', { action: 'revive', playerId: players[0]!.id })).ack).toMatchObject({ ok: false, error: 'That player has left.' });
+
+    await act('moderator.override', { action: 'endGame', winner: 'village' });
+    await as(1, 'player.leave');
+    expect(await left()).toEqual(['Ada', 'Ben']);
+    const { game } = await see(2);
+    expect(game!.allRoles.map(({ name }) => name)).toEqual(NAMES);
+    expect(game!.winnerPlayerIds).toContain(players[0]!.id);
+
+    expect((await act('game.playAgain')).ack.ok).toBe(false);
+    const sub = await call<{ spectatorId: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name: 'Sub' });
+    const next = await act('game.playAgain', { spectatorIds: [sub.body.spectatorId], roleCounts: { werewolf: 1, villager: 4 } });
+    expect(next.view.players.map(({ name, seatNo }) => `${seatNo} ${name}`)).toEqual(['1 Cora', '2 Dex', '3 Eli', '4 Fay', '5 Sub']);
+  });
+
+  it('is not undone by going back a step', async () => {
+    const { act, as, players, start } = await room();
+    await start();
+    for (const index of [0, 1, 2, 3, 4, 5]) await act('moderator.override', { action: 'setRole', playerId: players[index]!.id, roleKey: index === 5 ? 'werewolf' : 'villager' });
+    await act('game.beginNight');
+    await act('moderator.override', { action: 'kill', playerId: players[1]!.id });
+    await as(0, 'player.leave');
+    const { view } = await act('moderator.override', { action: 'undo' });
+    expect(view.players.map(({ name, alive }) => [name, alive])).toEqual(NAMES.slice(1).map((name) => [name, true]));
   });
 });

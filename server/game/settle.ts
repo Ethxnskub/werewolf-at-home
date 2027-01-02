@@ -39,7 +39,7 @@ export function goOnAfterShot(state: GameState, shot: NonNullable<GameState['pen
 export function dropShotOf(state: GameState, playerId: string): void {
   const shot = state.pendingHunterShot;
   const hunter = playerById(state, playerId);
-  if (shot?.hunterId !== playerId || (hunter && !hunter.alive)) return;
+  if (shot?.hunterId !== playerId || (hunter && !hunter.alive && !hunter.left)) return;
   state.pendingHunterShot = null;
   goOnAfterShot(state, shot);
 }

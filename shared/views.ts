@@ -7,6 +7,8 @@ export type Phase = 'LOBBY' | 'DEALING' | 'NIGHT' | 'DAWN_REVIEW' | 'DAY' | 'VOT
 export interface GameSettings {
   revealOnDeath: boolean;
   amuletOn: boolean;
+  /** The night and the morning go on by themselves, and the moderator may play. Missing on older games. */
+  auto?: boolean;
   /** Missing on games dealt before timers could be chosen. */
   timers?: GameTimers;
 }
@@ -32,6 +34,16 @@ export interface AwardView {
 export interface AccountView {
   email: string;
   username: string;
+}
+
+/** One line of the moderator's list of rooms. */
+export interface RoomSummaryView {
+  code: string;
+  phase: Phase;
+  round: number;
+  playerCount: number;
+  auto: boolean;
+  createdAt: number;
 }
 
 export interface PastGame {
@@ -67,7 +79,7 @@ export interface StatsView {
 export type ChatChannel = 'all' | 'wolves' | 'dead';
 
 /** Why someone cannot write to everyone right now. */
-export type ChatClosed = 'night' | 'silenced' | 'away' | 'out' | 'letters' | 'shot' | 'watching';
+export type ChatClosed = 'night' | 'silenced' | 'away' | 'out' | 'letters' | 'shot' | 'watching' | 'playing';
 
 export interface ChatMessageView {
   id: string;
@@ -143,6 +155,8 @@ export interface ModeratorPlayerView {
   lastSeenAt?: number;
   language: Language;
   alive: boolean;
+  /** Gave up their seat after they had died or the game was over. */
+  left?: boolean;
   ready: boolean;
   role: string | null;
   roleNameEn: string | null;
@@ -238,6 +252,14 @@ export interface ModeratorDayView {
   lastVoteResult: VoteResultView | null;
 }
 
+/** Which turn of the night is open, without saying whose choice it waits for. */
+export interface NightProgressView {
+  stepIndex: number;
+  stepCount: number;
+  labelEn: string;
+  labelTh: string;
+}
+
 export interface ModeratorView {
   role: 'moderator';
   roomCode: string;
@@ -264,6 +286,9 @@ export interface ModeratorView {
   pendingHunterShot: { hunterId: string; hunterName: string } | null;
   dawn: DawnSummaryView | null;
   night: ModeratorNightView | null;
+  /** Only in a game that runs itself, where `night` and everything else that is secret stays empty. */
+  progress?: NightProgressView | null;
+  letter?: string | null;
   day: ModeratorDayView | null;
   winner: string | null;
   winners: string[];
@@ -323,7 +348,7 @@ export interface DawnPlayerView {
 }
 
 /** Why someone cannot talk in voice chat at the moment. */
-export type VoiceSilence = 'muted' | 'spectator' | 'dead' | 'night' | 'silenced' | 'away';
+export type VoiceSilence = 'muted' | 'spectator' | 'dead' | 'night' | 'quiet' | 'silenced' | 'away' | 'playing';
 
 export interface VoiceView {
   on: boolean;
@@ -405,6 +430,8 @@ export interface PlayerNightPromptView {
   packAgreed: boolean;
   canHeal: boolean;
   canKill: boolean;
+  /** When the next role is called anyway. Null where the moderator decides that. */
+  deadline?: number | null;
 }
 
 export interface PlayerNightResultView {
@@ -465,6 +492,7 @@ export interface HunterShotView {
 export interface PlayerPendingHunterView extends HunterShotView {
   canShoot: boolean;
   legalTargets: PlayerTargetView[];
+  deadline?: number | null;
 }
 
 export interface PlayerGameOverView {
@@ -519,6 +547,8 @@ export interface PlayerView {
   players: PlayerListEntryView[];
   allies: PlayerAllyView[];
   dawn: DawnSummaryView | null;
+  /** What the Ghost wrote tonight. Without a moderator to read it out, everyone finds it on their screen. */
+  letter?: string | null;
   nightWait: NightWaitView | null;
   nightPrompt: PlayerNightPromptView | null;
   nightResult: PlayerNightResultView | null;
@@ -527,6 +557,8 @@ export interface PlayerView {
   voteOut: VoteOutView | null;
   dayDeaths: DayDeathView[];
   game: PlayerGameOverView | null;
+  /** When the moderator last reminded this player. Zero if never. */
+  nudgedAt?: number;
   message: string | null;
 }
 
@@ -542,7 +574,9 @@ export interface SpectatorView {
   settings: GameSettings;
   players: PlayerListEntryView[];
   dawn: DawnSummaryView | null;
-  night: { stepIndex: number; stepCount: number; labelEn: string; labelTh: string } | null;
+  /** What the Ghost wrote tonight. Without a moderator to read it out, everyone finds it on their screen. */
+  letter?: string | null;
+  night: NightProgressView | null;
   day: {
     endVote: EndDayVoteView;
     timerEndsAt: number | null;

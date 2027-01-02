@@ -1,21 +1,24 @@
-/** How long each part of the day lasts, in seconds. The moderator picks these per room. */
+/** How long each part of a game lasts, in seconds. The moderator picks these per room. */
 export interface GameTimers {
   day: number;
   nomination: number;
   vote: number;
+  /** One role's turn at night. Only a game without a moderator stops waiting. */
+  turn: number;
 }
 
-export const DEFAULT_TIMERS: GameTimers = { day: 600, nomination: 45, vote: 60 };
+export const DEFAULT_TIMERS: GameTimers = { day: 600, nomination: 45, vote: 60, turn: 60 };
 
 export const TIMER_CHOICES: Record<keyof GameTimers, number[]> = {
   day: [120, 180, 300, 420, 600, 900, 1200, 1800],
   nomination: [15, 30, 45, 60, 90, 120],
   vote: [15, 30, 45, 60, 90, 120, 180],
+  turn: [30, 45, 60, 90, 120, 180],
 };
 
-/** Games dealt before timers could be chosen have none stored. */
-export function timerMs(settings: { timers?: GameTimers }, timer: keyof GameTimers): number {
-  return (settings.timers ?? DEFAULT_TIMERS)[timer] * 1000;
+/** Games dealt before a timer could be chosen do not have it stored. */
+export function timerMs(settings: { timers?: Partial<GameTimers> }, timer: keyof GameTimers): number {
+  return (settings.timers?.[timer] ?? DEFAULT_TIMERS[timer]) * 1000;
 }
 
 /** Keeps only choices the lobby offers. */

@@ -123,6 +123,7 @@ const ACTION_LABELS: Record<string, [string, string]> = {
   'game.start': ['Start the game', 'เริ่มเกม'],
   'reconnect.decide': ['Answer the request', 'ตอบคำขอ'],
   'room.leave': ['Close the room', 'ปิดห้อง'],
+  'player.nudge': ['Remind the player', 'เตือนผู้เล่น'],
   'player.kick': ['Kick player', 'เตะผู้เล่นออก'],
   'lobby.reorder': ['Reorder players', 'จัดลำดับผู้เล่น'],
   'moderator.override': ['Apply moderator override', 'ใช้คำสั่งผู้ดำเนินเกม'],

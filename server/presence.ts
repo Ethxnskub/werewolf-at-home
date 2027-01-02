@@ -58,7 +58,8 @@ export async function markPlayerOnline(auth: SocketAuth): Promise<boolean> {
  * also stops polling. Rooms end only on `room.leave` or when they expire.
  */
 export function isModeratorAway(io: Server, auth: SocketAuth, snapshot: RoomSnapshot): boolean {
-  if (auth.role === 'moderator') return false;
+  // A game that runs itself needs nobody at the console.
+  if (auth.role === 'moderator' || snapshot.room.auto) return false;
   if (socketsInRoom(io, auth.roomId, { role: 'moderator' }).some((socket) => socket.connected)) return false;
   return Date.now() - snapshot.moderatorSeenAt > MODERATOR_GRACE_MS;
 }

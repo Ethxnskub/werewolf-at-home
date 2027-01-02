@@ -89,3 +89,40 @@ test('the moderator hears the night fall together with its curtain', async ({ br
   for (const { at } of sounds) expect(Math.abs(at - curtains[0]!)).toBeLessThan(700);
   await host.context().close();
 });
+
+test('the last ten seconds of a vote tick, but not on a phone without sound', async ({ browser, request }) => {
+  const { seats, as, moderate, playToDay, openHost, openSeat } = await table(request, ['Ada', 'Ben', 'Cora', 'Dex', 'Eli', 'Fay']);
+  await moderate('settings.update', { timers: { vote: 15 } });
+  await playToDay(['werewolf', 'villager', 'villager', 'villager', 'villager', 'villager']);
+  const quiet = await openSeat(browser, 2);
+  const screens = [await openHost(browser), await openSeat(browser, 1), quiet];
+  for (const page of screens) {
+    await page.evaluate(() => {
+      const ticks: number[] = [];
+      Object.assign(window, { ticks });
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        ticks.push(performance.timeOrigin + performance.now());
+        return start.apply(this, args);
+      };
+    });
+    await page.mouse.click(2, 300);
+  }
+  await quiet.keyboard.press('Escape');
+  await quiet.getByRole('button', { name: 'Turn game sounds off' }).click();
+  const ticksOf = (page: Page) => page.evaluate(() => (window as unknown as { ticks: number[] }).ticks);
+
+  // The day may be stopped. A vote has its own clock.
+  await moderate('day.pause', { paused: true });
+  await as(0, 'nomination.make', { nomineeId: seats[1]!.playerId });
+  await as(2, 'nomination.second');
+  const began = Date.now();
+  for (const page of screens.slice(0, 2)) {
+    await expect.poll(async () => (await ticksOf(page)).length, { timeout: 17_000 }).toBe(10);
+    const ticks = await ticksOf(page);
+    expect(Math.abs(ticks[0]! - began - 5000)).toBeLessThan(600);
+    for (const [index, at] of ticks.slice(1).entries()) expect(Math.abs(at - ticks[index]! - 1000)).toBeLessThan(200);
+  }
+  expect(await ticksOf(quiet)).toEqual([]);
+  for (const page of screens) await page.context().close();
+});

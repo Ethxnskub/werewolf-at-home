@@ -28,6 +28,8 @@ const THAI: Record<string, string> = {
   'Do not include a player initial.': 'ห้ามใช้ตัวอักษรย่อชื่อผู้เล่น',
   'Night review is not open.': 'ยังไม่ถึงช่วงตรวจสอบกลางคืน',
   'No night review is ready.': 'ยังไม่ถึงช่วงตรวจสอบกลางคืน',
+  'This game runs by itself.': 'เกมนี้ดำเนินเอง',
+  'That player has left.': 'ผู้เล่นคนนี้ออกไปแล้ว',
   // By day
   'Day is not active.': 'ตอนนี้ไม่ใช่กลางวัน',
   'The day is not open.': 'ตอนนี้ไม่ใช่กลางวัน',

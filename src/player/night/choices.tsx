@@ -30,14 +30,16 @@ function targetOptions({ view, prompt, lang }: ChoiceProps): RadioCardOption[] {
 }
 
 /** The Ghost's message to the living. */
-export function GhostLetter({ lang, sending, submit }: ChoiceProps) {
+export function GhostLetter({ view, lang, sending, submit }: ChoiceProps) {
   const [text, setText] = useState('');
   const letter = text.trim();
   return (
     <>
       <div className="pl-pick-head">
         <span className="pl-pick-label">
-          {pick(lang, 'Whisper one message for the moderator', 'กระซิบข้อความหนึ่งครั้งถึงผู้ดำเนินเกม')}
+          {view.settings.auto
+            ? pick(lang, 'Whisper one message to the village', 'กระซิบข้อความหนึ่งครั้งถึงหมู่บ้าน')
+            : pick(lang, 'Whisper one message for the moderator', 'กระซิบข้อความหนึ่งครั้งถึงผู้ดำเนินเกม')}
         </span>
         <span className="pl-pick-count tabular">{text.length}/{LETTER_LENGTH}</span>
       </div>

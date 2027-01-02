@@ -1,9 +1,9 @@
 import type { GameSettings, Language } from '../api';
 import { pick } from '../i18n';
 
-/** The two choices for a room. They can be changed until the game starts. */
+/** The choices for a room. They can be changed until the game starts. */
 export function RoomOptions({
-  options: { revealOnDeath, amuletOn },
+  options: { revealOnDeath, amuletOn, auto = false },
   idPrefix,
   lang,
   onChange
@@ -15,6 +15,28 @@ export function RoomOptions({
 }) {
   return (
     <div className="settings-group">
+      <label className="switch-row">
+        <span className="switch-copy">
+          <span id={`${idPrefix}-auto`}>{pick(lang, 'Automatic moderator', 'ผู้ดำเนินเกมอัตโนมัติ')}</span>
+          <small>
+            {pick(
+              lang,
+              'The night goes on by itself when a role has chosen, so you can play too. The console then shows no secrets.',
+              'กลางคืนดำเนินต่อเองเมื่อแต่ละบทบาทเลือกเสร็จ คุณจึงเล่นด้วยได้ และคอนโซลจะไม่แสดงความลับ'
+            )}
+          </small>
+        </span>
+        <span className="switch-control">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-labelledby={`${idPrefix}-auto`}
+            checked={auto}
+            onChange={(event) => onChange({ auto: event.target.checked })}
+          />
+          <span className="switch-ui" aria-hidden="true" />
+        </span>
+      </label>
       <label className="switch-row">
         <span className="switch-copy">
           <span id={`${idPrefix}-reveal`}>{pick(lang, 'Reveal role on death', 'เปิดเผยบทบาทเมื่อตาย')}</span>

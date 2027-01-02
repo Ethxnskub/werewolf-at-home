@@ -9,22 +9,23 @@ import { useSkillCast } from './SkillCast';
 export function NightPanel({ view, lang, send }: { view: PlayerView; lang: Language; send: Send }) {
   const { layer, castSkill } = useSkillCast();
   const { nightResult: result, nightPrompt: prompt } = view;
+  const auto = Boolean(view.settings.auto);
   return (
     <>
       {result ? (
-        <NightResult result={result} lang={lang} />
+        <NightResult result={result} auto={auto} lang={lang} />
       ) : prompt ? (
         // A new turn starts with nothing chosen.
         <NightTurn key={prompt.stepId} view={view} prompt={prompt} lang={lang} send={send} onCast={castSkill} />
       ) : (
-        <NightWait wait={view.nightWait} alive={view.you.alive} lang={lang} />
+        <NightWait wait={view.nightWait} alive={view.you.alive} auto={auto} lang={lang} />
       )}
       {layer}
     </>
   );
 }
 
-function NightResult({ result: { round, live, inspected }, lang }: { result: PlayerNightResultView; lang: Language }) {
+function NightResult({ result: { round, live, inspected }, auto, lang }: { result: PlayerNightResultView; auto: boolean; lang: Language }) {
   return (
     <section
       className="pl-night-result"
@@ -43,7 +44,9 @@ function NightResult({ result: { round, live, inspected }, lang }: { result: Pla
         </div>
       ))}
       <p className="night-result-note">
-        {live
+        {live && auto
+          ? pick(lang, 'Keep this to yourself, and close your eyes again.', 'เก็บผลนี้เป็นความลับ แล้วหลับตาอีกครั้ง')
+          : live
           ? pick(
               lang,
               'Keep this to yourself. Close your eyes and wait for the moderator.',
@@ -55,7 +58,7 @@ function NightResult({ result: { round, live, inspected }, lang }: { result: Pla
   );
 }
 
-function NightWait({ wait, alive, lang }: { wait: NightWaitView | null; alive: boolean; lang: Language }) {
+function NightWait({ wait, alive, auto, lang }: { wait: NightWaitView | null; alive: boolean; auto: boolean; lang: Language }) {
   return (
     <section
       className={`pl-card pl-night-wait ${alive ? 'pl-night-sleep' : ''}`}
@@ -69,7 +72,7 @@ function NightWait({ wait, alive, lang }: { wait: NightWaitView | null; alive: b
       {wait ? (
         <>
           <h2 className="pl-title">
-            {pick(lang, 'The moderator is with the', 'ผู้ดำเนินเกมกำลังอยู่กับ')}{' '}
+            {auto ? pick(lang, 'Awake now:', 'กำลังตื่นอยู่:') : pick(lang, 'The moderator is with the', 'ผู้ดำเนินเกมกำลังอยู่กับ')}{' '}
             {lang === 'th' ? wait.labelTh : wait.labelEn}
           </h2>
           <p className="pl-wait-line">
@@ -82,7 +85,9 @@ function NightWait({ wait, alive, lang }: { wait: NightWaitView | null; alive: b
         </>
       ) : (
         <p className="pl-script">
-          {pick(lang, 'Keep your eyes closed. Wait for the moderator to call you.', 'หลับตาลง รอผู้ดำเนินเกมเรียกคุณ')}
+          {auto
+            ? pick(lang, 'Keep your eyes closed until it is your turn.', 'หลับตาไว้จนกว่าจะถึงตาคุณ')
+            : pick(lang, 'Keep your eyes closed. Wait for the moderator to call you.', 'หลับตาลง รอผู้ดำเนินเกมเรียกคุณ')}
         </p>
       )}
     </section>

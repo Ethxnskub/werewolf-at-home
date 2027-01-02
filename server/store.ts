@@ -14,4 +14,5 @@ export * from './store/results.js';
 export * from './store/chat.js';
 export * from './store/avatars.js';
 export * from './store/accounts.js';
+export * from './store/lineups.js';
 export { normalizeLanguage } from './store/common.js';

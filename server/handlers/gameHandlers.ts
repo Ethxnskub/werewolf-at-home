@@ -6,7 +6,7 @@ import {
   judgeTeenageWerewolf,
   markPlayerReady,
   overrideEndGame,
-  overrideKickPlayer,
+  leaveGame,
   overrideKill,
   overrideRevive,
   overrideSetRole,
@@ -62,7 +62,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     previous.updatedAt = Date.now();
     // Whoever was removed since then has no seat to come back to.
     const seated = new Set((await listPlayers(previous.roomId)).map(({ id }) => id));
-    for (const { id } of [...previous.players]) if (!seated.has(id)) overrideKickPlayer(previous, id);
+    for (const { id } of [...previous.players]) if (!seated.has(id)) leaveGame(previous, id);
     replaceLoadedGame(state, previous);
     await saveGameState(previous);
     await deleteSnapshotsFrom(state.id, point!.seq);
@@ -77,10 +77,11 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const players = await listPlayers(room.id);
     if (players.length < 5 || players.length > 20) reject('A game needs between 5 and 20 players.');
     const wanted = (data.settings ?? {}) as ActionData;
-    const { revealOnDeath, amuletOn, timers } =
+    const { revealOnDeath, amuletOn, auto, timers } =
       (await updateRoomSettings(room.id, {
         revealOnDeath: asBoolean(wanted.revealOnDeath),
         amuletOn: asBoolean(wanted.amuletOn),
+        auto: asBoolean(wanted.auto),
       })) ?? room;
     const problem = validateRoleSetup(players.length, roleCounts);
     if (problem) reject(problem);
@@ -99,7 +100,7 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
         username,
       })),
       roleCounts,
-      settings: { revealOnDeath, amuletOn, timers },
+      settings: { revealOnDeath, amuletOn, auto, timers },
       wolfWaits: await loadWolfWaits(players),
     });
     await saveNewGame(state);
@@ -158,11 +159,12 @@ export function registerGameHandlers({ io, moderator, player }: HandlerContext):
     const state = await loadGame();
     if (state.phase !== 'ENDED') reject('The game has not ended yet.');
     const records = await listPlayers(room.id);
-    const players = [...state.players]
+    const players = state.players
+      .filter(({ left }) => !left)
       .sort((a, b) => a.seatNo - b.seatNo)
-      .map(({ id, name, seatNo, tokenHash, ...before }) => {
+      .map(({ id, name, tokenHash, ...before }, index) => {
         const { connected, language, accountId, username } = records.find((record) => record.id === id) ?? before;
-        return { id, name, seatNo, connected, language, tokenHash, accountId, username };
+        return { id, name, seatNo: index + 1, connected, language, tokenHash, accountId, username };
       });
     const joining = new Set(asStringArray(data.spectatorIds));
     const newcomers = joining.size > 0 ? (await listSpectators(room.id)).filter(({ id }) => joining.has(id)) : [];

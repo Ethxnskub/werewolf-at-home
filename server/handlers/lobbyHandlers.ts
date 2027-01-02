@@ -1,5 +1,5 @@
 import { parseTimers } from '../../shared/timers.js';
-import { overrideKickPlayer } from '../game/engine.js';
+import { leaveGame, overrideKickPlayer } from '../game/engine.js';
 import { freeName, readName } from '../names.js';
 import { broadcastRoom, closeRoom, roomChannel, showOut } from '../realtime.js';
 import {
@@ -11,6 +11,7 @@ import {
   listSpectators,
   loadGameForRoom,
   NoSeatError,
+  nudgePlayer,
   removePlayer,
   renamePlayer,
   renameSender,
@@ -21,6 +22,8 @@ import {
   type RoomSettingsPatch,
 } from '../store.js';
 import { asString, asStringArray, commitState, reject, type HandlerContext } from './context.js';
+
+const NUDGE_PAUSE_MS = 5000;
 
 export function registerLobbyHandlers({ io, socket, moderator, player }: HandlerContext): void {
   player('player.rename', async ({ room, playerId, data }) => {
@@ -33,15 +36,16 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
 
   moderator('settings.update', async ({ room, data }) => {
     const patch: RoomSettingsPatch = { timers: parseTimers(data.timers) };
-    const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined;
+    const timersOnly = data.revealOnDeath === undefined && data.amuletOn === undefined && data.auto === undefined;
     const phase = (await loadGameForRoom(room.id))?.phase ?? 'LOBBY';
     // Timers can also be changed after a game, for the next one.
     if (phase !== 'LOBBY' && !(phase === 'ENDED' && timersOnly)) reject('Settings can only be changed between games.');
     if (typeof data.revealOnDeath === 'boolean') patch.revealOnDeath = data.revealOnDeath;
     if (typeof data.amuletOn === 'boolean') patch.amuletOn = data.amuletOn;
-    const { revealOnDeath, amuletOn, timers } = (await updateRoomSettings(room.id, patch)) ?? reject('Room not found.');
+    if (typeof data.auto === 'boolean') patch.auto = data.auto;
+    const { revealOnDeath, amuletOn, auto, timers } = (await updateRoomSettings(room.id, patch)) ?? reject('Room not found.');
     await broadcastRoom(io, room.id);
-    return { ok: true, settings: { revealOnDeath, amuletOn, timers } };
+    return { ok: true, settings: { revealOnDeath, amuletOn, auto, timers } };
   });
 
   moderator('lobby.reorder', async ({ room, data }) => {
@@ -65,6 +69,24 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
   moderator('room.leave', async ({ room }) => {
     await closeRoom(io, room);
     socket.leave(roomChannel(room.id));
+  });
+
+  // Closing the page keeps the seat. This is for whoever says that they are going.
+  player('player.leave', async ({ room, playerId }) => {
+    const state = await loadGameForRoom(room.id);
+    if (state && leaveGame(state, playerId).ok) await commitState(io, state);
+    await removePlayer(playerId, room.id);
+    await broadcastRoom(io, room.id);
+  });
+
+  moderator('player.nudge', async ({ room, data }) => {
+    const target = await getPlayerById(asString(data.playerId) || reject('A player is required.'));
+    if (target?.roomId !== room.id) return reject('Player not found.');
+    // Tapping again and again does not make them any faster.
+    if (Date.now() - target.nudgedAt < NUDGE_PAUSE_MS) return { ok: true };
+    await nudgePlayer(target.id);
+    await broadcastRoom(io, room.id);
+    return { ok: true };
   });
 
   moderator('player.kick', async ({ room, data }) => {

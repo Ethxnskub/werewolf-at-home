@@ -338,7 +338,7 @@ test('someone who came back under a new name gets their seat back, and no role i
   await expect(next.getByText('Which role should be added?')).toHaveCount(0);
   await next.getByRole('button', { name: 'Start the next game' }).click();
   await host.getByRole('button', { name: 'Players', exact: true }).click();
-  await expect(host.getByTitle('New Cora')).toBeVisible();
+  await expect(host.getByTitle('New Cora', { exact: true })).toBeVisible();
   for (const page of [host, here]) await page.context().close();
 });
 

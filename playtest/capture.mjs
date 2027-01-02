@@ -374,12 +374,11 @@ async function main() {
 
   const hostContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
   await hostContext.addInitScript(
-    ({ code, token }) => {
+    (token) => {
       localStorage.setItem('moonlit.moderator.access', token);
-      localStorage.setItem(`moonlit.host.${code}`, '1');
       localStorage.setItem('moonlit.lang', 'en');
     },
-    { code, token },
+    token,
   );
   hostPage = await hostContext.newPage();
   hostPage.on('pageerror', (err) => pageErrors.push({ page: 'host', error: String(err?.message || err) }));

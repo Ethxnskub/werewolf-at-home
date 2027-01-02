@@ -1,5 +1,5 @@
 import { roleDefinition } from '../../shared/roles.js';
-import type { GameState } from './types.js';
+import type { GamePlayer, GameState } from './types.js';
 import { announceDayDeath, applyDeaths } from './deaths.js';
 import { addLog, playerById } from './helpers.js';
 import { allWinners } from './win.js';
@@ -67,6 +67,7 @@ export function overrideRevive(state: GameState, playerId: string): Outcome {
   const player = playerById(state, playerId);
   if (!player) return refuse('Unknown player.');
   if (player.alive) return refuse('That player is already alive.');
+  if (player.left) return refuse('That player has left.');
   if (state.phase === 'ENDED') return refuse('The game has ended.');
   player.alive = true;
   player.flags.diedRound = undefined;
@@ -77,23 +78,50 @@ export function overrideRevive(state: GameState, playerId: string): Outcome {
   return DONE;
 }
 
-export function overrideKickPlayer(state: GameState, playerId: string): Outcome {
-  const index = state.players.findIndex((player) => player.id === playerId);
-  if (index < 0) return refuse('Unknown player.');
-  const [removed] = state.players.splice(index, 1);
-  state.players.forEach((player, seatIndex) => {
-    player.seatNo = seatIndex + 1;
+/** The game goes on as if they had never had a seat. */
+function removePlayer(state: GameState, player: GamePlayer, event: 'moderator.kick' | 'player.left'): void {
+  const { id: playerId, name, username } = player;
+  state.players.splice(state.players.indexOf(player), 1);
+  state.players.forEach((other, seatIndex) => {
+    other.seatNo = seatIndex + 1;
   });
   if (state.lovers?.includes(playerId)) state.lovers = null;
   if (state.amulet?.holderId === playerId) state.amulet = null;
   if (state.pendingVampireKill?.targetId === playerId) state.pendingVampireKill = null;
   state.cultMembers = state.cultMembers.filter((id) => id !== playerId);
-  addLog(state, 'moderator.kick', { playerId, name: removed.name, username: removed.username });
+  addLog(state, event, { playerId, name, username });
   if (state.phase !== 'ENDED') {
     dropShotOf(state, playerId);
     checkWinOrSettle(state);
   }
   beginNightIfAllReady(state);
+}
+
+export function overrideKickPlayer(state: GameState, playerId: string): Outcome {
+  const player = playerById(state, playerId);
+  if (!player) return refuse('Unknown player.');
+  removePlayer(state, player, 'moderator.kick');
+  return DONE;
+}
+
+/**
+ * Someone gives up their seat. Whoever is alive is out of the game. The dead, and everyone
+ * once it is over, stay in its story, or the last page would lose a player with each who goes.
+ */
+export function leaveGame(state: GameState, playerId: string): Outcome {
+  const player = playerById(state, playerId);
+  if (!player) return refuse('Unknown player.');
+  if (player.alive && state.phase !== 'ENDED') {
+    removePlayer(state, player, 'player.left');
+    return DONE;
+  }
+  if (player.left) return DONE;
+  player.left = true;
+  if (state.phase === 'ENDED') return DONE;
+  addLog(state, 'player.left', { playerId, name: player.name, username: player.username });
+  dropShotOf(state, playerId);
+  // A Ghost would have had more to write.
+  settle(state);
   return DONE;
 }
 

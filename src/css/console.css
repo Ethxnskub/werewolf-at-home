@@ -593,7 +593,7 @@
 
 .voter-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: 2px 12px;
   margin: 0;
   padding: 0;
@@ -629,6 +629,26 @@
 .voter-name {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.nudge.btn-icon {
+  position: relative;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  color: var(--accent);
+}
+
+/* As easy to hit as every other button. */
+.nudge.btn-icon::after {
+  position: absolute;
+  inset: -5px;
+  content: '';
+}
+
+.voter .nudge {
+  margin-left: auto;
 }
 
 .voter-weight {

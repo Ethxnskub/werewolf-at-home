@@ -5,6 +5,8 @@ import { pick } from '../i18n';
 import { ProgressRing } from '../components/ProgressRing';
 import { Icon } from '../components/ui';
 import { TalkRing } from '../voice/speaking';
+import type { Send } from '../room/useSend';
+import { NudgeButton } from './NudgeButton';
 import { Panel } from './Panel';
 import { PlayerName } from '../components/PlayerName';
 
@@ -16,10 +18,13 @@ export function showsRoleSeen(view: Pick<ModeratorView, 'phase' | 'round'>): boo
 export function RoleSeenPanel({
   players,
   lang,
+  send,
   children
 }: {
   players: Array<Pick<ModeratorView['players'][number], 'id' | 'name' | 'seatNo' | 'ready' | 'connected'>>;
   lang: Language;
+  /** Lets the moderator remind whoever has not looked. */
+  send?: Send;
   children?: ReactNode;
 }) {
   const seen = players.filter((p) => p.ready).length;
@@ -55,6 +60,7 @@ export function RoleSeenPanel({
                     ? pick(lang, 'Not seen yet', 'ยังไม่ได้ดู')
                     : pick(lang, 'Offline', 'ออฟไลน์')}
               </span>
+              {send && status === 'sent' && <NudgeButton player={p} lang={lang} send={send} />}
             </li>
           );
         })}

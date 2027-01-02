@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { saveAvatar, type Language, type PlayerView } from '../api';
+import { useNavigate } from 'react-router-dom';
+import { leaveSeat, saveAvatar, type Language, type PlayerView } from '../api';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { ChatButton, ChatPanel, quickReplies } from '../components/Chat';
 import { HunterAim } from '../components/HunterAim';
+import { LetterCard } from '../components/LetterCard';
 import { PhaseCurtain } from '../components/motion';
 import { SoundToggle } from '../components/SoundToggle';
 import { toast, ToastViewport } from '../components/Toast';
@@ -12,8 +14,9 @@ import { phaseBannerText, phaseWord, pick } from '../i18n';
 import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, useStoppedGame, whileChanging } from '../room/useRoom';
+import { useLeavers } from '../room/useLeavers';
 import { useSend, type Send } from '../room/useSend';
-import { momentOf, useGameSounds } from '../sound';
+import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
 import { useVoice } from '../voice/useVoice';
 import { VoiceDock } from '../voice/VoiceDock';
@@ -24,6 +27,7 @@ import { HunterPanel } from './HunterPanel';
 import { LeaveDialog } from './LeaveDialog';
 import { Lobby } from './Lobby';
 import { NightPanel } from './night/NightPanel';
+import { useNudge } from './nudge';
 import { OutPanel } from './OutPanel';
 import { Results } from './Results';
 import { RoleSheet, type RoleSheetTab } from './RoleSheet';
@@ -76,6 +80,7 @@ export function PlayerRoom({
   setLang: (lang: Language) => void;
   onLeave: () => void;
 }) {
+  const navigate = useNavigate();
   const auth = useMemo(() => ({ code, playerToken: token }), [code, token]);
   const { view, late, changing, online, hostAway, departure, act } = useRoom<PlayerView>(auth);
   const yourName = view?.you.name;
@@ -101,6 +106,9 @@ export function PlayerRoom({
     useMemo(() => momentOf(view), [view]),
     { hold: busy, late }
   );
+  useLastSeconds(view?.day, view?.phase);
+  useNudge(view, lang);
+  useLeavers(view, lang);
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
   useEffect(() => {
@@ -165,6 +173,17 @@ export function PlayerRoom({
           <span className="room-chip-label">{pick(lang, 'Room', 'ห้อง')}</span> {code}
         </span>
         <div className="pl-header-right">
+          {view?.settings.auto && storage.getModeratorToken() && (
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost btn-icon"
+              aria-label={pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
+              title={pick(lang, 'Moderator console', 'คอนโซลผู้ดำเนินเกม')}
+              onClick={() => navigate(`/host/${code}`)}
+            >
+              <Icon name="sliders" size={18} />
+            </button>
+          )}
           <SoundToggle lang={lang} />
           <LangToggle lang={lang} onChange={setLang} />
           <button
@@ -179,7 +198,17 @@ export function PlayerRoom({
           </button>
         </div>
       </header>
-      <LeaveDialog open={leaving} code={code} lang={lang} onStay={() => setLeaving(false)} onLeave={onLeave} />
+      <LeaveDialog
+        open={leaving}
+        code={code}
+        stage={view?.phase === 'LOBBY' ? 'lobby' : view?.you.alive && view.phase !== 'ENDED' ? 'alive' : 'done'}
+        lang={lang}
+        onStay={() => setLeaving(false)}
+        onLeave={() => {
+          onLeave();
+          leaveSeat(auth);
+        }}
+      />
       {bannerText && (
         <div className="phase-banner" key={banner} role="status" aria-live="polite">
           {bannerText}
@@ -270,9 +299,10 @@ function GamePanels({ view, lang, send, onOpenRole }: { view: PlayerView; lang: 
   return (
     <>
       {pendingHunterShot?.canShoot && (
-        <HunterPanel players={players} targets={pendingHunterShot.legalTargets} lang={lang} send={send} />
+        <HunterPanel players={players} targets={pendingHunterShot.legalTargets} deadline={pendingHunterShot.deadline} lang={lang} send={send} />
       )}
       {pendingHunterShot && !pendingHunterShot.canShoot && <HunterAim shot={pendingHunterShot} lang={lang} />}
+      <LetterCard letter={view.letter} lang={lang} />
       {!you.alive && !view.nightPrompt && (
         <>
           <OutPanel view={view} lang={lang} />

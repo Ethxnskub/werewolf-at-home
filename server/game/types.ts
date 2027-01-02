@@ -52,6 +52,8 @@ export interface GamePlayer {
   role: string;
   originalRole: string;
   alive: boolean;
+  /** Gave up their seat after they had died or the game was over. They stay part of its story. */
+  left?: boolean;
   ready: boolean;
   flags: PlayerFlags;
 }
@@ -131,6 +133,9 @@ export interface NightState {
   resolved?: NightResult | null;
   confirmed?: boolean;
   privateResults?: Record<string, NightResult['inspected'][number]>;
+  /** When the open turn began, and when everyone in it had chosen. */
+  openedAt?: number;
+  doneAt?: number | null;
 }
 
 export interface Nomination {

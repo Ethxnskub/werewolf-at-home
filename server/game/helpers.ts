@@ -19,6 +19,11 @@ export function sideOf(player: GamePlayer): string {
   return roleDefinition(player.role)?.team === 'village' ? 'village' : player.role;
 }
 
+/** A game without a moderator, who may be one of the players. */
+export function isAutomatic({ settings, phase }: GameState): boolean {
+  return Boolean(settings.auto) && phase !== 'LOBBY' && phase !== 'ENDED';
+}
+
 export function playerById(state: GameState, id: string | null | undefined): GamePlayer | undefined {
   if (!id) return undefined;
   return state.players.find((player) => player.id === id);
@@ -107,7 +112,7 @@ export function awakeIn(state: GameState, step: NightStep): string[] {
   const isOver = night?.steps.slice(0, night.currentIndex).includes(step);
   return step.actorIds.filter((id) => {
     const player = playerById(state, id);
-    return player && (player.alive || step.kind === 'ghost') && (isOver || isCalledFor(player, step.kind));
+    return player && (player.alive || step.kind === 'ghost') && (isOver || (!player.left && isCalledFor(player, step.kind)));
   });
 }
 

@@ -1,6 +1,6 @@
 import { roleDefinition } from '../../../shared/roles';
 import type { Language, ModeratorPlayerView } from '../../api';
-import { ActionMenu } from '../../components/ActionMenu';
+import { ActionMenu, type ActionMenuItem } from '../../components/ActionMenu';
 import { Seat } from '../../components/Avatar';
 import { pick } from '../../i18n';
 import { roleNameOf } from '../../players';
@@ -11,8 +11,8 @@ import { LastSeen } from '../LastSeen';
 import { Panel } from '../Panel';
 import { PlayerName } from '../../components/PlayerName';
 
-/** Everyone in the game with their role, and what the moderator can do with them. */
-export function PlayersPanel({ players, lang, send }: { players: ModeratorPlayerView[]; lang: Language; send: Send }) {
+/** Everyone in the game with their role, and what the moderator can do with them. In an automatic game that is only to remove them. */
+export function PlayersPanel({ players, lang, send, auto = false }: { players: ModeratorPlayerView[]; lang: Language; send: Send; auto?: boolean }) {
   const alive = players.filter((player) => player.alive).length;
   return (
     <Panel
@@ -25,15 +25,38 @@ export function PlayersPanel({ players, lang, send }: { players: ModeratorPlayer
     >
       <ul className="list player-list">
         {players.map((player) => (
-          <PlayerRow key={player.id} player={player} lang={lang} send={send} />
+          <PlayerRow key={player.id} player={player} lang={lang} send={send} auto={auto} />
         ))}
       </ul>
     </Panel>
   );
 }
 
-function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lang: Language; send: Send }) {
+function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerView; lang: Language; send: Send; auto: boolean }) {
   const role = roleNameOf(p, lang);
+  const change: ActionMenuItem = p.alive
+    ? {
+        key: 'kill',
+        label: pick(lang, 'Mark as dead', 'ให้เสียชีวิต'),
+        confirmLabel: pick(lang, `Confirm: ${p.name} dies`, `ยืนยัน ${p.name} เสียชีวิต`),
+        icon: 'close',
+        danger: true,
+        onSelect: () => void send('moderator.override', { action: 'kill', playerId: p.id })
+      }
+    : {
+        key: 'revive',
+        label: pick(lang, 'Bring back to life', 'ชุบชีวิต'),
+        icon: 'shield',
+        onSelect: () => void send('moderator.override', { action: 'revive', playerId: p.id })
+      };
+  const remove: ActionMenuItem = {
+    key: 'kick',
+    label: pick(lang, 'Remove from the room', 'เตะออกจากห้อง'),
+    confirmLabel: kickNotice(lang, true, p.name),
+    icon: 'kick',
+    danger: true,
+    onSelect: () => void send('player.kick', { playerId: p.id })
+  };
   return (
     <li className={`list-item one-line ${p.alive ? '' : 'dead'}`}>
       <TalkRing id={p.id} />
@@ -43,7 +66,7 @@ function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lan
         <PlayerName {...p} />
         {!p.connected && (
           <span className="small muted block">
-            {pick(lang, 'Offline', 'ออฟไลน์')}
+            {p.left ? pick(lang, 'Left the room', 'ออกจากห้องแล้ว') : pick(lang, 'Offline', 'ออฟไลน์')}
             {p.lastSeenAt ? (
               <>
                 {' · '}
@@ -63,34 +86,12 @@ function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lan
             </span>
           )}
         </span>
-        <ActionMenu
-          label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
-          items={[
-            p.alive
-              ? {
-                  key: 'kill',
-                  label: pick(lang, 'Mark as dead', 'ให้เสียชีวิต'),
-                  confirmLabel: pick(lang, `Confirm: ${p.name} dies`, `ยืนยัน ${p.name} เสียชีวิต`),
-                  icon: 'close',
-                  danger: true,
-                  onSelect: () => void send('moderator.override', { action: 'kill', playerId: p.id })
-                }
-              : {
-                  key: 'revive',
-                  label: pick(lang, 'Bring back to life', 'ชุบชีวิต'),
-                  icon: 'shield',
-                  onSelect: () => void send('moderator.override', { action: 'revive', playerId: p.id })
-                },
-            {
-              key: 'kick',
-              label: pick(lang, 'Remove from the room', 'เตะออกจากห้อง'),
-              confirmLabel: kickNotice(lang, true, p.name),
-              icon: 'kick',
-              danger: true,
-              onSelect: () => void send('player.kick', { playerId: p.id })
-            }
-          ]}
-        />
+        {!p.left && (
+          <ActionMenu
+            label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
+            items={auto ? [remove] : [change, remove]}
+          />
+        )}
       </span>
     </li>
   );

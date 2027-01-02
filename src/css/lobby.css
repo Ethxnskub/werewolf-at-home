@@ -626,6 +626,39 @@ button.nw-join-qr {
   white-space: nowrap;
 }
 
+.saved-lineups {
+  display: grid;
+  gap: 8px;
+}
+
+.saved-lineups-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.saved-lineups-list,
+.saved-lineups-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.saved-lineups-form .input {
+  flex: 1 1 160px;
+}
+
+.lineup-size {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* It has a role for everyone who is here. */
+.lineup-preset[data-fits] .lineup-size {
+  color: var(--ok);
+}
+
 .role-setup-status {
   display: flex;
   flex-direction: column;
@@ -1079,7 +1112,7 @@ button.nw-join-qr {
 .role-seen-item {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0 10px;
   align-items: center;
   min-width: 0;
@@ -1097,7 +1130,22 @@ button.nw-join-qr {
   grid-row: 1 / 3;
 }
 
+.role-seen-item .nudge {
+  grid-area: 1 / 3 / 3;
+  margin-right: -6px;
+}
+
+.role-seen-item:has(.nudge) {
+  column-gap: 6px;
+}
+
+/* The button already says that they are waited for, and the words need the room. */
+.role-seen-item:has(.nudge) .role-seen-status .icon {
+  display: none;
+}
+
 .role-seen-name {
+  grid-column: 2;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1106,6 +1154,7 @@ button.nw-join-qr {
 }
 
 .role-seen-status {
+  grid-column: 2;
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -1360,4 +1409,69 @@ button.nw-join-qr {
   flex: none;
   margin-top: 2px;
   color: var(--accent);
+}
+
+/* ---------- A game that runs itself ---------- */
+
+.play-along,
+.letter-card.letter-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+}
+
+.play-along {
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-control);
+  background: var(--accent-soft);
+}
+
+.play-along .icon,
+.letter-card .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.play-along p {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  margin: 0;
+}
+
+.auto-notice.auto-notice {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.auto-notice > div {
+  flex: 1 1 260px;
+}
+
+.auto-notice p {
+  margin: 6px 0 0;
+}
+
+.letter-card h2 {
+  font-size: 18px;
+}
+
+.letter-card p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.turn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
 }

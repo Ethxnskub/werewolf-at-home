@@ -1,3 +1,5 @@
+import type { AccountProfile, AccountRecord } from '../../shared/accounts.js';
+import { roleDefinition } from '../../shared/roles.js';
 import { all, run } from '../db.js';
 import type { PastGame, PlayerStats, StatsView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
@@ -122,6 +124,36 @@ export function countWolfWaits(
 
 export async function loadWolfWaits(players: Parameters<typeof countWolfWaits>[1]): Promise<Map<string, number>> {
   return countWolfWaits(await listResults(), players);
+}
+
+/** How one account plays. Null until it has finished a game. */
+export function buildProfile(games: RatedGame[], accountId: string): AccountProfile | null {
+  const sides: AccountProfile['sides'] = { village: { games: 0, wins: 0 }, wolf: { games: 0, wins: 0 }, solo: { games: 0, wins: 0 } };
+  const roles = new Map<string, number>();
+  let streak = 0;
+  let bestStreak = 0;
+  for (const game of [...games].sort((a, b) => a.endedAt - b.endedAt)) {
+    const played = game.players.find((player) => player.accountId === accountId);
+    if (!played) continue;
+    const team = roleDefinition(played.roleKey)?.team;
+    const side = sides[team === 'village' || team === 'wolf' ? team : 'solo'];
+    side.games += 1;
+    if (played.won) side.wins += 1;
+    streak = played.won ? streak + 1 : 0;
+    bestStreak = Math.max(bestStreak, streak);
+    const card = played.dealt ?? played.roleKey;
+    roles.set(card, (roles.get(card) ?? 0) + 1);
+  }
+  const [top] = [...roles].sort(([, a], [, b]) => b - a);
+  return top ? { sides, topRole: { roleKey: top[0], games: top[1] }, streak, bestStreak } : null;
+}
+
+export async function loadAccountRecord({ id, username }: { id: string; username: string }): Promise<AccountRecord> {
+  const [games, usernames] = await Promise.all([listResults(), listUsernames()]);
+  const { leaderboard } = buildStats(games, usernames);
+  const at = leaderboard.findIndex((person) => person.username === username);
+  const own = leaderboard[at];
+  return { games: own?.games ?? 0, wins: own?.wins ?? 0, rank: at + 1, people: leaderboard.length, profile: buildProfile(games, id) };
 }
 
 /** Erases the names and roles. The empty row stops the same game from being recorded again. */

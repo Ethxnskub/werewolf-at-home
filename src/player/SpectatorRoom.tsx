@@ -10,6 +10,7 @@ import { endSections, SectionNav } from '../components/SectionNav';
 import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
+import { LetterCard } from '../components/LetterCard';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
 import { PlayerName } from '../components/PlayerName';
 import { SoundToggle } from '../components/SoundToggle';
@@ -22,8 +23,9 @@ import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../
 import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
+import { useLeavers } from '../room/useLeavers';
 import { useSend } from '../room/useSend';
-import { momentOf, useGameSounds } from '../sound';
+import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
 import { timerRemaining } from '../time';
 import { useVoice } from '../voice/useVoice';
@@ -58,6 +60,8 @@ export function SpectatorRoom({
   const bannerText = banner && phaseBannerText(banner, lang);
   const stopped = useStoppedGame(view?.phase);
   useBackGuard(`/watch/${code}`);
+  useLastSeconds(view?.day, view?.phase);
+  useLeavers(view, lang);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { hold: Boolean(death.current), late }
@@ -158,6 +162,7 @@ export function SpectatorRoom({
         {view && (
           <>
             {view.pendingHunterShot && <HunterAim shot={view.pendingHunterShot} lang={lang} />}
+            <LetterCard letter={view.letter} lang={lang} />
             {stopped && <GameStopped lang={lang} />}
             <NowPlaying view={view} lang={lang} />
             {view.game && (
@@ -233,7 +238,11 @@ function NowPlaying({ view, lang }: { view: SpectatorView; lang: Language }) {
       return (
         <section className="pl-card pl-night-wait">
           <h2 className="pl-title">{pick(lang, 'The night is over', 'จบกลางคืนแล้ว')}</h2>
-          <p className="muted">{pick(lang, 'Waiting for the moderator to review the night.', 'รอผู้ดำเนินเกมตรวจสอบผลกลางคืน')}</p>
+          <p className="muted">
+            {view.settings.auto
+              ? pick(lang, 'The day starts in a moment.', 'อีกสักครู่จะเริ่มกลางวัน')
+              : pick(lang, 'Waiting for the moderator to review the night.', 'รอผู้ดำเนินเกมตรวจสอบผลกลางคืน')}
+          </p>
         </section>
       );
     case 'DAY':

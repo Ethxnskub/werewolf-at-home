@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import type { Language, ModeratorView, SocketAuth } from '../api';
 import { pick } from '../i18n';
 import { PlayerName } from '../components/PlayerName';
@@ -20,6 +21,11 @@ export function VoicePanel({
   send: Send;
 }) {
   const voice = useVoice(auth, view.voice);
+  const playing = view.voice?.silence === 'playing';
+  const { leave } = voice;
+  useEffect(() => {
+    if (playing) leave();
+  }, [playing, leave]);
   if (!view.voice) return null;
   if (!view.voice.on) {
     return (
@@ -37,6 +43,26 @@ export function VoicePanel({
           <div className="voice-actions">
             <button type="button" className="btn btn-sm btn-primary" onClick={() => void send('voice.toggle', { on: true })}>
               {pick(lang, 'Turn on', 'เปิด')}
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (playing) {
+    return (
+      <section className="voice-dock" aria-label={pick(lang, 'Voice chat', 'แชทเสียง')}>
+        <div className="voice-row">
+          <span className="voice-icon" aria-hidden="true">
+            <Icon name="mic" size={20} />
+          </span>
+          <div className="voice-copy">
+            <strong>{pick(lang, 'Voice chat is on', 'แชทเสียงเปิดอยู่')}</strong>
+            <span className="small muted">{pick(lang, 'Join it from your player screen.', 'เข้าร่วมได้จากหน้าผู้เล่นของคุณ')}</span>
+          </div>
+          <div className="voice-actions">
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => void send('voice.toggle', { on: false })}>
+              {pick(lang, 'Turn off for everyone', 'ปิดสำหรับทุกคน')}
             </button>
           </div>
         </div>

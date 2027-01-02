@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { VoiceSilence, VoiceView } from '../shared/views.js';
 import type { SocketAuth } from './realtime.js';
 import type { GameState } from './game/types.js';
-import { isBanished, isSilenced } from './game/helpers.js';
+import { isAutomatic, isBanished, isSilenced } from './game/helpers.js';
 import {
   claimVoicePolicy,
   getRoomById,
@@ -43,7 +43,7 @@ export function voiceSilence(
   state: GameState | undefined,
   record?: Pick<PlayerRecord, 'id' | 'voiceMuted'>,
 ): VoiceSilence | null {
-  if (role === 'moderator') return null;
+  if (role === 'moderator') return state && isAutomatic(state) ? 'playing' : null;
   const open = !state || state.phase === 'LOBBY' || state.phase === 'ENDED';
   if (role === 'spectator') return open ? null : 'spectator';
   if (!record || record.voiceMuted) return 'muted';
@@ -51,7 +51,7 @@ export function voiceSilence(
   const player = state.players.find((entry) => entry.id === record.id);
   if (!player?.alive) return 'dead';
   if (state.phase === 'DEALING') return null;
-  if (state.phase !== 'DAY' && state.phase !== 'VOTING') return 'night';
+  if (state.phase !== 'DAY' && state.phase !== 'VOTING') return isAutomatic(state) ? 'quiet' : 'night';
   if (isSilenced(state, player)) return 'silenced';
   return isBanished(state, player) ? 'away' : null;
 }
@@ -106,7 +106,7 @@ async function loadPolicy(room: RoomRecord): Promise<VoicePolicy> {
     listPlayers(room.id),
     listSpectators(room.id),
   ]);
-  const people = new Map<string, boolean>([[HOST_IDENTITY, true]]);
+  const people = new Map<string, boolean>([[HOST_IDENTITY, voiceSilence('moderator', state) === null]]);
   for (const record of records) people.set(record.id, voiceSilence('player', state, record) === null);
   for (const spectator of spectators) people.set(spectator.id, voiceSilence('spectator', state) === null);
   const key = createHash('sha256')

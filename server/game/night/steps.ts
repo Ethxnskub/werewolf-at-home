@@ -75,7 +75,7 @@ function actorsFor(state: GameState, { kind, onceFlag }: OrderEntry): GamePlayer
       return alive.filter((player) => isVampire(player.role));
     case 'ghost': {
       // Dies during the first night, and writes from the second on.
-      const ghost = state.players.find((player) => player.role === 'ghost' && player.alive === (state.round === 1));
+      const ghost = state.players.find((player) => player.role === 'ghost' && !player.left && player.alive === (state.round === 1));
       return ghost ? [ghost] : [];
     }
     case 'drunk': {
@@ -174,5 +174,6 @@ export function buildNightState(state: GameState): NightState {
     alphaConvert: false,
     resolved: null,
     confirmed: false,
+    openedAt: Date.now(),
   };
 }

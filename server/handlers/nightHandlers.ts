@@ -1,7 +1,7 @@
 import { advanceNightStep, confirmNight, hunterShoot, setNightDeaths, submitNightAction } from '../game/engine.js';
 import { currentStep } from '../game/helpers.js';
 import type { NightAction } from '../game/types.js';
-import { asString, asStringArray, play, reject, type HandlerContext } from './context.js';
+import { asString, asStringArray, play, refuseReferee, reject, type HandlerContext } from './context.js';
 
 export function registerNightHandlers({ io, member, moderator, player }: HandlerContext): void {
   player('night.action', async ({ loadGame, playerId, data }) => {
@@ -42,6 +42,7 @@ export function registerNightHandlers({ io, member, moderator, player }: Handler
     const state = await loadGame();
     const { hunterId } = state.pendingHunterShot ?? reject('There is no Hunter shot waiting.');
     if (auth.role === 'spectator') reject('Only the Hunter or moderator can do that.');
+    if (auth.role === 'moderator') refuseReferee(state);
     if (auth.role === 'player' && auth.playerId !== hunterId) reject('You cannot shoot right now.');
     if (targetId !== null && typeof targetId !== 'string') return reject('Invalid target.');
     await play(io, state, () => hunterShoot(state, hunterId, targetId));
