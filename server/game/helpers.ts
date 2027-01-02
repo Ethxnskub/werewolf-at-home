@@ -93,15 +93,21 @@ export function choicesOf(night: NightState, step: NightStep): NightAction[] {
   return step.actorIds.flatMap((id) => choiceOf(night, step, id) ?? []);
 }
 
+/** Whether a player still is what a turn calls for. The Amulet goes by who holds it, not by a role. */
+function isCalledFor({ role }: GamePlayer, kind: NightStep['kind']): boolean {
+  return kind === 'pack' ? isWolf(role) : kind === 'amulet' || role === kind;
+}
+
 /**
- * Who is awake in a turn. Someone who died or left since nightfall is not, nor is someone
- * in the pack's turn who is no wolf any more; the Ghost writes from beyond.
+ * Who is awake in a turn. Someone who died, left or got another role since nightfall is not;
+ * the Ghost writes from beyond. A turn that is over keeps those who had it then.
  */
-export function awakeIn(state: GameState, { kind, actorIds }: NightStep): string[] {
-  return actorIds.filter((id) => {
+export function awakeIn(state: GameState, step: NightStep): string[] {
+  const { night } = state;
+  const isOver = night?.steps.slice(0, night.currentIndex).includes(step);
+  return step.actorIds.filter((id) => {
     const player = playerById(state, id);
-    if (kind === 'ghost') return player;
-    return player?.alive && (kind !== 'pack' || isWolf(player.role));
+    return player && (player.alive || step.kind === 'ghost') && (isOver || isCalledFor(player, step.kind));
   });
 }
 

@@ -40,15 +40,15 @@ function finishOnceAllChose({ state, night, step }: Turn, action: NightAction): 
 }
 
 /**
- * Puts the pack's open turn right after someone in it got another role. Whoever is no wolf
- * any more takes their choice along. Once the turn is over, what the pack decided stands:
- * the Witch may already know the victim.
+ * Puts the open turn right after someone in it got another role. Whoever leaves the pack
+ * takes their choice along. Once the turn is over, what the pack decided stands: the Witch
+ * may already know the victim.
  */
-export function updatePackAfterRoleChange(state: GameState, player: GamePlayer): void {
+export function updateTurnAfterRoleChange(state: GameState, player: GamePlayer): void {
   const { night } = state;
   const step = state.phase === 'NIGHT' ? currentStep(night) : null;
-  if (!night || step?.kind !== 'pack' || !step.actorIds.includes(player.id)) return;
-  if (!isWolf(player.role)) dropChoice(night, step, player.id);
+  if (!night || !step || step.noteOnly || !step.actorIds.includes(player.id)) return;
+  if (step.kind === 'pack' && !isWolf(player.role)) dropChoice(night, step, player.id);
   updateStatus(state, step);
 }
 

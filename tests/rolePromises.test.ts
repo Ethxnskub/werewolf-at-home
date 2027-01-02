@@ -11,6 +11,7 @@ import {
   overrideKickPlayer,
   overrideKill,
   overrideRevive,
+  overrideSetRole,
   resolveVote,
   secondNomination,
   startDay,
@@ -19,6 +20,7 @@ import {
 } from '../server/game/engine';
 import type { GamePlayer, GameState } from '../server/game/types';
 import { winningPlayerIds } from '../server/game/win';
+import { buildModeratorView } from '../server/views/moderator';
 import { buildPlayerView } from '../server/views/player';
 import type { RoomRecord } from '../server/store';
 import { customGame, finishToDawn, rolePlayer, startRound } from './testUtils';
@@ -314,6 +316,73 @@ describe('a Hunter who dies', () => {
       expect(state).toMatchObject({ phase: 'DAY', round: 2, pendingHunterShot: null });
     });
   }
+});
+
+describe('a role that changes during its own turn', () => {
+  const prompt = (state: GameState, id: string) => buildPlayerView(room, state, id, [])!.nightPrompt;
+  const ROLES = ['werewolf', 'witch', 'magician', 'seer', V, V, V, V];
+  const open = (state: GameState, kind: string) => {
+    state.night!.currentIndex = state.night!.steps.findIndex((step) => step.kind === kind);
+    return state.night!.steps[state.night!.currentIndex]!;
+  };
+
+  it.each(['witch', 'magician'])('no longer tells the %s whom the pack attacked', (role) => {
+    const state = customGame(ROLES, { start: 'night2' });
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    const { id } = rolePlayer(state, role);
+    const step = open(state, role);
+    expect(prompt(state, id)!.packTargets).toHaveLength(1);
+    expect(overrideSetRole(state, id, V)).toEqual(ok);
+    expect(prompt(state, id)).toBeNull();
+    expect(submitNightAction(state, id, { kind: role, choice: 'heal' }).ok).toBe(false);
+    expect(step.status).toBe('done');
+    // Changed back, it is their turn again.
+    overrideSetRole(state, id, role);
+    expect(prompt(state, id)!.packTargets).toHaveLength(1);
+    expect(step.status).toBe('waiting');
+    expect(submitNightAction(state, id, { kind: role, choice: 'heal' })).toEqual(ok);
+  });
+
+  it('takes the turn away from every other role too, before it opens as well', () => {
+    const state = customGame(ROLES, { start: 'night2' });
+    const seer = rolePlayer(state, 'seer');
+    open(state, 'magician');
+    overrideSetRole(state, seer.id, V);
+    advanceNightStep(state);
+    expect(prompt(state, seer.id)).toBeNull();
+    expect(submitNightAction(state, seer.id, { kind: 'seer', targetId: 'p1' }).ok).toBe(false);
+
+    const haunted = customGame(['werewolf', 'ghost', V, V, V, V], { start: 'night1' });
+    const ghost = rolePlayer(haunted, 'ghost');
+    dawn(haunted);
+    startRound(haunted, 2);
+    open(haunted, 'ghost');
+    expect(prompt(haunted, ghost.id)).not.toBeNull();
+    // Out and no Ghost, they see every role, so they may not write to the living any more.
+    overrideSetRole(haunted, ghost.id, V);
+    expect(prompt(haunted, ghost.id)).toBeNull();
+  });
+
+  it('keeps what was chosen, and who chose it, once the turn is over', () => {
+    const state = customGame(ROLES, { start: 'night2' });
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    const witch = rolePlayer(state, 'witch');
+    act(state, 'witch', { choice: 'heal' });
+    advanceNightStep(state);
+    overrideSetRole(state, witch.id, V);
+    const shown = buildModeratorView(room, state, [], [], false).night!.steps.find(({ kind }) => kind === 'witch')!;
+    expect(shown).toMatchObject({ actorIds: [witch.id], submittedCount: 1, status: 'done' });
+    expect(dawn(state)).toEqual([]);
+  });
+
+  it('leaves the Amulet with whoever holds it', () => {
+    const state = customGame(ROLES, { start: 'night2', amuletOn: true, amuletHolderIndex: 4 });
+    const holder = state.players[4]!;
+    open(state, 'amulet');
+    overrideSetRole(state, holder.id, 'mayor');
+    expect(submitNightAction(state, holder.id, { kind: 'amulet', targetId: 'p6' })).toEqual(ok);
+    expect(state.amulet!.holderId).toBe('p6');
+  });
 });
 
 describe('someone who leaves in the middle', () => {

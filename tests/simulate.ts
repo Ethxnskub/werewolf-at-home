@@ -162,6 +162,7 @@ function leaksIn(state: GameState): string[] {
       if (!together && self.role !== other.role) leaks.push(`the ${self.role} is shown the ${other.role} as an ally`);
     }
     if (view.nightPrompt?.pack.length && !isWolf(self.role)) leaks.push(`the ${self.role} sees whom the pack wants`);
+    if (view.nightPrompt?.packTargets.length && !['witch', 'magician'].includes(self.role)) leaks.push(`the ${self.role} sees whom the pack attacked`);
     if (view.day?.nomination && JSON.stringify(view.day.nomination).includes('"votes"')) leaks.push('players can read each other’s votes');
   }
   const watching = buildSpectatorView(room, state, [], 'pending');
