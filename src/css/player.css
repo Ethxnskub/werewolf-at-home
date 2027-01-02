@@ -896,12 +896,11 @@
   font-weight: 600;
 }
 
-.ballot-choice span {
+.ballot-choice > span {
   max-width: 100%;
-  overflow: hidden;
   color: var(--muted);
   font-size: 13px;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .ballot-choice:hover:not(:disabled) {
