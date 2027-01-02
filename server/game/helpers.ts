@@ -93,9 +93,22 @@ export function choicesOf(night: NightState, step: NightStep): NightAction[] {
   return step.actorIds.flatMap((id) => choiceOf(night, step, id) ?? []);
 }
 
-/** Who is awake in a turn. Someone who died or left since nightfall is not; the Ghost writes from beyond. */
-export function awakeIn(state: GameState, { kind, actorIds }: NightStep): string[] {
-  return actorIds.filter((id) => kind === 'ghost' ? playerById(state, id) : playerById(state, id)?.alive);
+/** Whether a player still is what a turn calls for. The Amulet goes by who holds it, not by a role. */
+function isCalledFor({ role }: GamePlayer, kind: NightStep['kind']): boolean {
+  return kind === 'pack' ? isWolf(role) : kind === 'amulet' || role === kind;
+}
+
+/**
+ * Who is awake in a turn. Someone who died, left or got another role since nightfall is not;
+ * the Ghost writes from beyond. A turn that is over keeps those who had it then.
+ */
+export function awakeIn(state: GameState, step: NightStep): string[] {
+  const { night } = state;
+  const isOver = night?.steps.slice(0, night.currentIndex).includes(step);
+  return step.actorIds.filter((id) => {
+    const player = playerById(state, id);
+    return player && (player.alive || step.kind === 'ghost') && (isOver || isCalledFor(player, step.kind));
+  });
 }
 
 /** Whom a turn can still choose. The list was made at nightfall, and players may have gone since. */
@@ -124,6 +137,12 @@ export function keepChoice(night: NightState, action: NightAction): void {
   const earlier = choiceOf(night, action, action.actorId);
   const key = Object.keys(night.actions).find((id) => night.actions[id] === earlier) ?? `${action.kind}:${action.actorId}`;
   night.actions[key] = action;
+}
+
+/** Takes a choice back, as if it had never been made. */
+export function dropChoice(night: NightState, turn: { kind: string }, actorId: string): void {
+  const dropped = choiceOf(night, turn, actorId);
+  night.actions = Object.fromEntries(Object.entries(night.actions).filter(([, action]) => action !== dropped));
 }
 
 export function addLog(state: GameState, type: string, detail: Record<string, unknown>): void {

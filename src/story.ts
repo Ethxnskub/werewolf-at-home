@@ -103,9 +103,9 @@ class Storyteller {
     const review = last('night.review');
     const attacks = (review?.detail?.attacks ?? []) as Attack[];
     const confirmed = Boolean(last('night.confirm'));
-    const died = new Map(
-      entries.flatMap(({ type, detail }) => (type === 'player.died' ? [[text(detail, 'playerId'), text(detail, 'cause')] as const] : []))
-    );
+    const isDeath = ({ type }: LogEntry) => type === 'player.died';
+    // Someone who died before the attacks were settled had been brought back: that death was another one.
+    const settled = entries.slice(review ? entries.indexOf(review) : 0).filter(isDeath);
     const told = new Set<string>();
 
     const fateOf = ({ targetId, source, blockedBy }: Attack): StoryOutcome | undefined => {
@@ -113,11 +113,13 @@ class Storyteller {
         return { text: blockedText(blockedBy, lang), tone: TURNED.includes(blockedBy) ? 'danger' : 'calm' };
       }
       if (!confirmed) return undefined;
-      if (!died.has(targetId)) return { text: pick(lang, 'spared by the moderator', 'ผู้ดำเนินเกมไว้ชีวิต'), tone: 'calm' };
-      const cause = died.get(targetId);
-      if (cause === source) told.add(targetId);
+      const deaths = settled.filter(({ detail }) => text(detail, 'playerId') === targetId);
+      if (deaths.length === 0) return { text: pick(lang, 'spared by the moderator', 'ผู้ดำเนินเกมไว้ชีวิต'), tone: 'calm' };
+      const diedOf = (cause: string) => deaths.find(({ detail }) => text(detail, 'cause') === cause);
+      const death = diedOf(source);
+      if (death) told.add(death.id);
       // Spared, and then caught by something else, which tells it itself.
-      else if (!attacks.some((attack) => attack.targetId === targetId && attack.source === cause)) return undefined;
+      else if (!attacks.some((attack) => attack.targetId === targetId && diedOf(attack.source))) return undefined;
       return { text: pick(lang, 'did not live to see the morning', 'ไม่รอดถึงเช้า'), tone: 'danger' };
     };
 
@@ -156,10 +158,9 @@ class Storyteller {
       }
     }
     for (const entry of entries) {
-      const isTold = entry.type === 'player.died' && told.has(text(entry.detail, 'playerId'));
-      if (!isTold) beats.push(...this.event(entry));
+      if (!told.has(entry.id)) beats.push(...this.event(entry));
     }
-    if (confirmed && died.size === 0) {
+    if (confirmed && !entries.some(isDeath)) {
       this.addBeforeEnding(beats, this.line(`${chapterId}:quiet`, pick(lang, 'Nobody died that night', 'คืนนั้นไม่มีใครเสียชีวิต')));
     }
     return beats;

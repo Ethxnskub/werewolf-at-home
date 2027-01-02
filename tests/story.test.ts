@@ -7,6 +7,8 @@ import {
   hunterShoot,
   nominate,
   overrideEndGame,
+  overrideKill,
+  overrideRevive,
   secondNomination,
   setNightDeaths,
   submitNightAction,
@@ -112,6 +114,30 @@ describe('the story of a game', () => {
     expect(story(state).at(-2)!.beats).toEqual([
       'The pack attacks | 1:werewolf>2:villager | spared by the moderator',
       'Player 3 dies | >3:villager | did not live to see the morning',
+    ]);
+  });
+
+  it('tells both deaths of someone who was brought back and attacked in the same night', () => {
+    const state = customGame(['werewolf', V, V, V, V, V], { start: 'night2' });
+    act(state, 'werewolf', { targetId: 'p2' });
+    overrideKill(state, 'p2');
+    overrideRevive(state, 'p2');
+    const spared = structuredClone(state);
+    resolveAndConfirm(state);
+    expect(story(state).at(-2)!.beats).toEqual([
+      'The pack attacks | 1:werewolf>2:villager | did not live to see the morning',
+      'Player 2 dies | >2:villager | removed by the moderator',
+      'Player 2 is back in the game | >2:villager',
+    ]);
+
+    // Their first death was before the attack, so it is not what came of it.
+    while (spared.phase === 'NIGHT') advanceNightStep(spared);
+    setNightDeaths(spared, []);
+    confirmNight(spared);
+    expect(story(spared).at(-2)!.beats).toEqual([
+      'The pack attacks | 1:werewolf>2:villager | spared by the moderator',
+      'Player 2 dies | >2:villager | removed by the moderator',
+      'Player 2 is back in the game | >2:villager',
     ]);
   });
 

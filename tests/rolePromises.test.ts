@@ -11,6 +11,7 @@ import {
   overrideKickPlayer,
   overrideKill,
   overrideRevive,
+  overrideSetRole,
   resolveVote,
   secondNomination,
   startDay,
@@ -19,6 +20,7 @@ import {
 } from '../server/game/engine';
 import type { GamePlayer, GameState } from '../server/game/types';
 import { winningPlayerIds } from '../server/game/win';
+import { buildModeratorView } from '../server/views/moderator';
 import { buildPlayerView } from '../server/views/player';
 import type { RoomRecord } from '../server/store';
 import { customGame, finishToDawn, rolePlayer, startRound } from './testUtils';
@@ -314,6 +316,112 @@ describe('a Hunter who dies', () => {
       expect(state).toMatchObject({ phase: 'DAY', round: 2, pendingHunterShot: null });
     });
   }
+
+  it('leaves no nomination of someone who is out behind, not even before the shot', () => {
+    const nominated = day(ROLES);
+    const hunter = rolePlayer(nominated, 'hunter');
+    nominate(nominated, rolePlayer(nominated, V).id, hunter.id);
+    overrideKill(nominated, hunter.id);
+    expect(nominated).toMatchObject({ phase: 'DAY', pendingHunterShot: { hunterId: hunter.id }, day: { nomination: null, nominationDeadline: null } });
+
+    // The one who is shot takes over as Hunter, so another shot is open when they are out.
+    const state = day(['hunter', 'doppelganger', 'vampire', V, V, V, V, V]);
+    const [first, heir] = [rolePlayer(state, 'hunter'), rolePlayer(state, 'doppelganger')];
+    heir.flags.doppelTarget = first.id;
+    nominate(state, rolePlayer(state, V).id, heir.id);
+    overrideKill(state, first.id);
+    expect(state.day!.nomination).not.toBeNull();
+    hunterShoot(state, first.id, heir.id);
+    expect(state).toMatchObject({ pendingHunterShot: { hunterId: heir.id }, day: { nomination: null } });
+  });
+
+  it('does not make the night wait for someone who left before the shot', () => {
+    const state = customGame(['hunter', 'werewolf', 'werewolf', 'seer', V, V, V, V], { start: 'night2' });
+    const [wolf, other] = [rolePlayer(state, 'werewolf', 0), rolePlayer(state, 'werewolf', 1)];
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    overrideKill(state, rolePlayer(state, 'hunter').id);
+    expect(state.pendingHunterShot).not.toBeNull();
+    overrideKickPlayer(state, other.id);
+    expect(state.night!.steps.find(({ kind }) => kind === 'pack')!.status).toBe('done');
+    expect(buildPlayerView(room, state, wolf.id, [])!.nightPrompt!.packAgreed).toBe(true);
+  });
+
+  it('ends the game once when leaving it decides who wins', () => {
+    const state = day(['hunter', 'vampire', 'vampire', V, V]);
+    const hunter = rolePlayer(state, 'hunter');
+    overrideKill(state, hunter.id);
+    expect(state.phase).toBe('DAY');
+    overrideKickPlayer(state, hunter.id);
+    expect(state).toMatchObject({ phase: 'ENDED', winner: 'vampire' });
+    expect(state.log.filter(({ type }) => type === 'game.ended')).toHaveLength(1);
+  });
+});
+
+describe('a role that changes during its own turn', () => {
+  const prompt = (state: GameState, id: string) => buildPlayerView(room, state, id, [])!.nightPrompt;
+  const ROLES = ['werewolf', 'witch', 'magician', 'seer', V, V, V, V];
+  const open = (state: GameState, kind: string) => {
+    state.night!.currentIndex = state.night!.steps.findIndex((step) => step.kind === kind);
+    return state.night!.steps[state.night!.currentIndex]!;
+  };
+
+  it.each(['witch', 'magician'])('no longer tells the %s whom the pack attacked', (role) => {
+    const state = customGame(ROLES, { start: 'night2' });
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    const { id } = rolePlayer(state, role);
+    const step = open(state, role);
+    expect(prompt(state, id)!.packTargets).toHaveLength(1);
+    expect(overrideSetRole(state, id, V)).toEqual(ok);
+    expect(prompt(state, id)).toBeNull();
+    expect(submitNightAction(state, id, { kind: role, choice: 'heal' }).ok).toBe(false);
+    expect(step.status).toBe('done');
+    // Changed back, it is their turn again.
+    overrideSetRole(state, id, role);
+    expect(prompt(state, id)!.packTargets).toHaveLength(1);
+    expect(step.status).toBe('waiting');
+    expect(submitNightAction(state, id, { kind: role, choice: 'heal' })).toEqual(ok);
+  });
+
+  it('takes the turn away from every other role too, before it opens as well', () => {
+    const state = customGame(ROLES, { start: 'night2' });
+    const seer = rolePlayer(state, 'seer');
+    open(state, 'magician');
+    overrideSetRole(state, seer.id, V);
+    advanceNightStep(state);
+    expect(prompt(state, seer.id)).toBeNull();
+    expect(submitNightAction(state, seer.id, { kind: 'seer', targetId: 'p1' }).ok).toBe(false);
+
+    const haunted = customGame(['werewolf', 'ghost', V, V, V, V], { start: 'night1' });
+    const ghost = rolePlayer(haunted, 'ghost');
+    dawn(haunted);
+    startRound(haunted, 2);
+    open(haunted, 'ghost');
+    expect(prompt(haunted, ghost.id)).not.toBeNull();
+    // Out and no Ghost, they see every role, so they may not write to the living any more.
+    overrideSetRole(haunted, ghost.id, V);
+    expect(prompt(haunted, ghost.id)).toBeNull();
+  });
+
+  it('keeps what was chosen, and who chose it, once the turn is over', () => {
+    const state = customGame(ROLES, { start: 'night2' });
+    act(state, 'werewolf', { targetId: rolePlayer(state, V).id }, 'pack');
+    const witch = rolePlayer(state, 'witch');
+    act(state, 'witch', { choice: 'heal' });
+    advanceNightStep(state);
+    overrideSetRole(state, witch.id, V);
+    const shown = buildModeratorView(room, state, [], [], false).night!.steps.find(({ kind }) => kind === 'witch')!;
+    expect(shown).toMatchObject({ actorIds: [witch.id], submittedCount: 1, status: 'done' });
+    expect(dawn(state)).toEqual([]);
+  });
+
+  it('leaves the Amulet with whoever holds it', () => {
+    const state = customGame(ROLES, { start: 'night2', amuletOn: true, amuletHolderIndex: 4 });
+    const holder = state.players[4]!;
+    open(state, 'amulet');
+    overrideSetRole(state, holder.id, 'mayor');
+    expect(submitNightAction(state, holder.id, { kind: 'amulet', targetId: 'p6' })).toEqual(ok);
+    expect(state.amulet!.holderId).toBe('p6');
+  });
 });
 
 describe('someone who leaves in the middle', () => {

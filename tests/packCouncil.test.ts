@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceNightStep, overrideKill, submitNightAction } from '../server/game/engine';
+import { advanceNightStep, overrideKill, overrideSetRole, submitNightAction } from '../server/game/engine';
 import { currentStep } from '../server/game/helpers';
 import type { GameState } from '../server/game/types';
 import { buildModeratorView, buildPlayerView } from '../server/views';
@@ -116,5 +116,104 @@ describe('the pack choosing together', () => {
     const step = buildModeratorView(room, state, [], [], false).night!.steps.find(({ kind }) => kind === 'pack')!;
     expect(step).toMatchObject({ status: 'waiting', submittedCount: 2, actorCount: 2 });
     expect(step.actions.map(({ actorName, targetName }) => `${actorName} ${targetName}`)).toEqual(['Player 1 Player 4', 'Player 2 Player 5']);
+  });
+});
+
+describe('a role that changes while the pack chooses', () => {
+  const packStep = (state: GameState) => state.night!.steps.find(({ kind }) => kind === 'pack')!;
+  const shown = (state: GameState) => buildModeratorView(room, state, [], [], false).night!;
+  const WOLVES = ['werewolf', 'werewolf', 'werewolf', V, V, V, V, V, V];
+
+  it('hides the pack from someone who leaves it, and takes their vote away', () => {
+    const state = hunt(WOLVES);
+    pick(state, 'p1', 'p5');
+    pick(state, 'p2', 'p6');
+    expect(overrideSetRole(state, 'p1', 'revealer')).toEqual(ok);
+
+    expect(prompt(state, 'p1')).toBeNull();
+    expect(buildPlayerView(room, state, 'p1', [])!.nightWait).not.toBeNull();
+    expect(JSON.stringify(buildPlayerView(room, state, 'p1', []))).not.toContain('"hunt"');
+    expect(pick(state, 'p1', 'p5').ok).toBe(false);
+    expect(council(state, 'p2')).toEqual(['2 hunt 6', '3  ']);
+
+    expect(shown(state).packTargets).toEqual(['p6']);
+    const step = shown(state).steps.find(({ kind }) => kind === 'pack')!;
+    expect(step).toMatchObject({ status: 'waiting', actorIds: ['p2', 'p3'], submittedCount: 1, actorCount: 2 });
+    expect(step.actions.map(({ actorId }) => actorId)).toEqual(['p2']);
+    // In a tie whoever chose first would decide. That was p1, who has no say any more.
+    pick(state, 'p3', 'p7');
+    advanceNightStep(state);
+    expect(state.night!.packTargets).toEqual(['p6']);
+  });
+
+  it('does not wait for them, whether they had chosen or not', () => {
+    const silent = hunt(WOLVES);
+    pick(silent, 'p1', 'p5');
+    pick(silent, 'p2', 'p5');
+    expect(packStep(silent).status).toBe('waiting');
+    overrideSetRole(silent, 'p3', V);
+    expect(packStep(silent).status).toBe('done');
+    expect(prompt(silent, 'p1')!.packAgreed).toBe(true);
+
+    const torn = hunt(WOLVES);
+    for (const [wolf, victim] of [['p1', 'p5'], ['p2', 'p5'], ['p3', 'p6']] as const) pick(torn, wolf, victim);
+    expect(packStep(torn).status).toBe('waiting');
+    overrideSetRole(torn, 'p3', V);
+    expect(packStep(torn).status).toBe('done');
+
+    const alone = hunt(['werewolf', V, V, V, V, V]);
+    pick(alone, 'p1', 'p3');
+    overrideSetRole(alone, 'p1', V);
+    expect(packStep(alone).status).toBe('done');
+    advanceNightStep(alone);
+    expect(alone.night!.packTargets).toEqual([]);
+  });
+
+  it('hides the pack in a game saved after the change, with them still in the step', () => {
+    const state = hunt(WOLVES);
+    pick(state, 'p2', 'p5');
+    state.players[0]!.role = V;
+    const saved = JSON.parse(JSON.stringify(state)) as GameState;
+    expect(packStep(saved).actorIds).toContain('p1');
+    expect(prompt(saved, 'p1')).toBeNull();
+    expect(council(saved, 'p2')).toEqual(['2 hunt 5', '3  ']);
+  });
+
+  it('keeps a wolf who becomes another wolf, and asks one who is changed back to choose again', () => {
+    const state = hunt(WOLVES);
+    for (const wolf of ['p1', 'p2', 'p3']) pick(state, wolf, 'p5');
+    overrideSetRole(state, 'p1', 'wolf_cub');
+    expect(council(state, 'p1')).toEqual(['1 hunt 5', '2 hunt 5', '3 hunt 5']);
+    expect(packStep(state).status).toBe('done');
+
+    overrideSetRole(state, 'p1', V);
+    expect(packStep(state).status).toBe('done');
+    overrideSetRole(state, 'p1', 'werewolf');
+    expect(council(state, 'p1')).toEqual(['1  ', '2 hunt 5', '3 hunt 5']);
+    expect(packStep(state).status).toBe('waiting');
+    expect(pick(state, 'p1', 'p5')).toEqual(ok);
+    expect(packStep(state).status).toBe('done');
+  });
+
+  it('does not call someone who is made a werewolf until the next night', () => {
+    const state = hunt(WOLVES);
+    for (const wolf of ['p1', 'p2', 'p3']) pick(state, wolf, 'p5');
+    const before = structuredClone(state.night);
+    overrideSetRole(state, 'p9', 'werewolf');
+    expect(state.night).toEqual(before);
+    expect(prompt(state, 'p9')).toBeNull();
+    expect(pick(state, 'p9', 'p5').ok).toBe(false);
+    expect(council(state, 'p1')).toEqual(['1 hunt 5', '2 hunt 5', '3 hunt 5']);
+  });
+
+  it('leaves the victim alone once the turn of the pack is over', () => {
+    const state = hunt(['werewolf', 'werewolf', 'witch', V, V, V, V, V]);
+    pick(state, 'p1', 'p5');
+    pick(state, 'p2', 'p6');
+    advanceNightStep(state);
+    expect(prompt(state, 'p3')!.packTargets.map(({ id }) => id)).toEqual(['p5']);
+    overrideSetRole(state, 'p1', V);
+    advanceNightStep(state);
+    expect(state.night!.resolved!.deaths).toEqual(['p5']);
   });
 });

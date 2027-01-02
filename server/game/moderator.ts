@@ -4,6 +4,7 @@ import { announceDayDeath, applyDeaths } from './deaths.js';
 import { addLog, playerById } from './helpers.js';
 import { allWinners } from './win.js';
 import { DONE, refuse, type Outcome } from './outcome.js';
+import { updateTurnAfterRoleChange } from './night/actions.js';
 import { beginNightIfAllReady, endGame } from './phases.js';
 import { checkWinOrSettle, dropShotOf, goOnAfterShot, settle } from './settle.js';
 
@@ -26,8 +27,10 @@ export function hunterShoot(state: GameState, hunterId: string, targetId: string
   }
   // The shot can hit someone who took over as Hunter, who then fires in turn.
   const next = state.pendingHunterShot as typeof pending | null;
-  if (next) Object.assign(next, { at: pending.at, endsDay: pending.endsDay });
-  else goOnAfterShot(state, pending);
+  if (next) {
+    Object.assign(next, { at: pending.at, endsDay: pending.endsDay });
+    settle(state);
+  } else goOnAfterShot(state, pending);
   return DONE;
 }
 
@@ -103,6 +106,7 @@ export function overrideSetRole(state: GameState, playerId: string, roleKey: str
   player.role = roleKey;
   player.originalRole = roleKey;
   addLog(state, 'moderator.role', { playerId, from, to: roleKey });
+  updateTurnAfterRoleChange(state, player);
   return DONE;
 }
 

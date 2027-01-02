@@ -79,6 +79,27 @@ describe('undo', () => {
     expect(view.players.map(({ id }) => id)).toEqual(seats.map(({ id }) => id).filter((id) => id !== villager.id));
     expect(view.players.map(({ seatNo }) => seatNo)).toEqual([1, 2, 3, 4, 5, 6]);
   });
+
+  it('gives a wolf whose role was changed by mistake their turn and their choice back', async () => {
+    const { seats, act, look, see, deal } = await table(7);
+    const [first, second, victim] = seats as [Seat, Seat, Seat];
+    const setRole = (seat: Seat, roleKey: string) => act(host, 'moderator.override', { action: 'setRole', playerId: seat.id, roleKey });
+    await deal();
+    for (const seat of seats) await setRole(seat, seat === first || seat === second ? 'werewolf' : 'villager');
+    await act(host, 'game.beginNight');
+    for (let n = 0; n < 6 && (await look()).phase === 'NIGHT'; n += 1) await act(host, 'night.next');
+    await act(host, 'night.confirm');
+    await act(host, 'day.end');
+    expect(await look()).toMatchObject({ phase: 'NIGHT', round: 2 });
+
+    const pack = async (seat: Seat) => (await see(seat.headers)).view.nightPrompt?.pack.map(({ name, choice }) => `${name} ${choice}`);
+    expect((await act(first.headers, 'night.action', { targetIds: [victim.id] })).ok).toBe(true);
+    expect((await setRole(first, 'villager')).ok).toBe(true);
+    expect(await pack(first)).toBeUndefined();
+    expect(await pack(second)).toEqual(['P2 null']);
+    expect((await act(host, 'moderator.override', { action: 'undo' })).ok).toBe(true);
+    for (const seat of [first, second]) expect(await pack(seat)).toEqual(['P1 hunt', 'P2 null']);
+  });
 });
 
 describe('joining', () => {
