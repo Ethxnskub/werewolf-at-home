@@ -1411,6 +1411,41 @@ button.nw-join-qr {
   color: var(--accent);
 }
 
+/* ---------- Someone has lost the connection ---------- */
+
+.away-notice {
+  display: flex;
+  gap: var(--sp-3);
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+}
+
+.away-notice .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.away-notice p {
+  margin: 0;
+}
+
+.away-notice ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.away-notice .tabular {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 /* ---------- A game that runs itself ---------- */
 
 .play-along,

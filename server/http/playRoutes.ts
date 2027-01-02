@@ -1,11 +1,11 @@
-import type { Router } from 'express';
+import type { Request, Router } from 'express';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Server } from 'socket.io';
 import { createActionDispatcher } from '../handlers/index.js';
 import { createPollCapture, createRequestSocket } from '../httpTransport.js';
 import { isModeratorAway, touchPresence } from '../presence.js';
 import { buildView, type SocketAuth } from '../realtime.js';
-import { loadRoomSnapshot, type RoomSnapshot } from '../store.js';
+import { loadRoomSnapshot, type PageState, type RoomSnapshot } from '../store.js';
 import { tickState } from '../ticker.js';
 import { createVoiceTicket, openMicrophone, syncVoice } from '../voice.js';
 import { moderatorToken, readBody, requireRoomAccess, roomCode } from './access.js';
@@ -23,6 +23,12 @@ function viewVersion(view: unknown): string {
     return value;
   });
   return createHash('sha1').update(json).digest('base64url');
+}
+
+/** Phones say when their screen is locked or the page closes, as they cannot be heard from after that. */
+function pageState(req: Request): PageState {
+  const page = req.header('x-page');
+  return page === 'hidden' || page === 'closed' ? page : 'open';
 }
 
 /** Playing a game: looking at it, doing something in it and talking over it. */
@@ -50,8 +56,8 @@ export function playRoutes(router: Router, io: Server): void {
       const { auth } = access;
       let { snapshot } = access;
       const capture = createPollCapture();
-      await touchPresence(auth, snapshot);
-      if (snapshot.state && (await tickState(capture.io, snapshot.state)) === 'stale') {
+      await touchPresence(auth, snapshot, pageState(req));
+      if (snapshot.state && (await tickState(capture.io, snapshot.state, snapshot.players)) === 'stale') {
         snapshot = (await loadRoomSnapshot(roomCode(req), moderatorToken(req))) ?? snapshot;
       }
       const { view, version, ...update } = await show(auth, snapshot);
@@ -74,7 +80,7 @@ export function playRoutes(router: Router, io: Server): void {
       const { auth, snapshot } = await requireRoomAccess(req);
       const capture = createPollCapture();
       await touchPresence(auth, snapshot);
-      if (snapshot.state) await tickState(capture.io, snapshot.state);
+      if (snapshot.state) await tickState(capture.io, snapshot.state, snapshot.players);
       const socket = createRequestSocket(auth, `http:${randomUUID()}`, capture);
       const ack = await createActionDispatcher(capture.io, socket).dispatch(action, data as Record<string, unknown>);
       const events = capture.takeEvents();

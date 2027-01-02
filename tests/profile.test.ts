@@ -67,7 +67,7 @@ describe('a reminder', () => {
 
 describe('the time for a turn at night', () => {
   const show = (auto: boolean) =>
-    renderToStaticMarkup(createElement(TimerSettings, { settings: { revealOnDeath: true, amuletOn: false, auto, timers: { day: 600, nomination: 45, vote: 60, turn: 90 } }, lang: 'en', send: async () => true }));
+    renderToStaticMarkup(createElement(TimerSettings, { settings: { revealOnDeath: true, amuletOn: false, auto, timers: { day: 600, nomination: 45, vote: 60, turn: 90, away: 180 } }, lang: 'en', send: async () => true }));
   it('can only be chosen where nobody runs the night', () => {
     expect(show(true)).toContain('Turn at night');
     expect(show(true)).toContain('1 min 30 sec');

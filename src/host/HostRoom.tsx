@@ -9,6 +9,8 @@ import { phaseBannerText, pick } from '../i18n';
 import { ConnectingCard } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
 import { useLeavers } from '../room/useLeavers';
+import { useScreenAwake } from '../room/useScreenAwake';
+import { AwayNotice } from '../components/AwayNotice';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -46,6 +48,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
   useLastSeconds(view?.day, view?.phase);
   useLeavers(view, lang);
+  useScreenAwake(view !== null);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { late }
@@ -117,6 +120,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
         onClose={() => setGoingBack(false)}
       />
       <VoicePanel auth={auth} view={view} lang={lang} send={send} />
+      <AwayNotice view={view} lang={lang} />
       {phase === 'LOBBY' ? (
         <LobbyPanel view={view} lang={lang} send={send} onInvite={() => setInviting(true)} />
       ) : phase === 'ENDED' ? (

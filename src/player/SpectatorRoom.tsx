@@ -24,6 +24,7 @@ import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useLeavers } from '../room/useLeavers';
+import { AwayNotice } from '../components/AwayNotice';
 import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -122,6 +123,7 @@ export function SpectatorRoom({
       <main className="pl-main" aria-live="polite">
         <h1 className="sr-only">{pick(lang, 'Spectator view', 'มุมมองผู้ชม')}</h1>
         {(online || view) && <ConnectionNotice online={online} hostAway={hostAway} lang={lang} />}
+        {view && <AwayNotice view={view} lang={lang} />}
         {bannerText && (
           <div className="phase-banner" key={banner} role="status">
             {bannerText}

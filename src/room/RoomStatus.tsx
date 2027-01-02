@@ -27,9 +27,14 @@ export function GoneScreen({
   return (
     <div className="kicked-screen">
       <div className="kicked-card" role="alert">
-        <BrandMark />
+        <div className="status-head">
+          <BrandMark />
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
         <p className="eyebrow">
-          {pick(lang, 'Room', 'ห้อง')} <span className="tabular">{code}</span>
+          <span>
+            {pick(lang, 'Room', 'ห้อง')} <span className="tabular">{code}</span>
+          </span>
         </p>
         <span className="kicked-icon" aria-hidden="true">
           <Icon name={icon} size={22} />
@@ -40,9 +45,6 @@ export function GoneScreen({
           {action}
           <Icon name="arrow-right" size={18} className="arrow" />
         </button>
-        <div className="kicked-foot">
-          <LangToggle lang={lang} onChange={setLang} />
-        </div>
       </div>
     </div>
   );

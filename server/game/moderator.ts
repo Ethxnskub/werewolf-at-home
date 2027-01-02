@@ -78,8 +78,11 @@ export function overrideRevive(state: GameState, playerId: string): Outcome {
   return DONE;
 }
 
+/** Whether someone said that they go, or their phone was not heard from any more. */
+type Farewell = 'player.left' | 'player.lost';
+
 /** The game goes on as if they had never had a seat. */
-function removePlayer(state: GameState, player: GamePlayer, event: 'moderator.kick' | 'player.left'): void {
+function removePlayer(state: GameState, player: GamePlayer, event: 'moderator.kick' | Farewell): void {
   const { id: playerId, name, username } = player;
   state.players.splice(state.players.indexOf(player), 1);
   state.players.forEach((other, seatIndex) => {
@@ -108,17 +111,17 @@ export function overrideKickPlayer(state: GameState, playerId: string): Outcome 
  * Someone gives up their seat. Whoever is alive is out of the game. The dead, and everyone
  * once it is over, stay in its story, or the last page would lose a player with each who goes.
  */
-export function leaveGame(state: GameState, playerId: string): Outcome {
+export function leaveGame(state: GameState, playerId: string, how: Farewell = 'player.left'): Outcome {
   const player = playerById(state, playerId);
   if (!player) return refuse('Unknown player.');
   if (player.alive && state.phase !== 'ENDED') {
-    removePlayer(state, player, 'player.left');
+    removePlayer(state, player, how);
     return DONE;
   }
   if (player.left) return DONE;
   player.left = true;
   if (state.phase === 'ENDED') return DONE;
-  addLog(state, 'player.left', { playerId, name: player.name, username: player.username });
+  addLog(state, how, { playerId, name: player.name, username: player.username });
   dropShotOf(state, playerId);
   // A Ghost would have had more to write.
   settle(state);

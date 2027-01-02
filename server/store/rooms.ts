@@ -11,6 +11,7 @@ import {
   mapRoom,
   mapSpectator,
   normalizeLanguage,
+  type PageState,
   type PlayerRecord,
   type PlayerRow,
   type RoomRecord,
@@ -89,6 +90,7 @@ export async function updateRoomSettings(
        nomination_seconds = COALESCE(?, nomination_seconds),
        vote_seconds = COALESCE(?, vote_seconds),
        turn_seconds = COALESCE(?, turn_seconds),
+       away_seconds = COALESCE(?, away_seconds),
        auto_on = COALESCE(?, auto_on)
      WHERE id = ?`,
     flag(settings.revealOnDeath),
@@ -97,6 +99,7 @@ export async function updateRoomSettings(
     settings.timers?.nomination ?? null,
     settings.timers?.vote ?? null,
     settings.timers?.turn ?? null,
+    settings.timers?.away ?? null,
     flag(settings.auto),
     roomId,
   );
@@ -212,6 +215,8 @@ const ownerOf = ({ accountId: id, username }: Pick<SpectatorRecord, 'accountId' 
 export async function reissueToken(table: 'players' | 'spectators', id: string): Promise<string> {
   const token = generateSecret();
   await run(`UPDATE ${table} SET token_hash = ?, last_seen_at = ? WHERE id = ?`, hashSecret(token), Date.now(), id);
+  // Whoever takes the seat again has come back, even before their screen first asks for news.
+  if (table === 'players') await run('UPDATE players SET away_since = 0 WHERE id = ?', id);
   return token;
 }
 
@@ -408,8 +413,47 @@ export async function touchSpectator(spectatorId: string): Promise<void> {
   await run('UPDATE spectators SET last_seen_at = ? WHERE id = ?', Date.now(), spectatorId);
 }
 
-export async function touchPlayerPresence(playerId: string): Promise<void> {
-  await run('UPDATE players SET connected = 1, last_seen_at = ? WHERE id = ?', Date.now(), playerId);
+/** They are here, so their seat no longer waits for them. */
+export async function touchPlayerPresence(playerId: string, page: PageState = 'open'): Promise<void> {
+  const now = Date.now();
+  await run(
+    // A page that closes says two things at once, and the one that it is hidden may arrive last.
+    `UPDATE players SET connected = 1, last_seen_at = ?, away_since = 0, page = ?
+     WHERE id = ? AND NOT (? = 'hidden' AND page = 'closed' AND last_seen_at > ?)`,
+    now,
+    page,
+    playerId,
+    page,
+    now - 3000,
+  );
+}
+
+/** Starts, or with zero stops, the time these seats wait. Not for anyone who has come back meanwhile. */
+export async function setAwaySince(playerIds: string[], since: number): Promise<void> {
+  await batch(
+    playerIds.map((id) => ({ sql: 'UPDATE players SET away_since = ? WHERE id = ? AND connected = 0', args: [since, id] })),
+  );
+}
+
+/**
+ * Empties the seat of someone who did not come back in time, unless they just did. Their
+ * phone may still ask for it, so it is kept in mind why it is gone.
+ */
+export async function loseSeat({ id, roomId, awaySince }: PlayerRecord): Promise<boolean> {
+  const stillAway = { sql: 'id = ? AND room_id = ? AND connected = 0 AND away_since = ?', args: [id, roomId, awaySince] };
+  const [, deleted] = await batch([
+    { sql: `INSERT OR IGNORE INTO lost_seats (token_hash, room_id) SELECT token_hash, room_id FROM players WHERE ${stillAway.sql}`, args: stillAway.args },
+    { sql: `DELETE FROM players WHERE ${stillAway.sql}`, args: stillAway.args },
+  ]);
+  if (Number(deleted?.rowsAffected ?? 0) === 0) return false;
+  const remaining = await listPlayers(roomId);
+  await batch([...traceStatements(roomId, id), ...seatStatements(roomId, remaining.map((player) => player.id))]);
+  return true;
+}
+
+/** Whether this was the key to a seat that waited too long. */
+export async function wasSeatLost(roomId: string, token: string): Promise<boolean> {
+  return (await get('SELECT 1 FROM lost_seats WHERE token_hash = ? AND room_id = ?', hashSecret(token), roomId)) !== undefined;
 }
 
 export async function markStalePlayersOffline(roomId: string, cutoff: number): Promise<void> {

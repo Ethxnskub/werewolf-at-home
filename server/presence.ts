@@ -1,12 +1,16 @@
 import type { Server } from 'socket.io';
+import { awayUntil } from './away.js';
 import { socketsInRoom, type SocketAuth } from './realtime.js';
 import {
   getPlayerById,
+  loseSeat,
   markStalePlayersOffline,
+  setAwaySince,
   setPlayerConnected,
   touchModerator,
   touchPlayerPresence,
   touchSpectator,
+  type PageState,
   type RoomSnapshot,
 } from './store.js';
 
@@ -15,21 +19,52 @@ const PLAYER_STALE_MS = Number(process.env.PLAYER_STALE_MS ?? 15 * 1000);
 /** Often enough that one missed update never makes someone look gone. */
 const PRESENCE_WRITE_MS = Math.min(5000, PLAYER_STALE_MS / 3, MODERATOR_GRACE_MS / 3);
 
+/** Whether the others are waiting for this seat. The dead, and everyone after the end, may put their phone away. */
+function isNeeded({ state }: RoomSnapshot, playerId: string): boolean {
+  if (!state || state.phase === 'LOBBY') return true;
+  if (state.phase === 'ENDED' || state.day?.paused) return false;
+  return state.pendingHunterShot?.hunterId === playerId || Boolean(state.players.find(({ id }) => id === playerId)?.alive);
+}
+
+/** Marks whoever has gone quiet, and empties the seats that have waited long enough. */
+async function watchSeats(snapshot: RoomSnapshot, nobodyWasLooking: boolean): Promise<void> {
+  const now = Date.now();
+  const cutoff = now - PLAYER_STALE_MS;
+  const gone = snapshot.players.filter((player) => player.connected && player.lastSeenAt < cutoff);
+  if (gone.length > 0) await markStalePlayersOffline(snapshot.room.id, cutoff);
+  for (const player of gone) player.connected = false;
+
+  const away = snapshot.players.filter(({ connected }) => !connected);
+  const needed = away.filter(({ id }) => isNeeded(snapshot, id));
+  // When the whole table had put its phones away, the first one back must not throw out the rest.
+  const starting = needed.filter(({ awaySince }) => nobodyWasLooking || awaySince === 0);
+  const stopping = away.filter((player) => player.awaySince !== 0 && !needed.includes(player));
+  for (const [players, since] of [[starting, now], [stopping, 0]] as const) {
+    if (players.length > 0) await setAwaySince(players.map(({ id }) => id), since);
+    for (const player of players) player.awaySince = since;
+  }
+
+  for (const player of needed.filter((entry) => awayUntil(entry, snapshot.room)! <= now)) {
+    if (await loseSeat(player)) snapshot.players = snapshot.players.filter((entry) => entry !== player);
+  }
+}
+
 /**
- * Notes that someone is here. Phones report in every second, but nobody counts as
- * gone for many seconds, so most of those reports need no write.
+ * Notes that someone is here, and who is not. Phones report in every second, but nobody
+ * counts as gone for many seconds, so most of those reports need no write.
  */
-export async function touchPresence(auth: SocketAuth, snapshot: RoomSnapshot): Promise<void> {
+export async function touchPresence(auth: SocketAuth, snapshot: RoomSnapshot, page: PageState = 'open'): Promise<void> {
+  const { players, spectators, moderatorSeenAt } = snapshot;
+  const lastLook = Math.max(moderatorSeenAt, ...[...players, ...spectators].map(({ lastSeenAt }) => lastSeenAt));
+  await touch(auth, snapshot, page);
+  if (page !== 'closed') await watchSeats(snapshot, Date.now() - lastLook > PLAYER_STALE_MS);
+}
+
+async function touch(auth: SocketAuth, snapshot: RoomSnapshot, page: PageState): Promise<void> {
   const now = Date.now();
   const due = (seenAt: number) => now - seenAt >= PRESENCE_WRITE_MS;
   if (auth.role === 'moderator') {
     if (due(snapshot.moderatorSeenAt)) await touchModerator(auth.roomId);
-    const cutoff = now - PLAYER_STALE_MS;
-    const gone = snapshot.players.filter((player) => player.connected && player.lastSeenAt < cutoff);
-    if (gone.length > 0) {
-      await markStalePlayersOffline(auth.roomId, cutoff);
-      for (const player of gone) player.connected = false;
-    }
     return;
   }
   if (auth.role === 'spectator') {
@@ -38,10 +73,9 @@ export async function touchPresence(auth: SocketAuth, snapshot: RoomSnapshot): P
     return;
   }
   const player = snapshot.players.find((entry) => entry.id === auth.playerId);
-  if (player && (!player.connected || due(player.lastSeenAt))) {
-    await touchPlayerPresence(player.id);
-    player.connected = true;
-    player.lastSeenAt = now;
+  if (player && (!player.connected || player.page !== page || due(player.lastSeenAt))) {
+    await touchPlayerPresence(player.id, page);
+    Object.assign(player, { connected: true, lastSeenAt: now, awaySince: 0, page });
   }
 }
 

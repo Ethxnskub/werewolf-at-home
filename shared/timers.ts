@@ -5,15 +5,18 @@ export interface GameTimers {
   vote: number;
   /** One role's turn at night. Only a game without a moderator stops waiting. */
   turn: number;
+  /** How long a seat waits for someone who lost the connection. */
+  away: number;
 }
 
-export const DEFAULT_TIMERS: GameTimers = { day: 600, nomination: 45, vote: 60, turn: 60 };
+export const DEFAULT_TIMERS: GameTimers = { day: 600, nomination: 45, vote: 60, turn: 60, away: 180 };
 
 export const TIMER_CHOICES: Record<keyof GameTimers, number[]> = {
   day: [120, 180, 300, 420, 600, 900, 1200, 1800],
   nomination: [15, 30, 45, 60, 90, 120],
   vote: [15, 30, 45, 60, 90, 120, 180],
   turn: [30, 45, 60, 90, 120, 180],
+  away: [60, 120, 180, 300, 600],
 };
 
 /** Games dealt before a timer could be chosen do not have it stored. */

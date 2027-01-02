@@ -1,5 +1,5 @@
 import type { Server } from 'socket.io';
-import { tickGame } from './game/engine.js';
+import { leaveGame, tickGame } from './game/engine.js';
 import type { GameState } from './game/types.js';
 import { broadcastRoom, closeRoomSockets } from './realtime.js';
 import { listActiveGames, loadGameForRoom, pruneExpiredRooms, saveGameState, StaleGameError } from './store.js';
@@ -7,12 +7,21 @@ import { listActiveGames, loadGameForRoom, pruneExpiredRooms, saveGameState, Sta
 const TICK_MS = 1000;
 const PRUNE_MS = 10 * 60 * 1000;
 
+/** Whoever has lost their seat is out of the game as well. Returns whether that was anyone. */
+function dismissLost(state: GameState, seated: ReadonlySet<string>): boolean {
+  const lost = state.players.filter(({ id, left }) => !left && !seated.has(id));
+  for (const { id } of lost) leaveGame(state, id, 'player.lost');
+  return lost.length > 0;
+}
+
 /**
- * Moves a loaded game on if one of its timers has run out. Returns 'stale' when
+ * Moves a loaded game on if one of its timers has run out, or if someone in it is not in
+ * `players` any more. Returns 'stale' when
  * another request did so first, which leaves `state` unusable.
  */
-export async function tickState(io: Server, state: GameState): Promise<'idle' | 'moved' | 'stale'> {
-  if (!tickGame(state)) return 'idle';
+export async function tickState(io: Server, state: GameState, players?: Array<{ id: string }>): Promise<'idle' | 'moved' | 'stale'> {
+  const dismissed = players !== undefined && dismissLost(state, new Set(players.map(({ id }) => id)));
+  if (!tickGame(state) && !dismissed) return 'idle';
   try {
     await saveGameState(state);
   } catch (error) {

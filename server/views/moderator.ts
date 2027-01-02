@@ -1,3 +1,4 @@
+import { awayUntil } from '../away.js';
 import type { ModeratorDayView, ModeratorNightActionView, ModeratorNightView, ModeratorView } from '../../shared/views.js';
 import { gameAwards } from '../game/awards.js';
 import { endDayTally } from '../game/engine.js';
@@ -151,15 +152,16 @@ export function buildLobbyModeratorView(
     awards: [],
     players: [...players]
       .sort((a, b) => a.seatNo - b.seatNo)
-      .map(({ id, name, username, seatNo, connected, avatar, voiceMuted, language }) => ({
-        id,
-        name,
-        username,
-        seatNo,
-        connected,
-        avatar,
-        voiceMuted,
-        language,
+      .map((record) => ({
+        id: record.id,
+        name: record.name,
+        username: record.username,
+        seatNo: record.seatNo,
+        connected: record.connected,
+        avatar: record.avatar,
+        voiceMuted: record.voiceMuted,
+        awayUntil: awayUntil(record, room),
+        language: record.language,
         alive: true,
         ready: false,
         role: null,
@@ -227,6 +229,8 @@ export function buildModeratorView(
         avatar: record?.avatar ?? null,
         voiceMuted: record?.voiceMuted ?? false,
         lastSeenAt: record?.lastSeenAt,
+        awayUntil: record ? awayUntil(record, room) : null,
+        asleep: Boolean(record && !record.connected && record.page === 'hidden'),
         language: record?.language ?? player.language,
         alive,
         ready,
@@ -260,12 +264,12 @@ export function buildModeratorView(
     log: buildLog(state),
     canUndo,
   };
-  return isAutomatic(state) ? withoutSecrets(view, state, records) : view;
+  return isAutomatic(state) ? withoutSecrets(view, room, state, records) : view;
 }
 
 /** What the console shows a moderator who may be playing: nothing that the other players do not know. */
-function withoutSecrets(view: ModeratorView, state: GameState, records: PlayerRecord[]): ModeratorView {
-  const known = new Map(buildPlayerList(state, records, false).map((entry) => [entry.id, entry]));
+function withoutSecrets(view: ModeratorView, room: RoomRecord, state: GameState, records: PlayerRecord[]): ModeratorView {
+  const known = new Map(buildPlayerList(room, state, records, false).map((entry) => [entry.id, entry]));
   const shot = buildHunterShot(state, false);
   const nomination = view.day?.nomination;
   return {
