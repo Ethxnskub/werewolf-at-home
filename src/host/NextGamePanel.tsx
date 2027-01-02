@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ROLE_DEFINITIONS } from '../../shared/roles';
+import { fullName } from '../../shared/accounts';
 import type { Language, ModeratorView } from '../api';
 import { pick } from '../i18n';
 import { LineupBar } from '../components/LineupBar';
@@ -131,7 +132,7 @@ export function NextGamePanel({
                       .filter((player) => replaced.get(s.id) === player || ![...replaced.values()].includes(player))
                       .map((player) => (
                         <option key={player.id} value={player.id}>
-                          {pick(lang, `Was ${player.name} (no new role)`, `คือ ${player.name} (ไม่เพิ่ม)`)}
+                          {pick(lang, `Was ${fullName(player)} · no new role`, `คือ ${fullName(player)} · ไม่เพิ่มบทบาท`)}
                         </option>
                       ))}
                   </select>

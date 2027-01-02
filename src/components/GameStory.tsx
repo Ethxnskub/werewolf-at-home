@@ -118,7 +118,7 @@ function Beat({ beat, order, lang }: { beat: StoryBeat; order: number; lang: Lan
               <span key={target.id}>
                 {index > 0 && ', '}
                 {target.name}
-                {target.roleKey && <span className="muted"> ({roleLabel(target.roleKey, lang)})</span>}
+                {target.roleKey && <span className="muted"> · {roleLabel(target.roleKey, lang)}</span>}
               </span>
             ))}
           </span>

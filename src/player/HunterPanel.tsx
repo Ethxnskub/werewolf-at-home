@@ -2,8 +2,10 @@ import { useState } from 'react';
 import type { Language, PlayerListEntryView, PlayerTargetView } from '../api';
 import { Seat } from '../components/Avatar';
 import { HunterSight } from '../components/HunterAim';
+import { PlayerName } from '../components/PlayerName';
 import { useSecondTap } from '../hooks';
 import { pick } from '../i18n';
+import { personFinder } from '../players';
 import type { Send } from '../room/useSend';
 import { useSkillCast } from './night/SkillCast';
 
@@ -63,7 +65,7 @@ export function HunterPanel({
               onClick={() => void shoot(t.id)}
             >
               <Seat player={players.find((player) => player.id === t.id)} />
-              <span className="grow">{t.name}</span>
+              <span className="grow"><PlayerName {...personFinder(players)(t.id, t.name)} /></span>
               {aim.armed === t.id && <strong className="pl-target-confirm">{pick(lang, 'Tap again to shoot', 'แตะอีกครั้งเพื่อยิง')}</strong>}
             </button>
           ))}

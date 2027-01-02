@@ -57,7 +57,6 @@ function makeGameState(
     packVictimsNextNight: 0,
     packBlockedNextNight: false,
     alphaConvertAvailable: false,
-    extraWinners: [],
     winner: null,
     winners: [],
     endedReason: null,

@@ -54,13 +54,15 @@ function PlayerRow({ player: p, lang, send }: { player: ModeratorPlayerView; lan
         )}
       </span>
       <span className="player-meta">
-        {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
-        {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
-        {role && (
-          <span className={`pill role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>
-            {role}
-          </span>
-        )}
+        <span className="player-tags">
+          {!p.alive && <span className="pill">{pick(lang, 'Dead', 'เสียชีวิต')}</span>}
+          {p.isBanished && <span className="pill">{pick(lang, 'Banished', 'ถูกเนรเทศ')}</span>}
+          {role && (
+            <span className={`pill role-pill team-${roleDefinition(p.role ?? '')?.team ?? 'village'}`}>
+              {role}
+            </span>
+          )}
+        </span>
         <ActionMenu
           label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
           items={[

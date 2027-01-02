@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DawnPlayerView, DayDeathView, Language, VoteOutView } from '../../shared/views';
+import { fullName } from '../../shared/accounts';
 import { roleDefinition } from '../../shared/roles';
 import { pick, teamLabel } from '../i18n';
 import { Modal } from './Modal';
+import { PlayerName } from './PlayerName';
 import { preloadRole } from '../preload';
 import { prefersReducedMotion } from './motion';
 import { RoleCardFaces } from './RoleCard';
@@ -69,7 +71,7 @@ export function deathLine(death: Announcement, lang: Language, reads: 'after-nam
   }
   if (death.cause === 'hunter') {
     const en = `shot by the Hunter${death.byName ? `, ${death.byName}` : ''}`;
-    const th = `ถูกนายพราน${death.byName ? ` (${death.byName}) ` : ''}ยิง`;
+    const th = `ถูกนายพราน${death.byName ? ` ${death.byName} ` : ''}ยิง`;
     return line(`was ${en}`, `You were ${en}`, `S${en.slice(1)}`, th, `คุณ${th}`);
   }
   return line(
@@ -101,7 +103,7 @@ export function DeathCard({
   const roleName = roleNameOf(player, lang);
   return (
     <div className="vote-out" aria-live="polite">
-      <p className="vote-out-name">{player.name}</p>
+      <p className="vote-out-name"><PlayerName {...player} /></p>
       <p>{deathLine(death, lang, player.id === youId ? 'to-you' : 'after-name')}</p>
       <div className={`role-flip vote-out-card ${revealed && roleName ? 'flipped' : ''}`}>
         <RoleCardFaces
@@ -134,7 +136,7 @@ export function DeathCard({
           {alsoDied
             .map((entry) => {
               const role = revealed ? roleNameOf(entry, lang) : null;
-              return role ? `${entry.name} (${role})` : entry.name;
+              return role ? `${fullName(entry)} · ${role}` : fullName(entry);
             })
             .join(', ')}
         </p>

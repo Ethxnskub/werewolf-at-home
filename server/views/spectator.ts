@@ -39,8 +39,11 @@ function buildDay(state: GameState, now: number): SpectatorView['day'] {
     endVote: buildEndVote(state),
     nomination: nomination && {
       id: nomination.id,
+      nomineeId: nomination.nomineeId,
       nomineeName: nameOf(nomination.nomineeId),
+      nominatorId: nomination.nominatorId,
       nominatorName: nameOf(nomination.nominatorId),
+      seconderId: nomination.seconderId ?? null,
       seconderName: nomination.seconderId ? nameOf(nomination.seconderId) : null,
       status: nomination.status,
       live: tally!.live,

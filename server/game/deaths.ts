@@ -49,10 +49,6 @@ export function applyDeaths(state: GameState, playerIds: string[], options: Deat
       ...(causes.get(id) ?? { cause: source, byIds }),
     });
 
-    if (role === 'tanner' && !state.extraWinners.includes('tanner')) {
-      state.extraWinners.push('tanner');
-      addLog(state, 'winner.extra', { winner: 'tanner' });
-    }
     if (role === 'wolf_cub') state.packVictimsNextNight = 2;
     if (role === 'diseased' && source === 'werewolf') state.packBlockedNextNight = true;
     if (byDay && isWolf(role) && state.players.some((entry) => entry.alive && entry.role === 'alpha_wolf' && !entry.flags.alphaPowerUsed)) {

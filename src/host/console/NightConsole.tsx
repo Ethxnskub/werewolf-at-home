@@ -5,7 +5,7 @@ import { StepProgress } from '../../components/StepProgress';
 import { Icon, MoonMark } from '../../components/ui';
 import { useSecondTap } from '../../hooks';
 import { pick } from '../../i18n';
-import { nameFinder } from '../../players';
+import { fullNameFinder } from '../../players';
 import type { Send } from '../../room/useSend';
 import { nightActionText } from '../nightText';
 import { Panel } from '../Panel';
@@ -51,7 +51,7 @@ export function NightConsole({ view, night, lang, send }: { view: ModeratorView;
           step={current}
           total={night.steps.length}
           waiting={waiting}
-          nameOf={nameFinder(view.players)}
+          nameOf={fullNameFinder(view.players)}
           asking={skip.armed === current.id}
           lang={lang}
           onNext={next}
@@ -61,7 +61,7 @@ export function NightConsole({ view, night, lang, send }: { view: ModeratorView;
         {night.steps
           .filter((step) => step !== current)
           .map((step) => (
-            <OtherStep key={step.id} step={step} lang={lang} nameOf={nameFinder(view.players)} />
+            <OtherStep key={step.id} step={step} lang={lang} nameOf={fullNameFinder(view.players)} />
           ))}
       </div>
       {inNight && !current && <NightComplete lang={lang} onNext={next} />}

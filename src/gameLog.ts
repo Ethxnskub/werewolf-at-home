@@ -1,3 +1,4 @@
+import { fullName } from '../shared/accounts';
 import type { Language, LogEntry } from './api';
 import { pick, roleLabel, winnerLabel } from './i18n';
 
@@ -55,6 +56,23 @@ function str(detail: Record<string, unknown> | undefined, key: string): string {
 function ids(detail: Record<string, unknown> | undefined, key: string): string[] {
   const value = detail?.[key];
   return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+}
+
+interface Person {
+  id: string;
+  name: string;
+  username?: string | null;
+}
+
+/** The players, and whoever left during the game: the log still names them. */
+export function everyoneIn(log: readonly LogEntry[], players: readonly Person[]): Person[] {
+  const left = new Map<string, Person>();
+  for (const { detail } of log) {
+    const [id, name] = [str(detail, 'playerId'), str(detail, 'name')];
+    // The last entry about them is the one that says their username.
+    if (id && name && !players.some((player) => player.id === id)) left.set(id, { id, name, username: str(detail, 'username') || null });
+  }
+  return [...players, ...left.values()];
 }
 
 /** What a night action did, by step kind or `kind.choice`. */
@@ -198,7 +216,7 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       push(nameOf(str(d, 'actorId')));
       break;
     case 'moderator.kick':
-      push(str(d, 'name') || nameOf(str(d, 'playerId')));
+      push(fullName({ name: str(d, 'name') || nameOf(str(d, 'playerId')), username: str(d, 'username') }));
       break;
     case 'moderator.kill':
     case 'moderator.revive':
@@ -239,18 +257,19 @@ export function logEntryText(entry: LogEntry, nameOf: (id: string) => string, la
       push(str(d, 'reason') === 'not_majority' ? pick(lang, 'not enough weight', 'น้ำหนักเสียงไม่พอ') : pick(lang, 'nominee died', 'ผู้ถูกเสนอชื่อเสียชีวิต'));
       break;
     case 'player.died':
-      push(str(d, 'name') || nameOf(str(d, 'playerId')));
+      // The oldest games say only the name.
+      push(str(d, 'playerId') ? nameOf(str(d, 'playerId')) : str(d, 'name'));
       if (str(d, 'role')) push(roleLabel(str(d, 'role'), lang));
       {
         const cause = label(DEATH_CAUSES, str(d, 'cause') || str(d, 'source'), lang);
         const by = ids(d, 'byIds').map(nameOf).join(', ');
-        if (cause) push(by ? `${cause} (${by})` : cause);
+        if (cause) push(by ? `${cause}: ${by}` : cause);
       }
       break;
     case 'attack.blocked': {
       const attacker = label(ATTACKERS, str(d, 'source'), lang);
       const by = ids(d, 'byIds').map(nameOf).join(', ');
-      push(`${by ? `${attacker} (${by})` : attacker} → ${nameOf(str(d, 'targetId'))}`);
+      push(`${by ? `${attacker}: ${by}` : attacker} → ${nameOf(str(d, 'targetId'))}`);
       push(label(BLOCKED_BY, str(d, 'blockedBy'), lang));
       break;
     }

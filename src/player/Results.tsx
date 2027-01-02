@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { Language, PlayerView, SocketAuth } from '../api';
-import { groupLogByRound, keyVotesFromLog, keyVoteOutcomeLabel } from '../gameLog';
+import { everyoneIn, groupLogByRound, keyVotesFromLog, keyVoteOutcomeLabel } from '../gameLog';
 import { pick, winnerLabel } from '../i18n';
-import { nameFinder, withPictures } from '../players';
+import { fullNameFinder, withPictures } from '../players';
 import { Icon, MoonMark } from '../components/ui';
 import { EventTimeline } from '../components/EventTimeline';
 import { SegmentedTabs } from '../components/SegmentedTabs';
@@ -35,7 +35,7 @@ export function Results({
   if (!game) return null;
   const won = game.winnerPlayerIds.includes(view.you.id);
   const log = game.log ?? [];
-  const nameOf = nameFinder(view.players);
+  const nameOf = fullNameFinder(everyoneIn(log, view.players));
   const rounds = groupLogByRound(log);
   const keyVotes = keyVotesFromLog(log, nameOf, lang);
   const timeLabel = (at: number) =>

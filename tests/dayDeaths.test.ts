@@ -156,7 +156,7 @@ describe('a death in daylight', () => {
     const card = (lang: 'en' | 'th', youId?: string) => renderToStaticMarkup(createElement(DeathCard, { death, lang, youId, revealed: true }));
     expect(card('en')).toContain('was shot by the Hunter, Bram');
     expect(card('en', 'a')).toContain('You were shot by the Hunter, Bram');
-    expect(card('th')).toContain('ถูกนายพราน (Bram) ยิง');
+    expect(card('th')).toContain('ถูกนายพราน Bram ยิง');
     expect(card('en')).not.toContain('to banish');
   });
 });

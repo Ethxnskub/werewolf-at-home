@@ -1,10 +1,27 @@
 import { useState } from 'react';
-import type { Language, ModeratorNightView, ModeratorPlayerView, ModeratorView } from '../../api';
+import type { DawnPlayerView, Language, ModeratorNightView, ModeratorPlayerView, ModeratorView } from '../../api';
+import { PlayerName } from '../../components/PlayerName';
 import { Icon } from '../../components/ui';
 import { pick } from '../../i18n';
-import { nameWithRole } from '../../players';
+import { roleNameOf } from '../../players';
 import type { Send } from '../../room/useSend';
 import { Panel } from '../Panel';
+
+function People({ people, lang }: { people: DawnPlayerView[]; lang: Language }) {
+  return (
+    <ul className="dawn-people">
+      {people.map((player) => {
+        const role = roleNameOf(player, lang);
+        return (
+          <li key={player.id}>
+            <PlayerName {...player} />
+            {role && ` · ${role}`}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** Who died tonight. The moderator can correct it before the village hears it. */
 export function DawnReview({
@@ -51,19 +68,19 @@ export function DawnReview({
             <dt>{pick(lang, 'Deaths', 'ผู้เสียชีวิต')}</dt>
             <dd>
               {dawn.deaths.length
-                ? dawn.deaths.map((player) => nameWithRole(player, lang)).join(', ')
+                ? <People people={dawn.deaths} lang={lang} />
                 : pick(lang, 'None', 'ไม่มี')}
             </dd>
             {dawn.silenced.length > 0 && (
               <>
                 <dt>{pick(lang, 'Silenced today', 'ถูกปิดปากวันนี้')}</dt>
-                <dd>{dawn.silenced.map((player) => player.name).join(', ')}</dd>
+                <dd><People people={dawn.silenced} lang={lang} /></dd>
               </>
             )}
             {dawn.sentAway.length > 0 && (
               <>
                 <dt>{pick(lang, 'Sent away today', 'ถูกส่งตัวออกไปวันนี้')}</dt>
-                <dd>{dawn.sentAway.map((player) => player.name).join(', ')}</dd>
+                <dd><People people={dawn.sentAway} lang={lang} /></dd>
               </>
             )}
             {dawn.doubleElimination && (
@@ -91,7 +108,7 @@ export function DawnReview({
                       aria-pressed={deathIds.includes(p.id)}
                       onClick={() => toggle(p.id)}
                     >
-                      {p.name}
+                      <PlayerName {...p} />
                     </button>
                   ))}
               </div>

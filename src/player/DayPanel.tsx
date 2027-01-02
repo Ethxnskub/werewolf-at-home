@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { fullName } from '../../shared/accounts';
 import type { Language, PlayerDayView, PlayerNominationView, PlayerView } from '../api';
 import { SeatContent } from '../components/Avatar';
 import { DayRing, SecondsLeft, useSecondsUntil } from '../components/clock';
+import { PlayerName } from '../components/PlayerName';
 import { RadioCards } from '../components/RadioCards';
 import { roleArt } from '../components/RoleCard';
 import { Icon } from '../components/ui';
 import { lastVoteText, pick } from '../i18n';
-import { fullName, nameFinder } from '../players';
+import { fullNameFinder } from '../players';
 import type { Send } from '../room/useSend';
+
+const TITLE_ID = 'day-title';
 
 type DayAction = 'second' | 'live' | 'die' | 'nominate' | 'end' | 'sacrifice';
 
@@ -53,7 +57,7 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
     <section className="pl-card">
       <div className="pl-day-head">
         <div>
-          <h2 className="pl-title">{title}</h2>
+          <h2 id={TITLE_ID} className="pl-title">{title}</h2>
           {subtitle && <p className="muted small">{subtitle}</p>}
         </div>
         <DayRing
@@ -64,11 +68,11 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
         />
       </div>
       {day.paused && <p className="pl-banner warn">{pick(lang, 'The timer is paused.', 'หยุดเวลาไว้ชั่วคราว')}</p>}
-      {you.isSilenced && <p className="pl-banner warn">{pick(lang, 'You cannot speak today.', 'วันนี้คุณไม่สามารถพูดได้')}</p>}
+      {you.isSilenced && <p className="pl-banner warn">{pick(lang, 'You are silenced today. You can still second a nomination and vote.', 'วันนี้คุณถูกปิดปาก แต่ยังรับรองการเสนอชื่อและโหวตได้')}</p>}
       {you.isBanished && <p className="pl-banner warn">{pick(lang, 'You are banished and cannot vote.', 'คุณถูกเนรเทศและไม่สามารถโหวตได้')}</p>}
 
       {nomination ? (
-        <Nomination {...parts} nomination={nomination} title={title} />
+        <Nomination {...parts} nomination={nomination} />
       ) : (
         day.canNominate && <Nominate {...parts} targets={view.players.filter((player) => player.alive && player.id !== you.id)} />
       )}
@@ -82,14 +86,14 @@ export function DayPanel({ view, lang, send }: { view: PlayerView; lang: Languag
 
       {day.lastVoteResult && (
         <div className="pl-banner" style={{ marginTop: '12px' }}>
-          {lastVoteText(day.lastVoteResult, nameFinder(view.players), lang)}
+          {lastVoteText(day.lastVoteResult, fullNameFinder(view.players), lang)}
         </div>
       )}
     </section>
   );
 }
 
-function heading({ nomination, canNominate }: PlayerDayView, lang: Language): { title: string; subtitle: string } {
+function heading({ nomination, canNominate }: PlayerDayView, lang: Language): { title: ReactNode; subtitle: ReactNode } {
   if (!nomination) {
     return {
       title: pick(lang, 'Talk it over', 'พูดคุยกัน'),
@@ -99,14 +103,20 @@ function heading({ nomination, canNominate }: PlayerDayView, lang: Language): { 
     };
   }
   const { nominee, nominator, seconder, status } = nomination;
-  const names = [`${pick(lang, 'Nominated by', 'เสนอโดย')} ${nominator.name}`];
-  if (seconder) names.push(`${pick(lang, 'seconded by', 'รับรองโดย')} ${seconder.name}`);
+  const who = <PlayerName {...nominee} />;
   return {
     title:
-      status === 'nominated'
-        ? pick(lang, `${nominee.name} is nominated`, `${nominee.name} ถูกเสนอชื่อ`)
-        : pick(lang, `Vote on ${nominee.name}`, `โหวต ${nominee.name}`),
-    subtitle: names.join(' · ')
+      status === 'nominated' ? (
+        <>{who} {pick(lang, 'is nominated', 'ถูกเสนอชื่อ')}</>
+      ) : (
+        <>{pick(lang, 'Vote on', 'โหวต')} {who}</>
+      ),
+    subtitle: (
+      <>
+        {pick(lang, 'Nominated by', 'เสนอโดย')} <PlayerName {...nominator} />
+        {seconder && <> · {pick(lang, 'seconded by', 'รับรองโดย')} <PlayerName {...seconder} /></>}
+      </>
+    )
   };
 }
 
@@ -116,11 +126,10 @@ function Nomination({
   lang,
   pending,
   act,
-  nomination: nom,
-  title
-}: DayProps & { nomination: PlayerNominationView; title: string }) {
+  nomination: nom
+}: DayProps & { nomination: PlayerNominationView }) {
   const voting = nom.status !== 'nominated';
-  const nominee = nom.nominee.name;
+  const nominee = <PlayerName {...nom.nominee} />;
   const { votesCast } = nom;
   const eligible = Math.max(1, nom.eligibleCount);
   const secondsLeft = day.nominationDeadline && <SecondsLeft deadline={day.nominationDeadline} lang={lang} />;
@@ -154,7 +163,7 @@ function Nomination({
         </p>
       )}
       {(day.canVoteLive || day.canVoteDie) && !nom.myVote && (
-        <div className="ballot" role="group" aria-label={title}>
+        <div className="ballot" role="group" aria-labelledby={TITLE_ID}>
           <button
             type="button"
             className="ballot-choice"
@@ -164,7 +173,7 @@ function Nomination({
           >
             <Icon name="shield" size={24} />
             <strong>{pending === 'live' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote live', 'โหวตให้อยู่')}</strong>
-            <span>{pick(lang, `${nominee} stays`, `${nominee} อยู่ต่อ`)}</span>
+            <span className="ballot-who">{nominee} {pick(lang, 'stays', 'อยู่ต่อ')}</span>
           </button>
           <button
             type="button"
@@ -175,7 +184,7 @@ function Nomination({
           >
             <Icon name="leave" size={24} />
             <strong>{pending === 'die' ? pick(lang, 'Voting…', 'กำลังโหวต…') : pick(lang, 'Vote die', 'โหวตให้ตาย')}</strong>
-            <span>{pick(lang, `${nominee} is out`, `${nominee} ต้องออก`)}</span>
+            <span className="ballot-who">{nominee} {pick(lang, 'is out', 'ต้องออก')}</span>
           </button>
         </div>
       )}
@@ -210,7 +219,7 @@ function Nomination({
 }
 
 /** Only the Martyr sees this. */
-function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lang' | 'pending' | 'act'> & { nominee: string; offered: boolean }) {
+function Sacrifice({ nominee, offered, lang, pending, act }: Pick<DayProps, 'lang' | 'pending' | 'act'> & { nominee: ReactNode; offered: boolean }) {
   return (
     <section className="martyr-offer" data-offered={offered || undefined} aria-label={pick(lang, 'You are the Martyr', 'คุณคือผู้เสียสละ')}>
       <img src={roleArt('martyr', 'small')!} alt="" />
@@ -266,7 +275,7 @@ function Nominate({ day, lang, pending, act, targets }: DayProps & { targets: Pl
             : waiting
               ? pick(lang, `You can nominate again in ${seconds} s`, `เสนอชื่อได้อีกครั้งใน ${seconds} วินาที`)
               : selected
-                ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${nameFinder(targets)(selected)}`
+                ? `${pick(lang, 'Nominate', 'เสนอชื่อ')} ${fullNameFinder(targets)(selected)}`
                 : pick(lang, 'Pick a player to nominate', 'เลือกผู้เล่นที่จะเสนอชื่อ')}
         </button>
       </div>

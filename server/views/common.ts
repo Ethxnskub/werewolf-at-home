@@ -1,3 +1,4 @@
+import { fullName } from '../../shared/accounts.js';
 import { roleDefinition } from '../../shared/roles.js';
 import { timerMs } from '../../shared/timers.js';
 import type {
@@ -38,9 +39,9 @@ export function apparentRole({ role, flags }: GamePlayer): string {
   return role === 'drunk' && !flags.drunkRevealed ? 'villager' : role;
 }
 
-/** Looks up names. Someone who left the room since has none. */
+/** Looks up names, as "Nick (username)". Someone who left the room since has none. */
 export function nameLookup(state: GameState): (id: string | null | undefined) => string {
-  return (id) => playerById(state, id)?.name ?? 'Unknown';
+  return (id) => fullName(playerById(state, id) ?? { name: 'Unknown' });
 }
 
 /** Everyone with a seat, before there is a game. */
@@ -51,8 +52,8 @@ export function buildLobbyPlayers(records: PlayerRecord[]): PlayerListEntryView[
 }
 
 export function publicPlayer(player: GamePlayer, withRole: boolean): DawnPlayerView {
-  const { id, name, seatNo } = player;
-  return { id, name, seatNo, ...(withRole && roleNames(apparentRole(player))) };
+  const { id, name, username, seatNo } = player;
+  return { id, name, username, seatNo, ...(withRole && roleNames(apparentRole(player))) };
 }
 
 /** Everyone in their seats, with the roles this viewer may know. */
@@ -146,7 +147,7 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
     at: out.at ?? 0,
     round: out.round,
     player,
-    savedName: playerById(state, out.savedId)?.name ?? null,
+    savedName: out.savedId && playerById(state, out.savedId) ? nameLookup(state)(out.savedId) : null,
     alsoDied: reveal(out.alsoDied),
     live: out.live,
     die: out.die,
@@ -157,7 +158,7 @@ export function buildVoteOut(state: GameState, seesAllRoles: boolean): VoteOutVi
 export function buildHunterShot(state: GameState, seesAllRoles: boolean): HunterShotView | null {
   const shot = state.pendingHunterShot;
   const named = seesAllRoles || state.settings.revealOnDeath;
-  return shot && { hunterName: (named && playerById(state, shot.hunterId)?.name) || null };
+  return shot && { hunterName: named && playerById(state, shot.hunterId) ? nameLookup(state)(shot.hunterId) : null };
 }
 
 /** Everyone killed in daylight, by the Hunter for example. Votes are announced by `buildVoteOut`. */
@@ -168,7 +169,7 @@ export function buildDayDeaths(state: GameState, seesAllRoles: boolean): DayDeat
     if (!player) return [];
     const [by] = byId ? reveal([byId]) : [];
     // Naming the Hunter gives a role away, so it follows the same rule.
-    return { id, at, round, cause, player, byName: by?.roleKey ? by.name : null, alsoDied: reveal(alsoDied) };
+    return { id, at, round, cause, player, byName: by?.roleKey ? fullName(by) : null, alsoDied: reveal(alsoDied) };
   });
 }
 

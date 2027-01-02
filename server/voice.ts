@@ -1,3 +1,4 @@
+import { fullName } from '../shared/accounts.js';
 import { createHash } from 'node:crypto';
 import type { VoiceSilence, VoiceView } from '../shared/views.js';
 import type { SocketAuth } from './realtime.js';
@@ -193,7 +194,7 @@ export async function createVoiceTicket(
   const { AccessToken } = await import('livekit-server-sdk');
   const ticket = new AccessToken(config.key, config.secret, {
     identity,
-    name: people.find((person) => person.id === identity)?.name ?? '',
+    name: fullName(people.find((person) => person.id === identity) ?? { name: '' }),
     ttl: '10m',
   });
   ticket.addGrant({

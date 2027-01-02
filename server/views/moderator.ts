@@ -22,7 +22,7 @@ function buildNight(state: GameState): ModeratorNightView | null {
   const { night } = state;
   if (!night) return null;
   const nameOf = nameLookup(state);
-  const known = (ids: string[]) => ids.flatMap((id) => playerById(state, id)?.name ?? []);
+  const known = (ids: string[]) => ids.filter((id) => playerById(state, id)).map(nameOf);
   // The dawn summary says enough. Listing who did what would only tempt the moderator to tell.
   const reviewing = state.phase === 'DAWN_REVIEW';
   const describe = (action: NightAction): ModeratorNightActionView => {
@@ -32,7 +32,7 @@ function buildNight(state: GameState): ModeratorNightView | null {
       actorName: nameOf(actorId),
       targetId,
       targetIds: [...targetIds],
-      targetName: playerById(state, targetId ?? targetIds[0])?.name ?? null,
+      targetName: known(targetIds.length > 0 || !targetId ? targetIds : [targetId]).join(', ') || null,
       ...(choice !== undefined && { choice }),
       ...(text !== undefined && { text }),
     };

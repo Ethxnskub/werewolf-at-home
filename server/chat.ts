@@ -67,8 +67,15 @@ export function chatAccess(state: GameState | undefined, { role, playerId, roleA
   return meanwhile({ read: ['all', ...pack], write: [...pack, ...(closed ? [] : (['all'] as const))], closed });
 }
 
-export function chatView(state: GameState | undefined, guest: ChatGuest, messages: ChatMessages): ChatView {
+/** `people` are all who have a place in the room. Whoever has left is known by their nickname alone. */
+export function chatView(
+  state: GameState | undefined,
+  guest: ChatGuest,
+  messages: ChatMessages,
+  people: ReadonlyArray<{ id: string; username: string | null }>,
+): ChatView {
+  const usernames = new Map(people.map(({ id, username }) => [id, username]));
   const access = chatAccess(state, guest);
   const merged = access.read.flatMap((channel) => messages[channel]).sort((a, b) => a.at - b.at);
-  return { ...access, messages: merged.slice(-SHOWN_MESSAGES) };
+  return { ...access, messages: merged.slice(-SHOWN_MESSAGES).map((message) => ({ ...message, username: usernames.get(message.senderId) ?? null })) };
 }

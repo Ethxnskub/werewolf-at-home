@@ -1,5 +1,6 @@
 import type { Language, ModeratorView, SocketAuth } from '../api';
 import { pick } from '../i18n';
+import { PlayerName } from '../components/PlayerName';
 import { Icon } from '../components/ui';
 import { VoiceDock } from '../voice/VoiceDock';
 import { TalkRing } from '../voice/speaking';
@@ -64,7 +65,7 @@ export function VoicePanel({
               <li key={person.id} className="voice-person">
                 <TalkRing id={person.id} />
                 <span className="voice-person-name" title={person.name}>
-                  {person.name}
+                  <PlayerName {...person} />
                 </span>
                 <button
                   type="button"

@@ -234,8 +234,22 @@
   margin-left: auto;
 }
 
+/* The labels go below each other before the name gets too little room. */
+.player-list .name {
+  flex-basis: 160px;
+  min-width: 96px;
+}
+
 .player-list .player-meta {
+  flex: 0 1 auto;
   gap: 6px;
+}
+
+.player-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 6px;
 }
 
 .list > .list-item.dead {
@@ -272,6 +286,14 @@
   margin: 0;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+
+.dawn-people {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .kv:last-child {
@@ -1063,7 +1085,7 @@ body.in-room .empty .moon-mark {
 }
 
 /* In tiles side by side it has a line of its own, so that they all end up equally high. */
-:is(.seat-tile-name, .reveal-name, .role-seen-name) .username {
+:is(.seat-tile-name, .reveal-name, .role-seen-name, .voter-name) .username {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1072,9 +1094,25 @@ body.in-room .empty .moon-mark {
   line-height: 1.4;
 }
 
-.whole-name .username {
+/* Next to a headline it stays plain text. */
+:is(.whole-name, .pl-title, .nom-name, .vote-out-name) .username {
   font-family: var(--font-body);
   font-size: 15px;
+  letter-spacing: 0;
+}
+
+/* A long name goes onto a second line of the button that nominates them. */
+.pl-actions .btn {
+  min-width: 0;
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* On a button it follows the colour the button has at the moment. */
+.btn .username {
+  color: inherit;
+  opacity: 0.75;
 }
 
 /* ---------- Progress ring ---------- */

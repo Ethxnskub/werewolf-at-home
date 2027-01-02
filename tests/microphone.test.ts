@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { browserKind, exitFromLine, micProblemOf, openMicrophone, outsideLine } from '../src/voice/microphone';
+import { browserKind, exitFromLine, micProblemOf, openMicrophone, outsideLine, voiceTrack } from '../src/voice/microphone';
 import { MicTrouble } from '../src/voice/MicTrouble';
 
 const SAMSUNG = 'Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36';
@@ -50,6 +50,17 @@ describe('the microphone', () => {
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     onDevice(LINE);
     expect(micProblemOf(await openMicrophone().catch((error: unknown) => error))).toBe('inside-app');
+  });
+
+  it('is named as one, as the voice room takes nothing else', async () => {
+    const { Track } = await import('livekit-client');
+    const { TrackSource } = await import('livekit-server-sdk');
+    const open = Object.assign(new EventTarget(), { kind: 'audio', readyState: 'live', enabled: true, getSettings: () => ({}), getConstraints: () => ({}), stop: () => undefined });
+    vi.stubGlobal('MediaStream', class { getTracks = () => [open]; });
+    const { source } = await voiceTrack(open as unknown as MediaStreamTrack);
+    expect(source).toBe(Track.Source.Microphone);
+    // What `setTalking` in server/voice.ts allows, in the words of this side.
+    expect(Track.sourceFromProto(TrackSource.MICROPHONE)).toBe(source);
   });
 
   it('leads out of LINE, and keeps the rest of the address', () => {

@@ -37,7 +37,8 @@ export function NightCall({ lang }: { lang: Language }) {
             height={402}
             decoding="async"
             data-awake={index === awake || undefined}
-            style={{ '--i': index - MIDDLE, '--d': Math.abs(index - MIDDLE) } as CSSProperties}
+            // The further from whoever is awake, the deeper a card lies.
+            style={{ '--i': index - MIDDLE, '--d': Math.abs(index - MIDDLE), zIndex: CALLS.length - Math.abs(index - awake) } as CSSProperties}
           />
         ))}
       </div>

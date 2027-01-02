@@ -50,7 +50,7 @@ describe('event log detail', () => {
         'Seer checks: Player 3 → Player 1 · Werewolf',
         'Spellcaster silences: Player 4 → Player 2',
         'Old Hag sends away: Player 5 → Player 3',
-        'Player died: Player 6 · Villager · killed by Werewolves (Player 1)',
+        'Player died: Player 6 · Villager · killed by Werewolves: Player 1',
       ]),
     );
     expect(lines(state, 'th')).toContain('จอมเวทปิดปาก: Player 4 → Player 2');
@@ -63,7 +63,7 @@ describe('event log detail', () => {
     setStep(state, 'seer');
     advanceNightStep(state);
     resolveAndConfirm(state);
-    expect(lines(state)).toContain('Attack stopped: Werewolves (Player 1) → Player 4 · saved by the Bodyguard');
+    expect(lines(state)).toContain('Attack stopped: Werewolves: Player 1 → Player 4 · saved by the Bodyguard');
     expect(lines(state)).toContain('Role did not act: Seer · Player 3');
   });
 
@@ -77,8 +77,8 @@ describe('event log detail', () => {
       expect.arrayContaining([
         'Vote cast: Player 1 · die',
         'Player died: Player 2 · Hunter · voted out',
-        'Player died: Player 3 · Villager · died of a broken heart (Player 2)',
-        'Player died: Player 4 · Villager · shot by the Hunter (Player 2)',
+        'Player died: Player 3 · Villager · died of a broken heart: Player 2',
+        'Player died: Player 4 · Villager · shot by the Hunter: Player 2',
       ]),
     );
   });

@@ -11,6 +11,7 @@ import { WinnerConfetti } from '../components/Confetti';
 import { DeathReveal, useAnnouncements } from '../components/DeathReveal';
 import { HunterAim } from '../components/HunterAim';
 import { EmberBurst, PhaseCurtain } from '../components/motion';
+import { PlayerName } from '../components/PlayerName';
 import { SoundToggle } from '../components/SoundToggle';
 import { StatsButton } from '../components/StatsDialog';
 import { ForbiddenPage } from '../components/StatusPage';
@@ -18,7 +19,7 @@ import { toast, ToastViewport } from '../components/Toast';
 import { BrandMark, Icon, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
-import { nameFinder, withPictures } from '../players';
+import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useSend } from '../room/useSend';
@@ -171,7 +172,7 @@ export function SpectatorRoom({
                   hold={Boolean(death.current)}
                 />
                 {view.game.log && <GameStory id="end-story" log={view.game.log} cast={view.game.allRoles} lang={lang} />}
-                <Awards id="end-awards" awards={view.game.awards} lang={lang} nameOf={nameFinder(view.players)} />
+                <Awards id="end-awards" awards={view.game.awards} lang={lang} nameOf={fullNameFinder(view.players)} />
               </>
             )}
             {phase === 'LOBBY' || phase === 'ENDED' ? (
@@ -237,7 +238,7 @@ function NowPlaying({ view, lang }: { view: SpectatorView; lang: Language }) {
       );
     case 'DAY':
     case 'VOTING':
-      return view.day && <Day day={view.day} nameOf={nameFinder(view.players)} lang={lang} />;
+      return view.day && <Day day={view.day} players={view.players} lang={lang} />;
     default:
       return null;
   }
@@ -245,13 +246,15 @@ function NowPlaying({ view, lang }: { view: SpectatorView; lang: Language }) {
 
 function Day({
   day: { nomination: nom, endVote, lastVoteResult },
-  nameOf,
+  players,
   lang
 }: {
   day: NonNullable<SpectatorView['day']>;
-  nameOf: (id: string) => string;
+  players: SpectatorView['players'];
   lang: Language;
 }) {
+  const person = personFinder(players);
+  const nominee = nom && <PlayerName {...person(nom.nomineeId, nom.nomineeName)} />;
   return (
     <section className="pl-card">
       {nom ? (
@@ -259,14 +262,14 @@ function Day({
           <div>
             <h2 className="pl-title">
               {nom.seconderName
-                ? pick(lang, `Vote on ${nom.nomineeName}`, `โหวต ${nom.nomineeName}`)
-                : pick(lang, `${nom.nomineeName} is nominated`, `${nom.nomineeName} ถูกเสนอชื่อ`)}
+                ? <>{pick(lang, 'Vote on', 'โหวต')} {nominee}</>
+                : <>{nominee} {pick(lang, 'is nominated', 'ถูกเสนอชื่อ')}</>}
             </h2>
             <p className="small muted">
-              {pick(lang, 'Nominated by', 'เสนอชื่อโดย')} {nom.nominatorName}
+              {pick(lang, 'Nominated by', 'เสนอชื่อโดย')} <PlayerName {...person(nom.nominatorId, nom.nominatorName)} />
               {' · '}
               {nom.seconderName
-                ? `${pick(lang, 'seconded by', 'รับรองโดย')} ${nom.seconderName}`
+                ? <>{pick(lang, 'seconded by', 'รับรองโดย')} <PlayerName {...person(nom.seconderId, nom.seconderName)} /></>
                 : pick(lang, 'waiting for a second', 'รอการรับรอง')}
             </p>
           </div>
@@ -289,7 +292,7 @@ function Day({
           {pick(lang, 'Votes to end the day', 'โหวตจบกลางวัน')}: {endVote.votes}/{endVote.needed}
         </p>
       )}
-      {lastVoteResult && <p className="small muted">{lastVoteText(lastVoteResult, nameOf, lang)}</p>}
+      {lastVoteResult && <p className="small muted">{lastVoteText(lastVoteResult, fullNameFinder(players), lang)}</p>}
     </section>
   );
 }
