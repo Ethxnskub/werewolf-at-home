@@ -36,7 +36,7 @@ test('everyone sees who lost the connection, and a phone that lost its seat sits
   await moderate('player.kick', { playerId: await ben.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { playerId: string }).playerId, `moonlit.player.${code}`) });
   await expect(ben.getByRole('heading', { name: 'You were away too long' })).toBeVisible();
   await expect(ben.getByRole('button', { name: 'Watch the game' })).toBeVisible();
-  const [brand, language] = await Promise.all([ben.locator('.kicked-card .brand-name').boundingBox(), ben.getByRole('group', { name: 'Language' }).boundingBox()]);
+  const [brand, language] = await Promise.all([ben.locator('.status-head .brand-name').boundingBox(), ben.getByRole('group', { name: 'Language' }).boundingBox()]);
   expect(Math.abs(brand!.y + brand!.height / 2 - language!.y - language!.height / 2)).toBeLessThan(4);
   expect(language!.x).toBeGreaterThan(brand!.x + brand!.width);
   for (const page of [host, here, ben]) await page.context().close();

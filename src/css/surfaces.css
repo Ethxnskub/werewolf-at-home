@@ -886,80 +886,21 @@ body.in-room .empty .moon-mark {
 
 /* ---------- Status pages ---------- */
 
-.status-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-6);
-  overflow-y: auto;
-  background: transparent;
-}
-
-.status-card .muted {
-  max-width: 42ch;
-}
-
-.status-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  align-self: stretch;
-  width: 100%;
-}
-
-.status-card .status-icon {
-  align-self: flex-start;
-  margin-inline: 0;
-  margin-top: 24px;
-  border: 0;
-  background: var(--accent-soft);
-  box-shadow: none;
-  color: var(--accent);
-}
-
-.status-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  width: 100%;
-  max-width: none;
-  margin-top: var(--sp-4);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--rule);
-}
-
-:where(.status-actions) .btn {
-  justify-content: center;
-  width: 100%;
-  min-height: 48px;
-}
-
-.status-actions .btn-lg {
-  width: 100%;
-}
-
 /* Covers the page, whatever was open. */
-.kicked-screen {
+.status-screen {
   position: fixed;
   inset: 0;
   z-index: 70;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-6);
-  background: transparent;
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-4);
   animation: backdrop-in 260ms var(--ease) both;
 }
 
-.kicked-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  width: min(420px, 100%);
-  padding: var(--sp-6);
+/* The margins centre it, and unlike centring by the page they never cut off the top of a tall one. */
+.status-panel {
+  width: min(460px, 100%);
+  margin: auto;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
@@ -967,60 +908,102 @@ body.in-room .empty .moon-mark {
   animation: card-in 440ms var(--ease) both;
 }
 
-.status-card {
-  position: relative;
-  gap: var(--sp-3);
-  width: min(480px, 100%);
-  padding: 26px;
-  border-radius: var(--r-lg);
-}
-
-.kicked-card h1 {
-  font-size: clamp(32px, 5vw, 40px);
-}
-
-.status-card h1 {
-  font-size: clamp(28px, 4vw, 36px);
-}
-
-.kicked-card::before {
-  display: none;
-}
-
-.kicked-icon {
-  display: inline-flex;
+.status-head {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(236, 122, 116, 0.32);
-  border-radius: 50%;
-  background: var(--danger-soft);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 238, 196, 0.14),
-    0 2px 0 rgba(0, 0, 0, 0.35);
-  color: var(--danger);
-  animation: wiggle 620ms 260ms var(--ease) both;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.status-body {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 24px;
+}
+
+.status-body h1 {
+  margin-top: 6px;
+  font-size: clamp(28px, 4vw, 34px);
+  text-wrap: balance;
+}
+
+.status-body .muted {
+  max-width: 44ch;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.status-mark {
+  --tone: var(--accent);
+  --tone-soft: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--tone);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.status-mark[data-bad] {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
 }
 
 .status-icon {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--tone-soft);
 }
 
-@media (max-width: 640px) {
-  .kicked-card {
-    padding: var(--sp-4);
+.status-mark[data-bad] .status-icon {
+  animation: wiggle 620ms 260ms var(--ease) both;
+}
+
+.status-mark[data-busy] .status-icon::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--tone);
+  border-radius: 50%;
+  animation: wait-ring 1.8s var(--ease) infinite;
+  content: '';
+}
+
+.status-actions {
+  display: grid;
+  gap: var(--sp-2);
+  padding: 0 24px 24px;
+}
+
+.status-actions .btn {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+}
+
+@media (max-width: 480px) {
+  .status-head {
+    padding: 12px 18px;
   }
 
-  .status-card {
-    padding: 20px;
+  .status-body {
+    padding: 20px 18px;
+  }
+
+  .status-actions {
+    padding: 0 18px 18px;
   }
 }
 
 @media (max-width: 370px) {
-  .status-card .brand-name {
+  .status-head .brand-name {
     font-size: 14px;
   }
 }

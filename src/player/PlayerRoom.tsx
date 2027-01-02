@@ -166,7 +166,7 @@ export function PlayerRoom({
   }
   if (departure?.reason === 'kicked') {
     return (
-      <GoneScreen {...away} icon="kick" title={pick(lang, 'You were removed from the room', 'คุณถูกนำออกจากห้องแล้ว')} action={pick(lang, 'Join another room', 'เข้าร่วมห้องอื่น')}>
+      <GoneScreen {...away} icon="kick" isBad title={pick(lang, 'You were removed from the room', 'คุณถูกนำออกจากห้องแล้ว')} action={pick(lang, 'Join another room', 'เข้าร่วมห้องอื่น')}>
         {pick(
           lang,
           'The moderator kicked you from this game. You can ask them to let you join again, or join another room with a fresh code.',

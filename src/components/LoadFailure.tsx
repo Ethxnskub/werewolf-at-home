@@ -1,38 +1,40 @@
 import { Component, type ReactNode } from 'react';
+import type { Language } from '../api';
 import { pick } from '../i18n';
-import { BrandMark } from './ui';
 import { storage } from '../storage';
+import { StatusAction, StatusPanel } from './StatusPanel';
 
 /** Shown when a part of the app could not be downloaded, instead of an empty page. */
-export class LoadFailure extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+export class LoadFailure extends Component<{ children: ReactNode }, { failed: boolean; lang: Language }> {
+  state = { failed: false, lang: storage.getLang() };
 
   static getDerivedStateFromError() {
-    return { failed: true };
+    // The language may have changed since the app was opened.
+    return { failed: true, lang: storage.getLang() };
   }
 
+  private setLang = (lang: Language): void => {
+    storage.setLang(lang);
+    this.setState({ lang });
+  };
+
   render() {
-    if (!this.state.failed) return this.props.children;
-    const lang = storage.getLang();
+    const { failed, lang } = this.state;
+    if (!failed) return this.props.children;
     return (
-      <main className="kicked-screen status-screen">
-        <section className="kicked-card status-card" role="alert">
-          <BrandMark />
-          <h1>{pick(lang, 'This page did not load', 'โหลดหน้านี้ไม่สำเร็จ')}</h1>
-          <p className="muted">
-            {pick(
-              lang,
-              'Check your connection and try again. Your seat in the game is safe.',
-              'ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง ที่นั่งของคุณในเกมยังอยู่'
-            )}
-          </p>
-          <div className="status-actions">
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => window.location.reload()}>
-              {pick(lang, 'Try again', 'ลองอีกครั้ง')}
-            </button>
-          </div>
-        </section>
-      </main>
+      <StatusPanel
+        lang={lang}
+        setLang={this.setLang}
+        icon="undo"
+        title={pick(lang, 'This page did not load', 'โหลดหน้านี้ไม่สำเร็จ')}
+        actions={<StatusAction onClick={() => window.location.reload()}>{pick(lang, 'Try again', 'ลองอีกครั้ง')}</StatusAction>}
+      >
+        {pick(
+          lang,
+          'Check your connection and try again. Your seat in the game waits a few minutes for you.',
+          'ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง ที่นั่งของคุณในเกมจะรอคุณสักครู่'
+        )}
+      </StatusPanel>
     );
   }
 }

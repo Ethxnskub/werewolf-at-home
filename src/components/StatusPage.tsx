@@ -1,35 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Language } from '../api';
 import { pick } from '../i18n';
-import { BrandMark, Icon, LangToggle, type IconName } from './ui';
-
-interface StatusShellProps {
-  lang: Language;
-  setLang?: (lang: Language) => void;
-  icon: IconName;
-  title: string;
-  body: string;
-  children?: ReactNode;
-}
-
-function StatusShell({ lang, setLang, icon, title, body, children }: StatusShellProps) {
-  return (
-    <main className="kicked-screen status-screen">
-      <section className="kicked-card status-card" role="alert" aria-live="assertive">
-        <div className="status-head">
-          <BrandMark />
-          {setLang ? <LangToggle lang={lang} onChange={setLang} /> : null}
-        </div>
-        <span className="kicked-icon status-icon" aria-hidden="true">
-          <Icon name={icon} size={20} />
-        </span>
-        <h1>{title}</h1>
-        <p className="muted">{body}</p>
-        {children}
-      </section>
-    </main>
-  );
-}
+import { StatusAction, StatusPanel } from './StatusPanel';
 
 export function NotFoundPage({
   code,
@@ -43,40 +15,32 @@ export function NotFoundPage({
   onHome: () => void;
 }) {
   const shownCode = code ? code.slice(0, 12) : '';
-  const goHome = () => {
-    setLang?.('en');
-    onHome();
-  };
   return (
-    <StatusShell
+    <StatusPanel
       lang={lang}
       setLang={setLang}
       icon="moon"
+      error={404}
+      room={shownCode}
       title={
         shownCode
           ? pick(lang, 'No room with that code', 'ไม่มีห้องด้วยรหัสนี้')
           : pick(lang, 'This path leads nowhere', 'ไม่พบหน้าที่คุณเปิด')
       }
-      body={
-        shownCode
-          ? pick(
-              lang,
-              `We searched the village for room ${shownCode} and found nothing. Check the six digits with your moderator, or ask them for a fresh room code.`,
-              `เราไม่พบห้อง ${shownCode} ในหมู่บ้าน ตรวจสอบตัวเลขหกหลักกับผู้ดำเนินเกม หรือขอรหัสห้องใหม่`
-            )
-          : pick(
-              lang,
-              'The page you opened does not exist. It may have been mistyped or removed. Head back to the join page to enter a room code or start a game.',
-              'ไม่พบหน้านี้ในหมู่บ้าน อาจพิมพ์ผิดหรือถูกลบไปแล้ว กลับไปที่หน้าเข้าร่วมเพื่อกรอกรหัสห้องหรือเริ่มเกมใหม่'
-            )
-      }
+      actions={<StatusAction onClick={onHome}>{pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}</StatusAction>}
     >
-      <div className="status-actions">
-        <button type="button" className="btn btn-primary btn-lg" onClick={goHome}>
-          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
-        </button>
-      </div>
-    </StatusShell>
+      {shownCode
+        ? pick(
+            lang,
+            'We searched the village and found nothing. Check the six digits with your moderator, or ask them for a new code.',
+            'เราหาทั่วหมู่บ้านแล้วไม่พบห้องนี้ ตรวจสอบตัวเลขหกหลักกับผู้ดำเนินเกม หรือขอรหัสใหม่'
+          )
+        : pick(
+            lang,
+            'This page does not exist. The address may be mistyped, or the page is gone. Enter a room code on the join page instead.',
+            'ไม่มีหน้านี้ ที่อยู่อาจพิมพ์ผิดหรือหน้านี้ถูกลบไปแล้ว ไปที่หน้าเข้าร่วมเพื่อกรอกรหัสห้องแทน'
+          )}
+    </StatusPanel>
   );
 }
 
@@ -105,30 +69,36 @@ export function ForbiddenPage({
   lang,
   setLang,
   reason,
+  room,
   onHome,
   action
 }: {
   lang: Language;
   setLang?: (lang: Language) => void;
   reason: ForbiddenReason;
+  room?: string;
   onHome: () => void;
   action?: ReactNode;
 }) {
   const [title, body] = FORBIDDEN_COPY[reason][lang];
   return (
-    <StatusShell
+    <StatusPanel
       lang={lang}
       setLang={setLang}
       icon="shield"
+      error={403}
+      room={room}
       title={title}
-      body={body}
+      actions={
+        <>
+          {action}
+          <StatusAction quiet={Boolean(action)} onClick={onHome}>
+            {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
+          </StatusAction>
+        </>
+      }
     >
-      <div className="status-actions">
-        {action}
-        <button type="button" className={`btn btn-lg ${action ? 'btn-ghost' : 'btn-primary'}`} onClick={onHome}>
-          {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
-        </button>
-      </div>
-    </StatusShell>
+      {body}
+    </StatusPanel>
   );
 }

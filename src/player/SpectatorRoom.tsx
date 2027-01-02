@@ -17,11 +17,11 @@ import { SoundToggle } from '../components/SoundToggle';
 import { StatsButton } from '../components/StatsDialog';
 import { ForbiddenPage } from '../components/StatusPage';
 import { toast, ToastViewport } from '../components/Toast';
-import { BrandMark, Icon, LangToggle } from '../components/ui';
+import { BrandMark, LangToggle } from '../components/ui';
 import { VoteBars } from '../components/VoteBars';
 import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../i18n';
 import { fullNameFinder, personFinder, withPictures } from '../players';
-import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
+import { ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
 import { useLeavers } from '../room/useLeavers';
 import { AwayNotice } from '../components/AwayNotice';
@@ -89,22 +89,20 @@ export function SpectatorRoom({
     navigate(`/join/${code}`, { replace: true });
   }, [departure, code, token, navigate]);
 
-  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" onHome={onHome} />;
+  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" room={code} onHome={onHome} />;
   if (departure?.reason === 'closed') {
     return (
-      <div className="kicked-screen">
-        <div className="kicked-card" role="alert">
-          <BrandMark />
-          <div className="kicked-icon">
-            <Icon name="moon" size={28} />
-          </div>
-          <h1>{pick(lang, 'The room has closed', 'ห้องถูกปิดแล้ว')}</h1>
-          <p>{pick(lang, 'Please join a new room to keep watching.', 'กรุณาเข้าห้องใหม่เพื่อรับชมต่อ')}</p>
-          <button type="button" className="btn btn-primary btn-block" onClick={onHome}>
-            {pick(lang, 'Join a new room', 'เข้าร่วมห้องใหม่')}
-          </button>
-        </div>
-      </div>
+      <GoneScreen
+        lang={lang}
+        setLang={setLang}
+        code={code}
+        icon="leave"
+        title={pick(lang, 'The room has closed', 'ห้องถูกปิดแล้ว')}
+        action={pick(lang, 'Join a new room', 'เข้าร่วมห้องใหม่')}
+        onLeave={onHome}
+      >
+        {pick(lang, 'Please join a new room to keep watching.', 'กรุณาเข้าห้องใหม่เพื่อรับชมต่อ')}
+      </GoneScreen>
     );
   }
 

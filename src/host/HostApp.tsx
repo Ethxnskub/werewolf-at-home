@@ -4,6 +4,7 @@ import { ApiError, fetchModeratorSession } from '../api';
 import { ModeratorPasswordForm } from '../components/ModeratorAccess';
 import { SoundToggle } from '../components/SoundToggle';
 import { ForbiddenPage } from '../components/StatusPage';
+import { StatusAction, StatusPanel } from '../components/StatusPanel';
 import { BrandMark, LangToggle } from '../components/ui';
 import { useLanguage } from '../hooks';
 import { pick } from '../i18n';
@@ -63,9 +64,9 @@ export default function HostApp() {
           <>
             <ModeratorPasswordForm lang={lang} inputId="moderator-password-host" onUnlocked={() => setAccess('granted')} />
             {access === 'error' && (
-              <button type="button" className="btn btn-lg" onClick={() => setCheckNonce((n) => n + 1)}>
+              <StatusAction quiet onClick={() => setCheckNonce((n) => n + 1)}>
                 {pick(lang, 'Try again', 'ลองอีกครั้ง')}
-              </button>
+              </StatusAction>
             )}
           </>
         }
@@ -84,13 +85,9 @@ export default function HostApp() {
         </div>
       </header>
       {access === 'checking' && !code ? (
-        <main className="kicked-screen status-screen">
-          <section className="kicked-card status-card" aria-live="polite">
-            <BrandMark />
-            <p className="eyebrow">{pick(lang, 'Verifying moderator access', 'กำลังตรวจสอบสิทธิ์ผู้ดำเนินเกม')}</p>
-            <p className="muted">{pick(lang, 'One moment while we check your session with the server.', 'รอสักครู่ กำลังตรวจสอบเซสชันกับเซิร์ฟเวอร์')}</p>
-          </section>
-        </main>
+        <StatusPanel lang={lang} icon="shield" isBusy title={pick(lang, 'Opening the console', 'กำลังเปิดคอนโซล')}>
+          {pick(lang, 'One moment while we check your session with the server.', 'รอสักครู่ กำลังตรวจสอบเซสชันกับเซิร์ฟเวอร์')}
+        </StatusPanel>
       ) : code ? (
         <HostRoom code={code} lang={lang} />
       ) : (
