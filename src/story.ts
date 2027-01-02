@@ -300,6 +300,7 @@ class Storyteller {
       case 'moderator.revive':
         return [{ ...this.line(id, pick(lang, `${person().name} is back in the game`, `${person().name} กลับเข้าเกม`)), targets: [person()] }];
       case 'moderator.kick':
+      case 'player.left':
         return [this.line(id, pick(lang, `${person().name} leaves the game`, `${person().name} ออกจากห้อง`))];
       case 'game.ended':
         return [{ ...this.line(id, winnerLabel(text(d, 'winner'), lang)), ending: true }];

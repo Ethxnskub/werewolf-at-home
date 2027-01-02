@@ -23,6 +23,7 @@ import { lastVoteText, phaseBannerText, phaseWord, pick, winnerLabel } from '../
 import { fullNameFinder, personFinder, withPictures } from '../players';
 import { ConnectionNotice, GameStopped } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useStoppedGame } from '../room/useRoom';
+import { useLeavers } from '../room/useLeavers';
 import { useSend } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -60,6 +61,7 @@ export function SpectatorRoom({
   const stopped = useStoppedGame(view?.phase);
   useBackGuard(`/watch/${code}`);
   useLastSeconds(view?.day, view?.phase);
+  useLeavers(view, lang);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { hold: Boolean(death.current), late }

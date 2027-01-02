@@ -66,7 +66,7 @@ function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerVie
         <PlayerName {...p} />
         {!p.connected && (
           <span className="small muted block">
-            {pick(lang, 'Offline', 'ออฟไลน์')}
+            {p.left ? pick(lang, 'Left the room', 'ออกจากห้องแล้ว') : pick(lang, 'Offline', 'ออฟไลน์')}
             {p.lastSeenAt ? (
               <>
                 {' · '}
@@ -86,10 +86,12 @@ function PlayerRow({ player: p, lang, send, auto }: { player: ModeratorPlayerVie
             </span>
           )}
         </span>
-        <ActionMenu
-          label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
-          items={auto ? [remove] : [change, remove]}
-        />
+        {!p.left && (
+          <ActionMenu
+            label={pick(lang, `Actions for ${p.name}`, `จัดการ ${p.name}`)}
+            items={auto ? [remove] : [change, remove]}
+          />
+        )}
       </span>
     </li>
   );

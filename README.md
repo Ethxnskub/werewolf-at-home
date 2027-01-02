@@ -199,7 +199,7 @@ Vercel runs several short-lived servers that do not share a disk, so the game ne
 
 If you connect Turso from the project's **Storage** tab, Vercel adds both variables for you. A custom prefix (`STORAGE_TURSO_DATABASE_URL` and `STORAGE_TURSO_AUTH_TOKEN`) also works, as long as only one prefixed database is connected. Without a database URL, calls that need the database return `503 storage_not_configured`.
 
-The moderator's start page lists every open room, whoever created it and on whatever device. A room ends when a moderator leaves it with **Leave room**, deletes it, or when it expires. A player who leaves in the lobby gives up the seat; during a game it waits for them. Creating a room clears any that are more than 12 hours old.
+The moderator's start page lists every open room, whoever created it and on whatever device. A room ends when a moderator leaves it with **Leave room**, deletes it, or when it expires. A player who presses **Leave the room** gives up the seat, and during a game their part in it: the others play on without them. Closing the page or losing the connection keeps the seat. Creating a room clears any that are more than 12 hours old.
 
 </details>
 

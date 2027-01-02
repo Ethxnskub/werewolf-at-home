@@ -14,6 +14,7 @@ import { phaseBannerText, phaseWord, pick } from '../i18n';
 import { roleKeysByName, useRoleArt } from '../preload';
 import { ConnectingCard, ConnectionNotice, GameStopped, GoneScreen } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, useStoppedGame, whileChanging } from '../room/useRoom';
+import { useLeavers } from '../room/useLeavers';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -107,6 +108,7 @@ export function PlayerRoom({
   );
   useLastSeconds(view?.day, view?.phase);
   useNudge(view, lang);
+  useLeavers(view, lang);
   useSavedPicture(view, (picture) => saveAvatar(auth, picture));
 
   useEffect(() => {
@@ -199,12 +201,12 @@ export function PlayerRoom({
       <LeaveDialog
         open={leaving}
         code={code}
-        inLobby={view?.phase === 'LOBBY'}
+        stage={view?.phase === 'LOBBY' ? 'lobby' : view?.you.alive && view.phase !== 'ENDED' ? 'alive' : 'done'}
         lang={lang}
         onStay={() => setLeaving(false)}
         onLeave={() => {
           onLeave();
-          if (view?.phase === 'LOBBY') leaveSeat(auth);
+          leaveSeat(auth);
         }}
       />
       {bannerText && (

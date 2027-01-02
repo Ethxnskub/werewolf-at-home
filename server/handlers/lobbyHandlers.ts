@@ -1,5 +1,5 @@
 import { parseTimers } from '../../shared/timers.js';
-import { overrideKickPlayer } from '../game/engine.js';
+import { leaveGame, overrideKickPlayer } from '../game/engine.js';
 import { freeName, readName } from '../names.js';
 import { broadcastRoom, closeRoom, roomChannel, showOut } from '../realtime.js';
 import {
@@ -71,9 +71,10 @@ export function registerLobbyHandlers({ io, socket, moderator, player }: Handler
     socket.leave(roomChannel(room.id));
   });
 
-  // Only before a game: afterwards their role is still in it, and the seat waits for them.
+  // Closing the page keeps the seat. This is for whoever says that they are going.
   player('player.leave', async ({ room, playerId }) => {
-    if (room.status !== 'LOBBY') reject('Your seat stays in the game.');
+    const state = await loadGameForRoom(room.id);
+    if (state && leaveGame(state, playerId).ok) await commitState(io, state);
     await removePlayer(playerId, room.id);
     await broadcastRoom(io, room.id);
   });

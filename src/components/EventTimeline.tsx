@@ -32,6 +32,7 @@ const ICON_BY_TYPE: Record<string, { icon: IconName; tone: Tone }> = {
   'bomber.chain': { icon: 'close', tone: 'danger' },
   'lover.chain': { icon: 'close', tone: 'danger' },
   'moderator.kick': { icon: 'kick', tone: 'neutral' },
+  'player.left': { icon: 'leave', tone: 'neutral' },
   'moderator.revive': { icon: 'shield', tone: 'calm' },
   'prince.survive': { icon: 'shield', tone: 'calm' },
   'martyr.saved': { icon: 'shield', tone: 'calm' },

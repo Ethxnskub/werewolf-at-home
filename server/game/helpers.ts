@@ -112,7 +112,7 @@ export function awakeIn(state: GameState, step: NightStep): string[] {
   const isOver = night?.steps.slice(0, night.currentIndex).includes(step);
   return step.actorIds.filter((id) => {
     const player = playerById(state, id);
-    return player && (player.alive || step.kind === 'ghost') && (isOver || isCalledFor(player, step.kind));
+    return player && (player.alive || step.kind === 'ghost') && (isOver || (!player.left && isCalledFor(player, step.kind)));
   });
 }
 

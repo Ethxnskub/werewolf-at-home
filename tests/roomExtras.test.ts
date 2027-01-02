@@ -404,17 +404,58 @@ describe('the moderator’s own tools', () => {
 });
 
 describe('leaving on your own', () => {
-  it('gives the seat up in the lobby, and keeps it during a game', async () => {
+  it('gives the seat up, in the lobby and during a game', async () => {
     const { code, act, as, players } = await room();
     await as(1, 'player.leave');
     const names = async () => (await act('client.sync')).view.players.map(({ name, seatNo }) => `${seatNo} ${name}`);
     expect(await names()).toEqual(['1 Ada', '2 Cora', '3 Dex', '4 Eli', '5 Fay']);
-    expect((await call('GET', `/api/rooms/${code}/state`, players[1]!.headers)).status).toBe(403);
+    const knock = async (index: number) => (await call('GET', `/api/rooms/${code}/state`, players[index]!.headers)).status;
+    expect(await knock(1)).toBe(403);
     // The name is free again at once.
     expect((await call('POST', `/api/rooms/${code}/join`, {}, { name: 'Ben' })).status).toBe(201);
 
     await act('game.start', { roleCounts: { werewolf: 1, villager: 5 } });
-    expect((await as(0, 'player.leave')).ack).toMatchObject({ ok: false, error: 'Your seat stays in the game.' });
-    expect(await names()).toHaveLength(6);
+    await act('moderator.override', { action: 'setRole', playerId: players[5]!.id, roleKey: 'werewolf' });
+    await act('moderator.override', { action: 'setRole', playerId: players[0]!.id, roleKey: 'villager' });
+    await as(0, 'player.leave');
+    expect(await names()).toEqual(['1 Cora', '2 Dex', '3 Eli', '4 Fay', '5 Ben']);
+    expect(await knock(0)).toBe(403);
+    expect(await knock(2)).toBe(200);
+  });
+
+  it('keeps the dead and everyone after the end in the story, but deals them no more cards', async () => {
+    const { code, act, as, players, see, start, kill } = await room();
+    await start();
+    for (const index of [0, 1, 2, 3, 4, 5]) await act('moderator.override', { action: 'setRole', playerId: players[index]!.id, roleKey: index === 5 ? 'werewolf' : 'villager' });
+    await act('game.beginNight');
+    await kill(0);
+    await as(0, 'player.leave');
+    const left = async () => (await act('client.sync')).view.players.filter((player) => player.left).map(({ name }) => name);
+    expect(await left()).toEqual(['Ada']);
+    // They cannot be brought back to life, as nobody would be there.
+    expect((await act('moderator.override', { action: 'revive', playerId: players[0]!.id })).ack).toMatchObject({ ok: false, error: 'That player has left.' });
+
+    await act('moderator.override', { action: 'endGame', winner: 'village' });
+    await as(1, 'player.leave');
+    expect(await left()).toEqual(['Ada', 'Ben']);
+    const { game } = await see(2);
+    expect(game!.allRoles.map(({ name }) => name)).toEqual(NAMES);
+    expect(game!.winnerPlayerIds).toContain(players[0]!.id);
+
+    expect((await act('game.playAgain')).ack.ok).toBe(false);
+    const sub = await call<{ spectatorId: string }>('POST', `/api/rooms/${code}/spectate`, {}, { name: 'Sub' });
+    const next = await act('game.playAgain', { spectatorIds: [sub.body.spectatorId], roleCounts: { werewolf: 1, villager: 4 } });
+    expect(next.view.players.map(({ name, seatNo }) => `${seatNo} ${name}`)).toEqual(['1 Cora', '2 Dex', '3 Eli', '4 Fay', '5 Sub']);
+  });
+
+  it('is not undone by going back a step', async () => {
+    const { act, as, players, start } = await room();
+    await start();
+    for (const index of [0, 1, 2, 3, 4, 5]) await act('moderator.override', { action: 'setRole', playerId: players[index]!.id, roleKey: index === 5 ? 'werewolf' : 'villager' });
+    await act('game.beginNight');
+    await act('moderator.override', { action: 'kill', playerId: players[1]!.id });
+    await as(0, 'player.leave');
+    const { view } = await act('moderator.override', { action: 'undo' });
+    expect(view.players.map(({ name, alive }) => [name, alive])).toEqual(NAMES.slice(1).map((name) => [name, true]));
   });
 });

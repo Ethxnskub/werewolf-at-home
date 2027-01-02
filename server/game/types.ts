@@ -52,6 +52,8 @@ export interface GamePlayer {
   role: string;
   originalRole: string;
   alive: boolean;
+  /** Gave up their seat after they had died or the game was over. They stay part of its story. */
+  left?: boolean;
   ready: boolean;
   flags: PlayerFlags;
 }

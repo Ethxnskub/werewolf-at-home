@@ -8,6 +8,7 @@ import { useSecondTap } from '../hooks';
 import { phaseBannerText, pick } from '../i18n';
 import { ConnectingCard } from '../room/RoomStatus';
 import { useBackGuard, usePhaseBanner, useRoom, useScrollToTop, whileChanging } from '../room/useRoom';
+import { useLeavers } from '../room/useLeavers';
 import { useSend, type Send } from '../room/useSend';
 import { momentOf, useGameSounds, useLastSeconds } from '../sound';
 import { storage } from '../storage';
@@ -44,6 +45,7 @@ export function HostRoom({ code, lang }: { code: string; lang: Language }) {
   usePlayAlong(view);
   useScrollToTop(view?.phase, view?.round, Boolean(view?.pendingHunterShot));
   useLastSeconds(view?.day, view?.phase);
+  useLeavers(view, lang);
   useGameSounds(
     useMemo(() => momentOf(view), [view]),
     { late }

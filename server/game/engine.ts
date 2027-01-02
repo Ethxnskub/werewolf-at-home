@@ -19,6 +19,7 @@ export {
   hunterShoot,
   judgeTeenageWerewolf,
   overrideEndGame,
+  leaveGame,
   overrideKickPlayer,
   overrideKill,
   overrideRevive,

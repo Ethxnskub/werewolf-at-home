@@ -218,9 +218,10 @@ export function playGame(seed: number, favourite: string | null = null): { flaws
     const anyone = pick(state.players);
     const living = state.players.filter(({ alive }) => alive);
     if (random() < meddling && state.players.length > 3) {
-      const action = pick(['kill', 'revive', 'kick', 'role', 'kill']);
+      const action = pick(['kill', 'revive', 'kick', 'leave', 'role', 'kill']);
       if (action === 'kill') attempt(`kill ${anyone.id}`, () => engine.overrideKill(state, anyone.id));
       else if (action === 'kick') attempt(`kick ${anyone.id}`, () => engine.overrideKickPlayer(state, anyone.id));
+      else if (action === 'leave') attempt(`leave ${anyone.id}`, () => engine.leaveGame(state, anyone.id));
       else if (action === 'revive') attempt(`revive ${anyone.id}`, () => engine.overrideRevive(state, anyone.id));
       else if (random() < 0.3) {
         const { key } = pick(ROLE_DEFINITIONS);

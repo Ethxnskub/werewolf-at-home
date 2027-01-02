@@ -62,13 +62,14 @@ export function NextGamePanel({
   const [before, setBefore] = useState<Record<string, string>>({});
   const joining = view.spectators.filter((s) => choices[s.id] ?? s.connected);
   // Someone who is here cannot be the one who came back under another name.
-  const offline = bySeat(view.players.filter((player) => !player.connected));
+  const seated = view.players.filter((player) => !player.left);
+  const offline = bySeat(seated.filter((player) => !player.connected));
   const replaced = new Map<string, ModeratorView['players'][number]>();
   for (const { id } of joining) {
     const player = offline.find((entry) => entry.id === before[id]);
     if (player && ![...replaced.values()].includes(player)) replaced.set(id, player);
   }
-  const playerCount = view.players.length + joining.length - replaced.size;
+  const playerCount = seated.length + joining.length - replaced.size;
   const { counts, chosen, mode } = useMemo(
     () => fitLineup(view.roleCounts, playerCount, picks),
     [view.roleCounts, playerCount, picks]

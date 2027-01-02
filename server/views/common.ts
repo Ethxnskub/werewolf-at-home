@@ -68,7 +68,7 @@ export function buildPlayerList(state: GameState, records: PlayerRecord[], seesA
       name,
       username,
       seatNo,
-      connected: record?.connected ?? player.connected,
+      connected: record?.connected ?? (player.connected && !player.left),
       avatar: record?.avatar ?? null,
       alive,
       ...(seesAllRoles ? roleNames(player.role) : isPublic && roleNames(apparentRole(player))),

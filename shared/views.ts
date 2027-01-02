@@ -155,6 +155,8 @@ export interface ModeratorPlayerView {
   lastSeenAt?: number;
   language: Language;
   alive: boolean;
+  /** Gave up their seat after they had died or the game was over. */
+  left?: boolean;
   ready: boolean;
   role: string | null;
   roleNameEn: string | null;
