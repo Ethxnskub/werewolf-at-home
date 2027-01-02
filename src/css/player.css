@@ -25,12 +25,11 @@
 }
 
 .pl-status-sub {
-  overflow: hidden;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .pl-status-phase {

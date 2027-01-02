@@ -69,10 +69,11 @@ export function GhostLetter({ view, lang, sending, submit }: ChoiceProps) {
 
 /** The Witch and the Magician may heal tonight's victim, kill someone, or both. */
 export function Potions(props: ChoiceProps) {
-  const { prompt, lang, sending, submit } = props;
+  const { view, prompt, lang, sending, submit } = props;
   const [healOn, setHealOn] = useState(true);
   const [victim, setVictim] = useState<string | null>(null);
   const attacked = prompt.packTargets[0];
+  const attackedName = attacked && fullNameFinder(view.players)(attacked.id);
   const canHeal = prompt.canHeal && attacked !== undefined;
   const heals = canHeal && healOn;
   const targets = targetOptions(props);
@@ -86,7 +87,7 @@ export function Potions(props: ChoiceProps) {
       <div className="pl-pick-head">
         <span className="pl-pick-label">
           {attacked
-            ? pick(lang, `The pack attacked ${attacked.name}.`, `ฝูงหมาป่าโจมตี ${attacked.name}`)
+            ? pick(lang, `The pack attacked ${attackedName}.`, `ฝูงหมาป่าโจมตี ${attackedName}`)
             : pick(lang, 'The pack attacked no one tonight.', 'คืนนี้ฝูงหมาป่าไม่ได้โจมตีใคร')}
         </span>
       </div>
@@ -97,11 +98,11 @@ export function Potions(props: ChoiceProps) {
           options={[
             {
               id: 'heal',
-              label: pick(lang, `Heal ${attacked.name}`, `รักษา ${attacked.name}`),
+              label: pick(lang, `Heal ${attackedName}`, `รักษา ${attackedName}`),
               description: pick(
                 lang,
-                `Save ${attacked.name} from the pack tonight`,
-                `ช่วย ${attacked.name} ให้รอดจากฝูงหมาป่าคืนนี้`
+                `Save ${attackedName} from the pack tonight`,
+                `ช่วย ${attackedName} ให้รอดจากฝูงหมาป่าคืนนี้`
               ),
               icon: '+'
             }

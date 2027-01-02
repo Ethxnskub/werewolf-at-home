@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Language, PlayerView } from '../api';
 import { prefersReducedMotion } from '../components/motion';
+import { PlayerName } from '../components/PlayerName';
 import { pick } from '../i18n';
 import { ownRoleName } from '../players';
 
@@ -64,7 +65,9 @@ export function EliminationBeat({
           <span className="beat-slash" />
         </span>
         <p className="eyebrow">
-          {pick(lang, `Seat ${you.seatNo} · ${you.name}`, `ที่นั่ง ${you.seatNo} · ${you.name}`)}
+          <span>
+            {pick(lang, 'Seat', 'ที่นั่ง')} {you.seatNo} · <PlayerName {...you} />
+          </span>
         </p>
         <h2 className="beat-title">{title}</h2>
         <p className="beat-role">

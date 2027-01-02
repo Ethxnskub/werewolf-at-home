@@ -1009,13 +1009,6 @@ body.in-room .empty .moon-mark {
   margin: 0 auto;
 }
 
-.kicked-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin-top: var(--sp-2);
-}
-
 @media (max-width: 640px) {
   .kicked-card {
     padding: var(--sp-4);
@@ -1078,20 +1071,23 @@ body.in-room .empty .moon-mark {
   overflow-wrap: anywhere;
 }
 
+/* Thai has no spaces to break at, so what belongs together says so. */
+.whole-word {
+  white-space: nowrap;
+}
+
 /* Cut off, the two would read as one name. */
 .one-line .name:has(.username) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-/* In tiles side by side it has a line of its own, so that they all end up equally high. */
+/* In tiles side by side it has a line of its own, and a long one takes two rather than being cut off. */
 :is(.seat-tile-name, .reveal-name, .role-seen-name, .voter-name) .username {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 /* Next to a headline it stays plain text. */

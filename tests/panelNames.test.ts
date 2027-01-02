@@ -34,6 +34,7 @@ import { NightConsole } from '../src/host/console/NightConsole';
 import { DayPanel as HostDay } from '../src/host/DayPanel';
 import { DeathSummaries } from '../src/host/DeathSummaries';
 import { DawnPanel } from '../src/player/DawnPanel';
+import { EliminationBeat } from '../src/player/EliminationBeat';
 import { DayPanel } from '../src/player/DayPanel';
 import { HunterPanel } from '../src/player/HunterPanel';
 import { NightPanel } from '../src/player/night/NightPanel';
@@ -204,5 +205,17 @@ describe('everyone is named with their username', () => {
     expect(chat.messages.map(({ username }) => username)).toEqual(['user_1', 'user_9', null, null]);
     const text = read(createElement(ChatPanel, { chat, lang: 'en', youId: 'p2', send }));
     for (const name of ['Player 1 (user_1)', 'Player 9 (user_9)', 'Player 3', 'Ben']) expect(text).toContain(name);
+  });
+
+  it.each(['en', 'th'] as const)('on the page of whoever is out, and in what the Witch reads (%s)', (lang) => {
+    const state = village('night2', ['witch', 'villager', 'villager', 'villager', 'werewolf', 'villager', 'villager']);
+    expect(buildPlayerView(room, state, 'p2', [])!.you).toMatchObject({ name: 'Player 2', username: 'user_2' });
+    expect(read(createElement(EliminationBeat, { you: buildPlayerView(room, state, 'p2', [])!.you, lang, night: true, onDismiss: () => undefined }))).toContain('Player 2 (user_2)');
+
+    while (state.night!.steps[state.night!.currentIndex]!.kind !== 'pack') advanceNightStep(state);
+    expect(submitNightAction(state, 'p5', { kind: 'pack', targetId: 'p4' }).ok).toBe(true);
+    for (let turn = 0; turn < 9 && state.night!.steps[state.night!.currentIndex]!.kind !== 'witch'; turn += 1) advanceNightStep(state);
+    const view = buildPlayerView(room, state, 'p1', [])!;
+    expect(read(createElement(NightPanel, { view, lang, send, onOpenRole: () => undefined } as never))).toContain('Player 4 (user_4)');
   });
 });
