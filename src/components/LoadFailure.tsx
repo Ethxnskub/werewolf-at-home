@@ -13,6 +13,19 @@ export class LoadFailure extends Component<{ children: ReactNode }, { failed: bo
     return { failed: true, lang: storage.getLang() };
   }
 
+  componentDidMount() {
+    window.addEventListener('online', this.retry);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('online', this.retry);
+  }
+
+  /** The connection is back, so nobody has to press anything. */
+  private retry = (): void => {
+    if (this.state.failed) window.location.reload();
+  };
+
   private setLang = (lang: Language): void => {
     storage.setLang(lang);
     this.setState({ lang });

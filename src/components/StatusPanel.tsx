@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Language } from '../api';
 import { pick } from '../i18n';
 import { BrandMark, Icon, LangToggle, type IconName } from './ui';
@@ -34,12 +34,22 @@ export function StatusPanel({
   children?: ReactNode;
   actions?: ReactNode;
 }) {
+  const [artLoaded, setArtLoaded] = useState(false);
   const label = [error, room && `${pick(lang, 'Room', 'ห้อง')} ${room}`].filter(Boolean).join(' · ');
   return (
     <main className="status-screen">
       <section className="status-panel" role={isBusy ? 'status' : 'alert'}>
         {setLang && (
           <header className="status-head">
+            {/* Only to look at: without a connection the panel is as good without it. */}
+            <img
+              className="status-art"
+              src="/generated/dusk-village.webp"
+              alt=""
+              decoding="async"
+              data-loaded={artLoaded || undefined}
+              onLoad={() => setArtLoaded(true)}
+            />
             <BrandMark />
             <LangToggle lang={lang} onChange={setLang} />
           </header>

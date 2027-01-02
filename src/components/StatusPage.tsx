@@ -70,6 +70,7 @@ export function ForbiddenPage({
   setLang,
   reason,
   room,
+  onRoom,
   onHome,
   action
 }: {
@@ -77,6 +78,8 @@ export function ForbiddenPage({
   setLang?: (lang: Language) => void;
   reason: ForbiddenReason;
   room?: string;
+  /** The way into the room, where one is known. */
+  onRoom?: () => void;
   onHome: () => void;
   action?: ReactNode;
 }) {
@@ -92,7 +95,8 @@ export function ForbiddenPage({
       actions={
         <>
           {action}
-          <StatusAction quiet={Boolean(action)} onClick={onHome}>
+          {onRoom && <StatusAction onClick={onRoom}>{pick(lang, `Join room ${room}`, `เข้าห้อง ${room}`)}</StatusAction>}
+          <StatusAction quiet={Boolean(action || onRoom)} onClick={onHome}>
             {pick(lang, 'Go to the join page', 'ไปหน้าเข้าร่วม')}
           </StatusAction>
         </>

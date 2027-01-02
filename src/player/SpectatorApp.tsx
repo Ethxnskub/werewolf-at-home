@@ -38,10 +38,10 @@ export default function SpectatorApp() {
   const [lang, setLang] = useLanguage();
   const session = storage.getSpectatorSession(code);
   const exists = useRoomExists(code, Boolean(session));
-  const page = { lang, setLang, onHome: () => navigate('/') };
+  const page = { lang, setLang, onHome: () => navigate('/'), onRoom: () => navigate(`/join/${code}`) };
 
   if (session) return <SpectatorRoom key={session.token} code={code} token={session.token} {...page} />;
-  if (exists === 'no') return <NotFoundPage {...page} code={rawCode} />;
+  if (exists === 'no') return <NotFoundPage lang={lang} setLang={setLang} onHome={page.onHome} code={rawCode} />;
   if (exists === 'yes') return <ForbiddenPage {...page} reason="spectator" room={code} />;
   return <StatusPanel lang={lang} setLang={setLang} icon="eye" isBusy room={code} title={pick(lang, 'Looking for the room', 'กำลังค้นหาห้อง')} />;
 }

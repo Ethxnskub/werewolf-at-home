@@ -39,13 +39,16 @@ export function SpectatorRoom({
   token,
   lang,
   setLang,
-  onHome
+  onHome,
+  onRoom
 }: {
   code: string;
   token: string;
   lang: Language;
   setLang: (lang: Language) => void;
   onHome: () => void;
+  /** To take a seat in the same room, or to watch it again. */
+  onRoom: () => void;
 }) {
   const navigate = useNavigate();
   const auth = useMemo(() => ({ code, spectatorToken: token }), [code, token]);
@@ -89,7 +92,7 @@ export function SpectatorRoom({
     navigate(`/join/${code}`, { replace: true });
   }, [departure, code, token, navigate]);
 
-  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" room={code} onHome={onHome} />;
+  if (departure?.reason === 'refused') return <ForbiddenPage lang={lang} setLang={setLang} reason="link" room={code} onRoom={onRoom} onHome={onHome} />;
   if (departure?.reason === 'closed') {
     return (
       <GoneScreen
